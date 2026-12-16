@@ -1,7 +1,7 @@
 /* Compares three players over MONTHS months on the same seeds: ignores the monthly cards, answers all, answers well.
    Usage (repo root, `python3 -m http.server 8765` running):
      REAL=1 ANSWER=0 SEEDS=1,2,3,4,5,6,7,8 TAG=x node tools/compare.mjs     # ignores the cards
-     REAL=1 ANSWER=1 SMART=0 SEEDS=1,2,3,4,5,6,7,8 TAG=x node tools/compare.mjs   # answers everything
+     REAL=1 ANSWER=1 SMART=0 SEEDS=1,2,3,4,5,6,7,8 TAG=x node tools/compare.mjs   # answers everything (pays every deposit it can afford)
      REAL=1 ANSWER=1 SMART=1 SEEDS=1,2,3,4,5,6,7,8 TAG=x node tools/compare.mjs   # answers well
    Env: MONTHS=120 BASE=http://127.0.0.1:8765/preview.html OUT=/tmp/lt. Writes OUT/cmp-real-<policy>-<TAG>.json. REAL=1 means 3 hand deals a month. */
 import { launch } from './cdp.mjs';
@@ -52,8 +52,8 @@ if (ANSWER) await ev(`(function(){
         if(it.kind==='instalment'){ if(g.cash>c) mlAct(it.id,'do'); }
         else if(it.kind==='lead'){ if(g.cash>c*3) mlAct(it.id,'do'); }
         else if(it.kind==='viewing'){ if(g.cash>c*3) mlAct(it.id,'do'); }
-        else if(it.kind==='offer'){ if(g.cash>c*4) mlAct(it.id,'do'); }
-        else if(it.kind==='counter'){ if(g.cash>c*4) mlAct(it.id,'do'); }
+        else if(it.kind==='offer'){ if(g.cash>(it.cost||0)) mlAct(it.id,'do'); }
+        else if(it.kind==='counter'){ if(g.cash>(it.cost||0)) mlAct(it.id,'do'); }
       });
       /* take a mortgage on a cheap listing while the portfolio is small and cash is comfortable */
       if(g.cash>150000 && g.owned.length<6){var l=g.listings.filter(function(x){return !x.closed&&!g.owned.some(function(o){return o.source===x.id})}).sort(function(a,b){return a.price-b.price})[0];if(l&&g.cash>l.price*0.15*3)vmortgage(l.id);}
@@ -81,8 +81,8 @@ if (ANSWER) await ev(`(function(){
           if(it.kind==='instalment'){ if(g.cash>c) mlAct(it.id,'do'); }
           else if(it.kind==='lead'){ if(SMART){ if(g.cash>3000) mlAct(it.id,'alt'); } else if(g.cash>c*3) mlAct(it.id,'do'); }
           else if(it.kind==='closing'||it.kind==='viewing'){ if(g.cash>c*3) mlAct(it.id,'do'); }
-          else if(it.kind==='offer'){ if(SMART){var pl=g.listings.filter(function(x){return x.id===it.listingId})[0]; if(pl&&g.cash>pl.price*2.5) mlAct(it.id,'do');} else if(g.cash>c*4) mlAct(it.id,'do'); }
-          else if(it.kind==='counter'){ if(g.cash>c*4) mlAct(it.id,'do'); }
+          else if(it.kind==='offer'){ if(SMART){var pl=g.listings.filter(function(x){return x.id===it.listingId})[0]; if(pl&&g.cash>pl.price*2.5) mlAct(it.id,'do');} else if(g.cash>(it.cost||0)) mlAct(it.id,'do'); }
+          else if(it.kind==='counter'){ if(g.cash>(it.cost||0)) mlAct(it.id,'do'); }
         });
       }catch(e){}
     }
