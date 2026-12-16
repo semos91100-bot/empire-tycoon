@@ -3969,4 +3969,85 @@ refill();render();
   setTimeout(paint, 300); setTimeout(paint, 1500); setTimeout(function () { try { paintLevel(G()); } catch (e) { } }, 420); setTimeout(function () { try { paintLevel(G()); } catch (e) { } }, 1720);
 })();
 </script>
+<script>/* The city strip: a drawn skyline for the properties screen, so the game has a place in it.
+   Behind a flag: off unless the URL asks for ?city=1, and the whole thing is one inline SVG
+   with three layers, a ground line and a per-governorate accent. No assets, no images. */
+(function () {
+  if (/[?&]city=0/.test(location.search)) return;   /* on by default; ?city=0 turns it off */
+
+  var ACCENT = { 'القاهرة': '#C9A24A', 'الجيزة': '#B08A5A', 'الإسكندرية': '#6E8FA8', 'الفيوم': '#8FA86E', 'المنيا': '#9B8FB0', 'أسيوط': '#A8786E' };
+
+  function rng(seed) {
+    var a = 0;
+    for (var i = 0; i < seed.length; i++) a = (a * 31 + seed.charCodeAt(i)) | 0;
+    return function () { a = (a * 1103515245 + 12345) | 0; return ((a >>> 16) & 0x7fff) / 32767; };
+  }
+
+  function skyline(name, accent, w, h) {
+    var r = rng(name || 'القاهرة');
+    var ground = h - 1;
+    var s = '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" width="100%" height="' + h + '" style="display:block" aria-hidden="true">';
+    s += '<defs><linearGradient id="csky" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#1A1013"/><stop offset="70%" stop-color="#150E11"/><stop offset="100%" stop-color="#1E1216"/></linearGradient>' +
+      '<linearGradient id="cglow" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + accent + '" stop-opacity="0.16"/><stop offset="100%" stop-color="' + accent + '" stop-opacity="0"/></linearGradient></defs>';
+    s += '<rect x="0" y="0" width="' + w + '" height="' + h + '" fill="url(#csky)"/>';
+    s += '<rect x="0" y="' + (ground - 34) + '" width="' + w + '" height="34" fill="url(#cglow)"/>';
+    var x = -8;
+    while (x < w) {
+      var bw = 12 + Math.round(r() * 18), bh = 10 + Math.round(r() * 20);
+      s += '<rect x="' + x + '" y="' + (ground - bh) + '" width="' + bw + '" height="' + (bh + 1) + '" fill="#221618"/>';
+      x += bw + 1 + Math.round(r() * 5);
+    }
+    x = -6;
+    var accentUsed = 0, spire = 0;
+    while (x < w) {
+      var nw = 24 + Math.round(r() * 28), nh = 24 + Math.round(r() * 30);
+      var tall = (spire < 2 && r() > 0.78);
+      if (tall) { nh += 18; spire++; }
+      var top = ground - nh;
+      s += '<rect x="' + x + '" y="' + top + '" width="' + nw + '" height="' + (nh + 1) + '" fill="#2E2029"/>';
+      s += '<rect x="' + x + '" y="' + top + '" width="' + nw + '" height="1" fill="#3D2B36"/>';
+      if (tall) s += '<rect x="' + (x + Math.round(nw / 2) - 1) + '" y="' + (top - 8) + '" width="2" height="8" fill="#2E2029"/>';
+      if (accentUsed < 3 && r() > 0.55) { s += '<rect x="' + x + '" y="' + (top - 2) + '" width="' + nw + '" height="2" fill="' + accent + '" opacity="0.85"/>'; accentUsed++; }
+      var cols = Math.max(1, Math.floor((nw - 8) / 6)), rows = Math.max(1, Math.floor((nh - 8) / 8));
+      for (var c = 0; c < cols; c++) {
+        for (var rr = 0; rr < rows; rr++) {
+          var q = r();
+          if (q > 0.42) continue;
+          var col = q < 0.06 ? accent : '#C9A24A';
+          s += '<rect x="' + (x + 5 + c * 6) + '" y="' + (top + 5 + rr * 8) + '" width="1.6" height="1.6" fill="' + col + '" opacity="' + (q < 0.06 ? '0.95' : '0.6') + '"/>';
+        }
+      }
+      x += nw + 2 + Math.round(r() * 6);
+    }
+    s += '<rect x="0" y="' + ground + '" width="' + w + '" height="1" fill="#3A2A33"/>';
+    s += '</svg>';
+    return s;
+  }
+
+  function mount() {
+    var host = document.getElementById('properties');
+    if (!host || document.getElementById('cityStrip')) return;
+    var g0 = null;
+    try { g0 = g; } catch (e) { }
+    var name = (g0 && g0.city) || 'القاهرة';
+    var accent = ACCENT[name] || '#C9A24A';
+    var box = document.createElement('div');
+    box.id = 'cityStrip';
+    box.className = 'card';
+    box.style.padding = '0';
+    box.style.overflow = 'hidden';
+    box.innerHTML = skyline(name, accent, 340, 96) +
+      '<div style="display:flex;align-items:center;gap:6px;padding:8px 12px">' +
+      '<span style="font-size:10px;letter-spacing:1.6px;color:' + accent + '">' + (name || 'القاهرة') + '</span>' +
+      '<span style="font-size:11px;color:#A5928F">· المدينة اللي بتشتغل فيها</span></div>';
+    var first = host.querySelector('.card');
+    if (first && first.parentNode) first.parentNode.insertBefore(box, first); else host.insertBefore(box, host.firstChild);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
+  setTimeout(mount, 200); setTimeout(mount, 1200);
+  window.__cityPaint = mount;
+})();
+</script>
 </body></html>
