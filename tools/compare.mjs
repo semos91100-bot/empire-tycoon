@@ -1,9 +1,9 @@
 /* Compares three players over MONTHS months on the same seeds: ignores the monthly cards, answers all, answers well.
    Usage (repo root, `python3 -m http.server 8765` running):
-     REAL=1 ANSWER=0 SEEDS=1,2,3,4,5,6,7,8 TAG=x node tools/compare.mjs     # ignores the cards
-     REAL=1 ANSWER=1 SMART=0 SEEDS=1,2,3,4,5,6,7,8 TAG=x node tools/compare.mjs   # answers everything (pays every deposit it can afford)
+     REAL=1 ANSWER=0 SEEDS=1,2,3,4,5,6,7,8 TAG=x node tools/compare.mjs     # no decisions
+     REAL=1 ANSWER=1 SMART=0 SEEDS=1,2,3,4,5,6,7,8 TAG=x node tools/compare.mjs   # presses the first button (pays every deposit it can afford)
      REAL=1 ANSWER=1 SMART=1 SEEDS=1,2,3,4,5,6,7,8 TAG=x node tools/compare.mjs   # answers well
-   Env: MONTHS=120 BASE=http://127.0.0.1:8765/preview.html OUT=/tmp/lt. Writes OUT/cmp-real-<policy>-<TAG>.json. REAL=1 means 3 hand deals a month. */
+   Env: MONTHS=120 BASE=http://127.0.0.1:8765/preview.html OUT=/tmp/lt. Writes OUT/cmp-real-<policy>-<TAG>.json. final.lvlLog gives the month each level was first reached. */
 import { launch } from './cdp.mjs';
 import { writeFileSync, mkdirSync } from 'node:fs'; mkdirSync(process.env.OUT||'/tmp/lt',{recursive:true});
 const ANSWER = process.env.ANSWER==='1';
@@ -37,7 +37,7 @@ await ev(`(function(){
     }catch(e){}
   };
   window.__dayHook=window.__policy;
-  window.__run=function(n){var done=0;for(var i=0;i<n&&!g.deathPending;i++){var d0=g.day;advanceMonth();if(g.day===d0)break;done++;}return {done:done,day:g.day,age:g.age,death:!!g.deathPending,cash:Math.round(g.cash),net:Math.round(netWorth())};};
+  window.__run=function(n){var done=0;for(var i=0;i<n&&!g.deathPending;i++){var d0=g.day;advanceMonth();window.__mc=(window.__mc||0)+1;window.__lvlLog=window.__lvlLog||{};var LL=g.level||1;if(!window.__lvlLog[LL])window.__lvlLog[LL]=window.__mc;if(g.day===d0)break;done++;}return {done:done,day:g.day,age:g.age,death:!!g.deathPending,cash:Math.round(g.cash),net:Math.round(netWorth())};};
   return 1})()`);
 
 if (ANSWER) await ev(`(function(){
@@ -87,7 +87,7 @@ if (ANSWER) await ev(`(function(){
       }catch(e){}
     }
     window.__policy=function(){ if(ANS) answer(); base(); };
-    window.__run=function(n){var done=0;for(var i=0;i<n&&!g.deathPending;i++){var d0=g.day;if(ANS)answer();for(var k=0;k<DEALS;k++){base();}advanceMonth();if(g.day===d0)break;done++;}return {done:done,day:g.day,age:g.age,death:!!g.deathPending,cash:Math.round(g.cash),net:Math.round(netWorth())};};
+    window.__run=function(n){var done=0;for(var i=0;i<n&&!g.deathPending;i++){var d0=g.day;if(ANS)answer();for(var k=0;k<DEALS;k++){base();}advanceMonth();window.__mc=(window.__mc||0)+1;window.__lvlLog=window.__lvlLog||{};var LL=g.level||1;if(!window.__lvlLog[LL])window.__lvlLog[LL]=window.__mc;if(g.day===d0)break;done++;}return {done:done,day:g.day,age:g.age,death:!!g.deathPending,cash:Math.round(g.cash),net:Math.round(netWorth())};};
     return 1})()`);
 
   const marks={}; let done=0;
@@ -96,7 +96,7 @@ if (ANSWER) await ev(`(function(){
     marks['m'+target]={net:r.net,cash:r.cash,age:r.age};
     if (r.death) break;
   }
-  const f = await ev(`({deals:g.sales,owned:g.owned.length,rep:g.rep,level:g.level})`);
+  const f = await ev(`({deals:g.sales,owned:g.owned.length,rep:g.rep,level:g.level,xp:g.xp||0,lvlLog:window.__lvlLog||{}})`);
   out.push({seed:SEED,answer:ANSWER,marks,final:f});
   console.error('seed',SEED,JSON.stringify(marks));
 }
