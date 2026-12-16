@@ -2499,9 +2499,12 @@ refill();render();
       '<span dir="ltr" style="font-size:12px;font-weight:700;color:' + (net >= 0 ? '#7EC089' : '#D97B6D') + '">' + (net >= 0 ? '+' : '') + money(net) + '</span></div>';
     rs.forEach(function (e) {
       var inc = e.type === 'in';
+      var dn = Math.max(1, parseInt(e.day || 1, 10) || 1);
+      var em = parseInt(e.m || 0, 10) || 0, dd = dn - em * 30;
+      if (!(dd >= 1 && dd <= 30)) dd = ((dn - 1) % 30) + 1;
       h += '<div class="row" style="justify-content:space-between;padding:9px 0;border-bottom:1px solid #241820">' +
         '<div style="max-width:64%"><div style="font-size:12px;color:#F4EEE2">' + (e.label || '') + '</div>' +
-        '<div style="font-size:10px;color:#A5928F">يوم ' + (e.day || '') + '</div></div>' +
+        '<div style="font-size:10px;color:#A5928F">يوم ' + dd + ' من الشهر</div></div>' +
         '<b dir="ltr" style="font-size:13px;font-weight:600;color:' + (inc ? '#7EC089' : '#D97B6D') + '">' + (inc ? '+' : '-') + money(e.amount) + '</b></div>';
     });
     return h;
@@ -2517,11 +2520,34 @@ refill();render();
     var showAll = localStorage.getItem('ledgerAll') === '1';
     var h = '';
     var cur = (gg.monthlife && gg.monthlife.mcount) || 0;
-    h += monthBlock('الشهر الحالي' + (cur ? ' · ' + cur : ''), gg.ledger);
+    h += monthBlock('الشهر الحالي', gg.ledger);
     keys.slice(0, showAll ? 12 : 2).forEach(function (k) {
       var n = String(k).replace(/\D/g, '');
-      h += monthBlock('شهر ' + (n || k), book[k]);
+      h += monthBlock(n === '0' ? 'قبل أول شهر' : 'شهر ' + (parseInt(n, 10) + 1), book[k]);
     });
+    /* the top strip: two numbers only, the rest behind a details sheet */
+    try {
+      var stats = document.querySelectorAll('#treasury .stats .stat, .screen .stats .stat');
+      Array.prototype.forEach.call(stats, function (el) {
+        var t = el.querySelector('small');
+        if (t && /قيمة العقارات|إجمالي الرواتب|إجمالي الإيجارات/.test(t.textContent)) el.style.display = 'none';
+      });
+      var card = host.closest('.card');
+      if (card && !document.getElementById('accNums')) {
+        var mn = 0, cur = (gg.monthlife && gg.monthlife.mcount) || 0;
+        (gg.ledger || []).forEach(function (e) { if ((e.m || 0) === cur) mn += (e.type === 'in' ? (e.amount || 0) : -(e.amount || 0)); });
+        var d = document.createElement('details'); d.id = 'accNums';
+        d.style.cssText = 'margin:0 0 8px';
+        var asset = (gg.owned || []).reduce(function (a, p) { return a + (p.value || 0); }, 0);
+        var pay = (gg.staff || []).length * 450, rents = 0;
+        try { rents = window.dailyIncome ? window.dailyIncome() : 0; } catch (e3) { }
+        d.innerHTML = '<summary style="font-size:11px;color:#A5928F;cursor:pointer">صافي الشهر <span dir="ltr" style="font-variant-numeric:tabular-nums;color:' + (mn >= 0 ? '#7EC089' : '#D97B6D') + '">' + (mn >= 0 ? '+' : '') + money(mn) + '</span></summary>' +
+          '<div class="row" style="justify-content:space-between;padding:6px 0"><span style="font-size:11px;color:#A5928F">قيمة العقارات</span><b dir="ltr" style="font-size:12px">' + money(asset) + '</b></div>' +
+          '<div class="row" style="justify-content:space-between;padding:6px 0"><span style="font-size:11px;color:#A5928F">إجمالي الرواتب</span><b dir="ltr" style="font-size:12px">' + money(pay) + '</b></div>' +
+          '<div class="row" style="justify-content:space-between;padding:6px 0"><span style="font-size:11px;color:#A5928F">إجمالي الإيجارات</span><b dir="ltr" style="font-size:12px">' + money(rents) + '</b></div>';
+        card.insertBefore(d, host);
+      }
+    } catch (e4) { }
     if (!h) h = '<div class="muted" style="font-size:12px;padding:10px 0">لسه مفيش حركة مسجّلة.</div>';
     if (gg.ledgerOld) h += '<div class="row" style="justify-content:space-between;padding:10px 0"><span class="muted" style="font-size:11px">إجمالي الشهور الأقدم</span><b dir="ltr" style="font-size:12px">' + money(gg.ledgerOld) + '</b></div>';
     h += '<button class="btn alt" style="width:100%;height:40px;margin-top:8px;font-size:12px" onclick="localStorage.setItem(\'ledgerAll\',\'' + (showAll ? '0' : '1') + '\');window.__ledgerPaint()">' + (showAll ? 'اعرض أقل' : 'عرض الكل') + '</button>';
