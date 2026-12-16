@@ -1325,6 +1325,25 @@ refill();render();
       if (t.hasAttribute('data-yes')) onYes();
     });
   }
+
+  /* legacy save import: run the patch-layer migrations the import path skipped */
+  var _imp = window.importSave;
+  if (typeof _imp === 'function') window.importSave = function () {
+    var before = null; try { before = g; } catch (e) { }
+    var r = _imp.apply(this, arguments);
+    var tries = 0;
+    var iv = setInterval(function () {
+      tries++;
+      var cur = null; try { cur = g; } catch (e) { }
+      if (cur && cur !== before) {
+        clearInterval(iv);
+        try { save(); } catch (e) { }
+        /* the patch-layer migrations only run on boot, so reload into the imported save */
+        setTimeout(function () { location.reload(); }, 220);
+      } else if (tries > 60) { clearInterval(iv); }
+    }, 75);
+    return r;
+  };
   window.confirm = function (msg) {
     if (armed) { armed = false; return true; }
     ask(msg, function () { armed = true; if (last && window[last[0]]) window[last[0]].apply(null, last[1]); });
