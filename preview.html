@@ -1608,8 +1608,9 @@ refill();render();
       try {
         for (var i = 0; i < MD; i++) {
           var d0 = g.day, c0 = g.cash;
-          try { inSum += Math.max(0, dailyIncome() + (g.businessIncome || 0)); outSum += Math.max(0, dailyCost()); } catch (e) { }
           advanceDay();
+          /* book what actually moved, not what was expected: a broke day must not invent expenses */
+          if (g.day > d0) { var dlt = g.cash - c0; if (dlt >= 0) inSum += dlt; else outSum += -dlt; }
           if (window.__dayHook) { try { window.__dayHook(); } catch (e) { } }
           if (g.day === d0) { stuck++; if (stuck >= 3) { stopReason = 'السيولة ماكفتش لمصاريف الشهر'; break; } continue; }
           stuck = 0; days++;
