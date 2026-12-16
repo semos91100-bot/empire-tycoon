@@ -3170,10 +3170,11 @@ refill();render();
       if (cards.length && cards[0].parentNode) cards[0].parentNode.insertBefore(box, cards[0]); else host.appendChild(box);
     }
     var e = window.__expenses();
-    var h = '<div class="row"><h2>المصاريف اليومية</h2><span class="pill">' + Math.round(e.total).toLocaleString('en-US') + ' ج.م/يوم</span></div>';
+    var h = '<div class="row" style="align-items:baseline;gap:8px"><div style="font-size:12px;color:#A5928F">المصاريف اليومية</div>' +
+      '<div style="margin-inline-start:auto;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap"><span dir="ltr">' + Math.round(e.total).toLocaleString('en-US') + '</span> <span style="font-size:11px;font-weight:400;color:#A5928F">ج.م/يوم</span></div></div>';
     if (!e.lines.length) h += '<p class="muted">لا توجد مصاريف مسجلة.</p>';
     e.lines.forEach(function (l) {
-      h += '<div class="citem"><div class="crow"><b>' + l.label + '</b><span class="cp">' + Math.round(l.amount).toLocaleString('en-US') + '</span></div><div class="csmall">' + l.reason + '</div></div>';
+      h += '<div class="citem"><div class="crow"><b style="font-size:12px;font-weight:500">' + l.label + '</b><span style="font-size:13px;font-weight:600;font-variant-numeric:tabular-nums"><span dir="ltr">' + Math.round(l.amount).toLocaleString('en-US') + '</span></span></div><div class="csmall">' + l.reason + '</div></div>';
     });
     h += '<p class="muted" style="margin:8px 0 0">كل بند له سبب: المكتب بمستواه، الفريق بأدواره، الأصول بنوعها، والتسويق والعمولات بيكبروا مع عدد الصفقات.</p>';
     box.innerHTML = h;
@@ -3300,21 +3301,34 @@ refill();render();
     }
     var h = '<div class="row"><h2>شغل جانبي</h2><span class="pill">' + Object.keys(s.biz).length + ' من ' + Object.keys(BIZ).length + '</span></div>';
     h += '<p class="muted">كل مشروع بياخد كابيتال وشهور عقبال ما يربح، ومحتاج مدير أو وقتك. المشاريع بتتكامل مع الوكالة.</p>';
+    var open = [];
+    h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">';
     for (var k in BIZ) {
       var b = BIZ[k], o = s.biz[k];
-      if (!o) {
-        h += '<div class="citem"><div class="crow"><b>' + b.ar + '</b><span class="cp">' + nf(b.capital) + '</span></div>' +
-          '<div class="csmall">دخل أساسي ' + nf(b.income) + ' شهرياً • ' + b.ramp + ' شهور تسخين • خطر ' + Math.round(b.risk * 100) + '% • ' + b.link + '</div>' +
-          '<button class="cbtn" style="width:100%;margin-top:6px" onclick="swOpen(\'' + k + '\')">افتح المشروع</button></div>';
-        continue;
-      }
-      var hist = o.hist || [0];
-      var last = hist[hist.length - 1] || 0;
-      h += '<div class="citem"><div class="crow"><b>' + b.ar + ' • مستوى ' + o.level + '</b>' +
-        '<span class="mvchg ' + (last >= 0 ? 'up' : 'dn') + '">' + (last >= 0 ? '+' : '') + nf(last) + '/شهر</span></div>' +
-        '<div class="csmall">' + (o.manager ? 'مدير متعيّن' : 'بلا مدير — إنتاج 70%') + ' • ' + b.link + '</div>' +
-        '<div class="grid2"><button class="btn alt smallbtn" onclick="swManager(\'' + k + '\')">' + (o.manager ? 'اسحب المدير' : 'عيّن مدير') + '</button>' +
-        '<button class="btn alt smallbtn" onclick="swUpgrade(\'' + k + '\')">توسيع</button></div></div>';
+      if (o) { open.push(k); continue; }
+      var short = Math.max(0, b.capital - (gg.cash || 0)), can = short <= 0;
+      h += '<div style="border:1px solid #33222A;border-radius:12px;padding:9px;min-height:148px;display:flex;flex-direction:column;gap:4px;' + (can ? '' : 'opacity:.4') + '">' +
+        '<div style="font-size:13px;font-weight:600;color:#F4EEE2;line-height:1.3">' + b.ar + '</div>' +
+        '<div style="font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px"><span dir="ltr">' + nf(b.capital) + '</span> <span style="font-size:11px;font-weight:400;color:#A5928F">ج.م</span></div>' +
+        '<div style="font-size:11px;color:#7EC089;font-variant-numeric:tabular-nums"><span dir="ltr">+' + nf(b.income) + '</span> ج.م/شهر</div>' +
+        (can
+          ? '<button class="cbtn" style="height:40px;width:100%;margin-top:auto" onclick="swOpen(\'' + k + '\')">افتح المشروع</button>'
+          : '<div style="font-size:11px;color:#A5928F;margin-top:auto">ناقص <span dir="ltr" style="font-variant-numeric:tabular-nums">' + nf(short) + '</span> ج.م</div>') +
+        '</div>';
+    }
+    h += '</div>';
+    if (open.length) {
+      h += '<h3 style="font-size:11px;letter-spacing:.6px;color:#C9A24A;margin:12px 0 4px">مشاريعك</h3>';
+      open.forEach(function (k) {
+        var b = BIZ[k], o = s.biz[k];
+        var hist = o.hist || [0];
+        var last = hist[hist.length - 1] || 0;
+        h += '<div class="citem"><div class="crow"><b style="font-size:13px;font-weight:600">' + b.ar + ' • مستوى ' + o.level + '</b>' +
+          '<span class="mvchg ' + (last >= 0 ? 'up' : 'dn') + '" style="font-variant-numeric:tabular-nums"><span dir="ltr">' + (last >= 0 ? '+' : '−') + nf(Math.abs(last)) + '</span>/شهر</span></div>' +
+          '<div class="csmall">' + (o.manager ? 'مدير متعيّن' : 'بلا مدير — إنتاج 70%') + ' • ' + b.link + '</div>' +
+          '<div class="grid2"><button class="btn alt smallbtn" onclick="swManager(\'' + k + '\')">' + (o.manager ? 'اسحب المدير' : 'عيّن مدير') + '</button>' +
+          '<button class="btn alt smallbtn" onclick="swUpgrade(\'' + k + '\')">توسيع</button></div></div>';
+      });
     }
     box.innerHTML = h;
   }
