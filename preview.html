@@ -1667,6 +1667,7 @@ refill();render();
       } finally {
         window.toast = tToast; window.triggerMarketEvent = tTrig;
       }
+      window.__monthLedger = (g.ledger || []).slice();
       var cHook = g.cash;
       if (window.__monthHooks) { for (var hI = 0; hI < window.__monthHooks.length; hI++) { try { window.__monthHooks[hI](days); } catch (eH) { } } }
       var hd = g.cash - cHook; if (hd < 0) outSum += -hd; else inSum += hd;
@@ -1695,7 +1696,7 @@ refill();render();
       if (!died && !window.__fastMonth) { try { render(); } catch (e) { } try { showSummary(a, b, days, inSum, outSum, evs, stopReason, evHTML); } catch (e) { } }
       try {
         g.ledgerBook = g.ledgerBook || {};
-        var mk = String(b.monthKey || ('m' + (S() && S().mcount || 0)));
+        var mk = String((g.monthlife && g.monthlife.mcount) || ('d' + g.day));
         g.ledgerBook[mk] = (g.ledger || []).slice();
         var keys = Object.keys(g.ledgerBook);
         if (keys.length > 12) {
@@ -1712,7 +1713,7 @@ refill();render();
     /* the month's money comes from the ledger, so every payment the cards take is inside the P&L */
     try {
       var lin = 0, lout = 0;
-      (g.ledger || []).forEach(function (e) {
+      (window.__monthLedger || g.ledger || []).forEach(function (e) {
         if (/رأس المال/.test(e.label || '')) return;   /* the starting capital is not this month's income */
         if (e.type === 'in') lin += (e.amount || 0); else lout += (e.amount || 0);
       });
@@ -1734,6 +1735,8 @@ refill();render();
       '<div dir="ltr" style="font-size:30px;font-weight:700;color:#C9A24A;font-variant-numeric:tabular-nums;line-height:1.2">' + compact(b.net) + ' ج.م</div>' +
       '<div style="display:inline-block;margin-top:4px;padding:3px 8px;border-radius:8px;font-size:11px;background:rgba(255,255,255,.05);color:' + pillCol + ';font-variant-numeric:tabular-nums" dir="ltr">' + (netD >= 0 ? '▲ +' : '▼ ') + compact(Math.abs(netD)) + '</div></div>';
 
+    if (evHTML) h += '<div style="font-size:10px;letter-spacing:1.6px;color:#C9A24A;margin:0 0 6px">قرار الشهر</div><div class="marketblock" style="margin-bottom:14px">' + evHTML + '</div>';
+
     /* block 2: the month's money, two columns */
     var cell2 = function (label, val, col) {
       return '<div style="padding:7px 0;border-top:1px solid #33222A"><div style="font-size:11px;color:#A5928F">' + label + '</div>' +
@@ -1751,7 +1754,7 @@ refill();render();
     if (Math.abs(gapv) > 0) h += '<div class="muted" style="font-size:11px;margin:-8px 0 12px">فرق غير مفسّر: <span dir="ltr">' + (gapv >= 0 ? '+' : '') + compact(gapv) + '</span></div>';
     var repD = (b.rep || 0) - (a.rep || 0);
     if (repD) {
-      var why = evs.filter(function (e) { return /سمعتك نزلت|سمعتك زادت/.test(e); });
+      var why = evs.filter(function (e) { return /سمعتك نزلت|سمعتك زادت|تراجعت سمعتك|ارتفعت سمعتك/.test(e); });
       h += '<div class="muted" style="font-size:11px;margin:-8px 0 12px">سبب السمعة: <span dir="ltr">' + (repD > 0 ? '+' : '') + repD + '</span> — ' + (why.length ? why.slice(0, 2).join(' • ') : 'من غير سبب مسجّل') + '</div>';
     }
 
@@ -1760,7 +1763,6 @@ refill();render();
       h += '<div style="font-size:10px;letter-spacing:1.6px;color:#C9A24A;margin:0 0 6px">أهم ما حدث</div>';
       h += evs.slice(0, 3).map(function (e) { return '<div class="feed" style="font-size:12px">' + e + '</div>'; }).join('');
     }
-    if (evHTML) h += '<div style="font-size:10px;letter-spacing:1.6px;color:#C9A24A;margin:12px 0 6px">قرار الشهر</div><div class="marketblock">' + evHTML + '</div>';
     h += '<button class="btn green" style="height:48px;width:100%;position:sticky;bottom:0;margin-top:10px;background:#C9A24A;color:#0A0607;font-weight:700" onclick="closeDialog()">تمام</button>';
     var body = document.getElementById('dialogBody');
     var dlg = document.getElementById('dialog');
@@ -2449,6 +2451,11 @@ refill();render();
   window.__stkPaint = paint;
   var _rm = window.renderMarket;
   if (typeof _rm === 'function') window.renderMarket = function () { var r = _rm.apply(this, arguments); try { paint(); } catch (e) { } return r; };
+
+  window.__monthHooks = window.__monthHooks || [];
+  window.__monthHooks.push(function () { try { paint(); } catch (e) { } });
+  var _nav = window.nav;
+  if (typeof _nav === 'function') window.nav = function () { var r = _nav.apply(this, arguments); try { setTimeout(paint, 60); setTimeout(paint, 500); } catch (e) { } return r; };
   setTimeout(paint, 120); setTimeout(paint, 900);
 })();
 </script>
@@ -3448,7 +3455,7 @@ refill();render();
   }
   window.__mlLog = window.__mlLog || [];
   /* ---- levels: XP from the work, one unlock per level, everything visible ---- */
-  var LV = [0, 0, 400, 1200, 2200, 3400, 4700, 6000, 7300, 8000, 9000];
+  var LV = [0, 0, 500, 1400, 3000, 5000, 8000, 12000, 17000, 23000, 30000];
   var UN = {
     2: 'ميزانية عملاء أكبر 25% + ليد إضافي في الشهر',
     3: 'ليد إضافي كمان (4 في الشهر)',
@@ -3605,7 +3612,7 @@ refill();render();
   var ALT = { lead: 'اجتماع كامل (300)', offer: 'فاوض بدون عربون (مخاطرة)', counter: 'زايد 2.5% (4 شهور، فرصة أعلى)', instalment: 'نص القسط (غرامة)', closing: 'نزّل عمولتك 25% (احتمال +20)' };
   function payCommission(gg, p, l, factor) {
     factor = factor * (arguments[4] ? 1.05 : 1);
-    addXP(25 + Math.round(p.price / 100000) + (p.price >= 5000000 ? 40 : 0) + (arguments[4] ? 20 : 0));
+    addXP(60 + Math.round(p.price / 40000) + (p.price >= 5000000 ? 80 : 0) + (arguments[4] ? 40 : 0));
     var c = Math.round(comm(gg, p) * factor * (1 + Math.min(100, l.trust || 0) / 200));   /* a client you cultivated pays a premium */
     gg.cash += c; gg.commissions = (gg.commissions || 0) + c; gg.sales = (gg.sales || 0) + 1; gg.periodSales = (gg.periodSales || 0) + 1;
     gg.rep = Math.min(100, gg.rep + 4); p.closed = true; press(gg, -1);
@@ -3614,13 +3621,13 @@ refill();render();
       window.__mlLog.push({ t: 'close', m: (s2 && s2.mcount) || 0, name: l.name, price: p.price, trust: (l.trust || 0), mandate: arguments[4] || 0, m2: !!l.mandate2 });
     } catch (e) { }
     /* a client who trusts you stays in the book and comes back with something bigger; the property is chosen when his card is built */
-    if ((l.trust || 0) >= 45 && !l.mandate2) {
-      addXP(15);
+    if ((l.trust || 0) >= 40 && !l.mandate2) {
+      addXP(35);
       l.mandate2 = true; l.mandateBase = p.price;
       addThread(s2, { leadId: l.id, listingId: null, due: (s2.mcount || 0) + 1, mandate: 2 });
       try { window.__mlLog.push({ t: 'mand', m: s2.mcount, base: p.price, trust: l.trust }); } catch (e) { }
       ev(l.name + ' وثق فيك: بيدور لك على حاجة أكبر الشهر الجاي.');
-    } else if ((l.trust || 0) < 45) {
+    } else if ((l.trust || 0) < 40) {
       try { window.__mlLog.push({ t: 'skip', m: (s2 && s2.mcount) || 0, trust: (l.trust || 0), m2: !!l.mandate2, price: p.price }); } catch (e) { }
       dropLead(gg, l);
     }
@@ -3686,16 +3693,16 @@ refill();render();
         if (l) {
           l.met = true; l.trust = Math.min(100, (l.trust || 0) + (it.kind === 'viewing' ? 25 : 15));
           addThread(s, { leadId: l.id, listingId: l.listingId, due: s.mcount + 1 });
-          addXP(it.kind === 'viewing' ? 6 : 2);
+          addXP(it.kind === 'viewing' ? 15 : 5);
         }
         gg.rep = Math.min(100, gg.rep + (it.kind === 'viewing' ? 3 : 1));
       } else if (it.kind === 'offer') {
         var p = listing(gg, it.listingId);
         if (p) { p.price = Math.round(p.price * (1 - it.cut)); p.commission = Math.round(p.price * 0.02); ev('ثبّتّ تخفيض ' + p.title + ' — السعر بقى ' + nf(p.price) + '.'); }
       } else if (it.kind === 'counter') {
-        addXP(8);
+        addXP(20);
         var q = listing(gg, it.listingId);
-        if (q) { q.heldUntil = gg.day + 60; addThread(s, { leadId: it.buyerId, listingId: q.id, due: s.mcount + 1, held: 1 }); rivalState(gg, it.rival).beaten++; press(gg, -1); ev('ثبّتّ ' + q.title + ' قدام ' + it.rival + ' لمدة شهرين.'); }
+        if (q) { q.heldUntil = gg.day + 60; addThread(s, { leadId: it.buyerId, listingId: q.id, due: s.mcount + 1, held: 1 }); rivalState(gg, it.rival).beaten++; press(gg, -1); ev('ثبّتّ ' + q.title + ' قدام ' + it.rival + ' لمدة شهرين — الوحدة محجوزة لك.'); }
       } else if (it.kind === 'closing') {
         var cl = lead(gg, it.leadId), cp = listing(gg, it.listingId);
         if (cl && cp && !cp.closed) {
