@@ -2749,4 +2749,119 @@ refill();render();
   };
 })();
 </script>
+<script>/* Side work: businesses he can run beside the agency. Each has capital, a ramp, monthly income and cost,
+   a manager or his own time, levels, a failure risk, and a link back to the agency. */
+(function () {
+  var BIZ = {
+    contracting: { ar: 'مقاولات وتشطيبات', capital: 400000, income: 60000, costRate: 0.55, ramp: 4, risk: 0.03, mgr: 12000, max: 4, link: 'صيانة وحداتك أرخص ٢٠٪' },
+    materials:   { ar: 'توريد مواد بناء', capital: 300000, income: 48000, costRate: 0.60, ramp: 3, risk: 0.04, mgr: 9000, max: 4, link: 'مواد أرخص لمشاريعك' },
+    logistics:   { ar: 'أسطول توصيل', capital: 250000, income: 42000, costRate: 0.58, ramp: 3, risk: 0.05, mgr: 8000, max: 4, link: 'نقل مواد ومعدات بسرعة' },
+    rentals:     { ar: 'إيجار قصير الأجل', capital: 150000, income: 38000, costRate: 0.45, ramp: 2, risk: 0.04, mgr: 7000, max: 4, link: 'يشتغل على وحداتك المملوكة' },
+    marketing:   { ar: 'ذراع تسويق للوسطاء', capital: 120000, income: 30000, costRate: 0.50, ramp: 3, risk: 0.03, mgr: 8000, max: 4, link: 'بيجيب عملاء للوكالة' },
+    brokerage:   { ar: 'وساطة إيجار', capital: 80000, income: 22000, costRate: 0.40, ramp: 2, risk: 0.02, mgr: 6000, max: 4, link: 'دخل ثابت بلا مخزون' },
+    flipping:    { ar: 'شراء وبيع سريع', capital: 600000, income: 75000, costRate: 0.70, ramp: 5, risk: 0.07, mgr: 10000, max: 3, link: 'يغذي مخزون العقارات' },
+    cafe:        { ar: 'كافيه', capital: 350000, income: 40000, costRate: 0.62, ramp: 6, risk: 0.05, mgr: 7000, max: 3, link: 'علاقات وسمعة' },
+    cartrade:    { ar: 'تجارة سيارات', capital: 500000, income: 55000, costRate: 0.68, ramp: 4, risk: 0.06, mgr: 9000, max: 3, link: 'سيولة سريعة' }
+  };
+  function G() { try { return g; } catch (e) { return null; } }
+  function S() {
+    var gg = G(); if (!gg) return null;
+    if (!gg.sidework || typeof gg.sidework !== 'object') gg.sidework = { biz: {} };
+    if (!gg.sidework.biz || typeof gg.sidework.biz !== 'object') gg.sidework.biz = {};
+    return gg.sidework;
+  }
+  function nf(n) { return Math.round(n).toLocaleString('en-US'); }
+  window.swOpen = function (key) {
+    var gg = G(), s = S(), b = BIZ[key]; if (!gg || !s || !b) return;
+    if (s.biz[key]) { try { toast('المشروع مفتوح بالفعل'); } catch (e) { } return; }
+    if (gg.cash < b.capital) { try { toast('محتاج ' + nf(b.capital) + ' ج.م لفتح ' + b.ar); } catch (e) { } return; }
+    gg.cash -= b.capital;
+    s.biz[key] = { level: 1, months: 0, manager: false, hist: [] };
+    try { tx('تأسيس ' + b.ar, b.capital); event('فتحت ' + b.ar + ' بـ ' + nf(b.capital) + ' ج.م — محتاج شهور تبدأ تربح.'); save(); } catch (e) { }
+    try { renderBusiness(); } catch (e) { }
+  };
+  window.swManager = function (key) {
+    var s = S(), b = BIZ[key], o = s && s.biz[key]; if (!o || !b) return;
+    o.manager = !o.manager;
+    try { event(o.manager ? ('عيّنت مدير لـ ' + b.ar + ' بـ ' + nf(b.mgr) + ' شهرياً') : ('سحبت مدير ' + b.ar + ' — هتحتاج وقتك')); save(); } catch (e) { }
+    try { renderBusiness(); } catch (e) { }
+  };
+  window.swUpgrade = function (key) {
+    var gg = G(), s = S(), b = BIZ[key], o = s && s.biz[key]; if (!gg || !o || !b) return;
+    if (o.level >= b.max) { try { toast('وصل لأقصى مستوى'); } catch (e) { } return; }
+    var cost = Math.round(b.capital * 0.6 * o.level);
+    if (gg.cash < cost) { try { toast('محتاج ' + nf(cost) + ' ج.م للتوسع'); } catch (e) { } return; }
+    gg.cash -= cost; o.level++;
+    try { tx('توسيع ' + b.ar, cost); event('وسّعت ' + b.ar + ' للمستوى ' + o.level + '.'); save(); } catch (e) { }
+    try { renderBusiness(); } catch (e) { }
+  };
+  function tick(days) {
+    if (!(days >= 25)) return;
+    var gg = G(), s = S(); if (!gg || !s) return;
+    var notes = [], totalNet = 0;
+    for (var k in s.biz) {
+      var b = BIZ[k], o = s.biz[k]; if (!b || !o) continue;
+      o.months = (o.months || 0) + 1;
+      var ramp = Math.min(1, 0.35 + 0.13 * o.months);
+      var swing = 0.8 + Math.random() * 0.4;
+      var income = b.income * o.level * ramp * swing;
+      if (!o.manager) income *= 0.7;
+      if (k === 'materials' && s.biz.logistics) income *= 1.10;
+      if (k === 'rentals' && (gg.owned || []).length) income *= (1 + Math.min(0.4, gg.owned.length * 0.02));
+      var cost = b.income * b.costRate * o.level + (o.manager ? b.mgr : 0);
+      var net = Math.round(income - cost);
+      var fail = b.risk * (o.manager ? 0.6 : 1.4) * (o.months < 3 ? 2 : 1);
+      if (Math.random() < fail) {
+        var loss = Math.round(b.capital * 0.15);
+        gg.cash = Math.max(0, gg.cash - loss);
+        if (o.level > 1) o.level--;
+        notes.push(b.ar + ' خسر ' + nf(loss) + ' ج.م — تراجع مستوى');
+        net -= loss;
+      } else {
+        gg.cash += net;
+      }
+      totalNet += net;
+      o.hist = (o.hist || []).slice(-11).concat([net]);
+    }
+    if (notes.length) { try { event('شغل جانبي: ' + notes.slice(0, 2).join(' • ')); } catch (e) { } }
+    if (totalNet) { try { tx('صافي الشغل الجانبي', Math.abs(totalNet), totalNet >= 0 ? 'in' : 'out'); save(); } catch (e) { } }
+  }
+  window.__monthHooks = window.__monthHooks || [];
+  window.__monthHooks.push(tick);
+
+  function paint() {
+    var gg = G(), s = S(); if (!gg || !s) return;
+    var host = document.getElementById('business'); if (!host) return;
+    var box = document.getElementById('swBox');
+    if (!box) {
+      box = document.createElement('div'); box.id = 'swBox'; box.className = 'card';
+      var exp = document.getElementById('expBox');
+      if (exp && exp.parentNode) exp.parentNode.insertBefore(box, exp.nextSibling); else host.insertBefore(box, host.firstChild);
+    }
+    var h = '<div class="row"><h2>شغل جانبي</h2><span class="pill">' + Object.keys(s.biz).length + ' من ' + Object.keys(BIZ).length + '</span></div>';
+    h += '<p class="muted">كل مشروع بياخد كابيتال وشهور عقبال ما يربح، ومحتاج مدير أو وقتك. المشاريع بتتكامل مع الوكالة.</p>';
+    for (var k in BIZ) {
+      var b = BIZ[k], o = s.biz[k];
+      if (!o) {
+        h += '<div class="citem"><div class="crow"><b>' + b.ar + '</b><span class="cp">' + nf(b.capital) + '</span></div>' +
+          '<div class="csmall">دخل أساسي ' + nf(b.income) + ' شهرياً • ' + b.ramp + ' شهور تسخين • خطر ' + Math.round(b.risk * 100) + '% • ' + b.link + '</div>' +
+          '<button class="cbtn" style="width:100%;margin-top:6px" onclick="swOpen(\'' + k + '\')">افتح المشروع</button></div>';
+        continue;
+      }
+      var hist = o.hist || [0];
+      var last = hist[hist.length - 1] || 0;
+      h += '<div class="citem"><div class="crow"><b>' + b.ar + ' • مستوى ' + o.level + '</b>' +
+        '<span class="mvchg ' + (last >= 0 ? 'up' : 'dn') + '">' + (last >= 0 ? '+' : '') + nf(last) + '/شهر</span></div>' +
+        '<div class="csmall">' + (o.manager ? 'مدير متعيّن' : 'بلا مدير — إنتاج ٧٠٪') + ' • ' + b.link + '</div>' +
+        '<div class="grid2"><button class="btn alt smallbtn" onclick="swManager(\'' + k + '\')">' + (o.manager ? 'اسحب المدير' : 'عيّن مدير') + '</button>' +
+        '<button class="btn alt smallbtn" onclick="swUpgrade(\'' + k + '\')">توسيع</button></div></div>';
+    }
+    box.innerHTML = h;
+  }
+  window.__paintSidework = paint;
+  var _rb = window.renderBusiness;
+  if (typeof _rb === 'function') window.renderBusiness = function () { var r = _rb.apply(this, arguments); try { paint(); } catch (e) { } return r; };
+  setTimeout(paint, 140); setTimeout(paint, 1100);
+})();
+</script>
 </body></html>
