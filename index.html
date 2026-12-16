@@ -1234,7 +1234,7 @@ refill();render();
     if (!box) { box = document.createElement('div'); box.className = 'chips'; body.appendChild(box); }
     var st = standingsSafe(), mine = st.filter(function (x) { return x.you; })[0];
     var parts = ['الجيل ' + gg.generation, gg.age + ' سنة'];
-    if (mine) parts.push('المركز ' + mine.rank + ' / ' + st.length);
+    if (mine) parts.push('المركز ' + mine.rank + ' من ' + st.length);
     var html = parts.map(function (p) { return '<span>' + p + '</span>'; }).join('');
     if (box.innerHTML !== html) box.innerHTML = html;
   }
