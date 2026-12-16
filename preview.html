@@ -246,7 +246,7 @@ header .brand{gap:8px}
 #dash .card{min-width:0;max-width:100%}
 
 /* the month summary must never trap the player: the body scrolls and the way out stays on screen */
-#dialogBody{max-height:calc(100vh - 130px);overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+#dialogBody{max-height:calc(100vh - 130px);overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:70px}
 #dialogBody > .btn:last-child{position:sticky;bottom:0;background:#191310;z-index:5;box-shadow:0 -8px 14px rgba(0,0,0,.55)}
 
 /* ---- global design tokens: one radius scale, one eyebrow, aligned figures, two buttons ---- */
@@ -2490,8 +2490,24 @@ refill();render();
   function rowsOf(list) {
     return (list || []).filter(function (e) { return (e.amount || 0) !== 0; }).slice(0, 40);
   }
+  function fold(rs) {
+    /* a month of the same daily charge printed line by line is a log, not a screen:
+       fold identical recurring rows into one row that carries the day count and the total */
+    var seen = {}, order = [], out = [];
+    rs.forEach(function (e) {
+      var key = (e.label || '') + '|' + (e.type || 'out');
+      if (!seen[key]) { seen[key] = { label: e.label, type: e.type, amount: 0, n: 0, day: e.day, one: e }; order.push(key); }
+      seen[key].amount += (e.amount || 0); seen[key].n += 1;
+    });
+    order.forEach(function (k) {
+      var g = seen[k];
+      if (g.n >= 3) out.push({ label: g.label, type: g.type, amount: g.amount, n: g.n, day: g.day, folded: true });
+      else rs.forEach(function (e) { if ((e.label || '') === g.label && (e.type || 'out') === g.type) out.push(e); });
+    });
+    return out;
+  }
   function monthBlock(label, list) {
-    var rs = rowsOf(list), net = 0;
+    var rs = fold(rowsOf(list)), net = 0;
     rs.forEach(function (e) { net += (e.type === 'in' ? (e.amount || 0) : -(e.amount || 0)); });
     if (!rs.length) return '';
     var h = '<div class="row" style="justify-content:space-between;border-bottom:1px solid #33222A;padding:8px 0 6px;margin-top:6px">' +
@@ -2503,8 +2519,8 @@ refill();render();
       var em = parseInt(e.m || 0, 10) || 0, dd = dn - em * 30;
       if (!(dd >= 1 && dd <= 30)) dd = ((dn - 1) % 30) + 1;
       h += '<div class="row" style="justify-content:space-between;padding:9px 0;border-bottom:1px solid #241820">' +
-        '<div style="max-width:64%"><div style="font-size:12px;color:#F4EEE2">' + (e.label || '') + '</div>' +
-        '<div style="font-size:10px;color:#A5928F">يوم ' + dd + ' من الشهر</div></div>' +
+        '<div style="max-width:64%"><div style="font-size:12px;color:#F4EEE2">' + (e.label || '') + (e.folded ? ' <span style="font-size:10px;color:#A5928F">· ' + e.n + ' يوم</span>' : '') + '</div>' +
+        (e.folded ? '' : '<div style="font-size:10px;color:#A5928F">يوم ' + dd + ' من الشهر</div>') + '</div>' +
         '<b dir="ltr" style="font-size:13px;font-weight:600;color:' + (inc ? '#7EC089' : '#D97B6D') + '">' + (inc ? '+' : '-') + money(e.amount) + '</b></div>';
     });
     return h;
@@ -2533,15 +2549,21 @@ refill();render();
         if (t && /قيمة العقارات|إجمالي الرواتب|إجمالي الإيجارات/.test(t.textContent)) el.style.display = 'none';
       });
       var card = host.closest('.card');
-      if (card && !document.getElementById('accNums')) {
-        var mn = 0, cur = (gg.monthlife && gg.monthlife.mcount) || 0;
-        (gg.ledger || []).forEach(function (e) { if ((e.m || 0) === cur) mn += (e.type === 'in' ? (e.amount || 0) : -(e.amount || 0)); });
+      var oldD = document.getElementById('accNums'); if (oldD) oldD.remove();
+      if (card) {
+        var mn = null, mnLab = '', cur = (gg.monthlife && gg.monthlife.mcount) || 0;
+        var kk = Object.keys(book).sort(function (a, b) { return (parseInt(String(b).replace(/\D/g, ''), 10) || 0) - (parseInt(String(a).replace(/\D/g, ''), 10) || 0); });
+        if (kk.length) {
+          mn = 0; (book[kk[0]] || []).forEach(function (e) { mn += (e.type === 'in' ? (e.amount || 0) : -(e.amount || 0)); });
+          var nn = String(kk[0]).replace(/\D/g, '');
+          mnLab = nn === '0' ? 'قبل أول شهر' : 'شهر ' + (parseInt(nn, 10) + 1);
+        }
         var d = document.createElement('details'); d.id = 'accNums';
         d.style.cssText = 'margin:0 0 8px';
         var asset = (gg.owned || []).reduce(function (a, p) { return a + (p.value || 0); }, 0);
         var pay = (gg.staff || []).length * 450, rents = 0;
         try { rents = window.dailyIncome ? window.dailyIncome() : 0; } catch (e3) { }
-        d.innerHTML = '<summary style="font-size:11px;color:#A5928F;cursor:pointer">صافي الشهر <span dir="ltr" style="font-variant-numeric:tabular-nums;color:' + (mn >= 0 ? '#7EC089' : '#D97B6D') + '">' + (mn >= 0 ? '+' : '') + money(mn) + '</span></summary>' +
+        d.innerHTML = '<summary style="font-size:11px;color:#A5928F;cursor:pointer">' + (mn === null ? 'أرقام الحساب' : 'صافي ' + mnLab + ' <span dir="ltr" style="font-variant-numeric:tabular-nums;color:' + (mn >= 0 ? '#7EC089' : '#D97B6D') + '">' + (mn >= 0 ? '+' : '') + money(mn) + '</span>') + '</summary>' +
           '<div class="row" style="justify-content:space-between;padding:6px 0"><span style="font-size:11px;color:#A5928F">قيمة العقارات</span><b dir="ltr" style="font-size:12px">' + money(asset) + '</b></div>' +
           '<div class="row" style="justify-content:space-between;padding:6px 0"><span style="font-size:11px;color:#A5928F">إجمالي الرواتب</span><b dir="ltr" style="font-size:12px">' + money(pay) + '</b></div>' +
           '<div class="row" style="justify-content:space-between;padding:6px 0"><span style="font-size:11px;color:#A5928F">إجمالي الإيجارات</span><b dir="ltr" style="font-size:12px">' + money(rents) + '</b></div>';
@@ -3325,7 +3347,10 @@ refill();render();
       var exp = document.getElementById('expBox');
       if (exp && exp.parentNode) exp.parentNode.insertBefore(box, exp.nextSibling); else host.insertBefore(box, host.firstChild);
     }
-    var h = '<div class="row"><h2>شغل جانبي</h2><span class="pill">' + Object.keys(s.biz).length + ' من ' + Object.keys(BIZ).length + '</span></div>';
+    var nOpen = Object.keys(s.biz).length, nAll = Object.keys(BIZ).length, pct = Math.round(nOpen / nAll * 100);
+    var h = '<div class="row" style="justify-content:space-between;align-items:baseline"><h2>شغل جانبي</h2>' +
+      '<span style="font-size:11px;color:#A5928F">المشاريع المفتوحة <b dir="ltr" style="font-variant-numeric:tabular-nums;color:#F4EEE2">' + nOpen + '</b> من <b dir="ltr" style="font-variant-numeric:tabular-nums;color:#F4EEE2">' + nAll + '</b></span></div>' +
+      '<div style="height:6px;border-radius:3px;background:#33222A;overflow:hidden;margin:2px 0 6px"><div style="height:6px;width:' + pct + '%;background:#C9A24A"></div></div>';
     h += '<p class="muted">كل مشروع بياخد كابيتال وشهور عقبال ما يربح، ومحتاج مدير أو وقتك. المشاريع بتتكامل مع الوكالة.</p>';
     var open = [];
     h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">';
