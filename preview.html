@@ -278,7 +278,7 @@ header .brand{gap:8px}
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(n).toLocaleString('en-US')+' ج.م';
 const base={
- name:'',office:'مكتب النخبة العقاري',cash:15000,rep:5,day:1,level:1,sales:0,commissions:0,
+ name:'',office:'مكتب النخبة العقاري',cash:150000,rep:5,day:1,level:1,sales:0,commissions:0,
  staff:[],owned:[],leads:[],known:[],loan:0,loanBank:'',loanRate:0.003,stocks:{COMI:123,ETEL:137,SWDY:109,TMGH:83,ORAS:705,QNBE:55,EGAL:269,EAST:34,MFPC:35,HRHO:25,FWRY:17,EFIH:24,ABUK:67,PHDC:11,JUFO:20,ADIB:48,AMOC:11,SKPC:15,EMFD:16,GBCO:17},shares:{},globalStocks:{AAPL:190,MSFT:420,NVDA:125,AMZN:185,GOOGL:175,META:560,KO:62,TSLA:330,TSM:190,ORCL:180,TM:185,SONY:24,SHEL:32,HSBC:52},globalShares:{},fx:{USD:50,EUR:54,GBP:63,CHF:56,JPY:0.34,SAR:13.33,AED:13.62,KWD:163},fxHoldings:{},gold:{price:4200,grams:0},fraud:{cases:0,heat:0,stolen:0,reported:0,scammed:0},marketDay:1,competitors:[],nextCompetitorId:1,events:['افتتحت مكتبك العقاري الصغير في القاهرة. أمامك فرصة لبناء اسمك في السوق.'],
  ledger:[{day:1,label:'رأس المال الابتدائي',amount:15000,type:'in'}],
  listings:[
@@ -314,7 +314,7 @@ function initGameData(){
  g.stocks=g.stocks||{};
  if(g.stocks.NILE!==undefined){g.stocks={...Object.fromEntries(STOCKS.map(x=>[x[0],x[3]])),...g.stocks};delete g.stocks.NILE;delete g.stocks.REDSEA;delete g.stocks.CAIRO}
  STOCKS.forEach(x=>{if(!Number.isFinite(g.stocks[x[0]]))g.stocks[x[0]]=x[3]});
- g.shares=g.shares||{};g.loanBank=g.loanBank||'';g.loanRate=Number.isFinite(g.loanRate)?Math.min(g.loanRate,0.0012):0.0008;
+ g.shares=g.shares||{};g.loanBank=g.loanBank||'';g.loanRate=Number.isFinite(g.loanRate)&&g.loanRate>0?g.loanRate:0.003;
  g.competitors=Array.isArray(g.competitors)?g.competitors:[];g.nextCompetitorId=g.nextCompetitorId||1;
  if(!g.competitors.length){for(let i=0;i<12;i++)addCompetitor(false)}
  g.globalStocks=g.globalStocks||{};GLOBAL_STOCKS.forEach(x=>{if(!Number.isFinite(g.globalStocks[x[0]]))g.globalStocks[x[0]]={AAPL:190,MSFT:420,NVDA:125,AMZN:185,GOOGL:175,META:560,KO:62,TSLA:330,TSM:190,ORCL:180,TM:185,SONY:24,SHEL:32,HSBC:52,BMW:90,MBG:65,SIE:180,AZN:75,NESN:110,7203:190,6758:25,7974:65}[x[0]]});
@@ -381,7 +381,7 @@ function upgrade(){let cost=g.level===1?8000:25000;if(g.level>=3){toast('وصل 
 function openVenture(type){let configs={hotel:{name:'إدارة فندق صغير',cost:120000,desc:'ادخل قطاع الضيافة وحقق دخلاً يومياً أعلى.'},factory:{name:'ورشة تجهيز أثاث',cost:80000,desc:'نشاط إنتاجي صغير يجهز وحدات العقارات.'},trade:{name:'شركة تجارة مواد بناء',cost:60000,desc:'شراء مواد بالجملة وبيعها بهامش ربح.'}};
 let c=configs[type];if(g.ventures?.includes(type)){toast('هذا المشروع مملوك بالفعل');return}if(netWorth()<100000||g.cash<c.cost){toast('تحتاج صافي ثروة 100 ألف وسيولة '+fmt(c.cost));return}
 if(!confirm('تأسيس '+c.name+' بتكلفة '+fmt(c.cost)+'؟'))return;g.cash-=c.cost;g.ventures=g.ventures||[];g.ventures.push(type);g.businessIncome=(g.businessIncome||0)+(type==='hotel'?850:type==='factory'?550:450);tx('تأسيس '+c.name,c.cost);event('أسست '+c.name+'. بدأت إمبراطوريتك تتوسع خارج الوساطة العقارية.');save();render();toast('تم تأسيس المشروع')}
-function advanceDay(){let cost=dailyCost(),inc=dailyIncome()+(g.businessIncome||0);if(g.cash+inc<cost){toast('لا توجد سيولة كافية لتغطية مصاريف اليوم');return}g.cash+=inc-cost;tx('دخل الإيجارات والمشاريع',inc,'in');tx('مصاريف تشغيل ورواتب',cost);g.day++;updateMarket();if(g.cash>7000&&Math.random()<.025){let loss=Math.min(5000,Math.max(500,Math.round(g.cash*(.025+Math.random()*.035))));g.cash-=loss;g.fraud.scammed=(g.fraud.scammed||0)+loss;g.fraud.reported=(g.fraud.reported||0)+1;g.rep=Math.max(0,g.rep-2);tx('خسارة بسبب عملية نصب',loss);event('تعرضت للاحتيال في صفقة استثمارية وخسرت '+fmt(loss)+'. يمكنك الإبلاغ ومحاولة استرداد جزء من المبلغ.');}if(g.loan>0){let interest=Math.ceil(g.loan*(g.loanRate||.003));g.loan+=interest;tx('فوائد القرض اليومية',interest);event('أضيفت فوائد يومية للقرض بقيمة '+fmt(interest)+'.')}if(g.day%7===0){let bonus=g.rep*35;g.cash+=bonus;tx('مكافأة السمعة الأسبوعية',bonus,'in');event('سمعتك في السوق جلبت لك إحالات وعملاء جدد بقيمة '+fmt(bonus)+'.')}
+function advanceDay(){let cost=dailyCost(),inc=dailyIncome()+(g.businessIncome||0);if(g.cash+inc<cost){event('عجز سيولة: مصاريف اليوم اتأجلت');g.cash=0;}else{g.cash+=inc-cost;}tx('دخل الإيجارات والمشاريع',inc,'in');tx('مصاريف تشغيل ورواتب',cost);g.day++;updateMarket();if(g.cash>7000&&Math.random()<.025){let loss=Math.min(5000,Math.max(500,Math.round(g.cash*(.025+Math.random()*.035))));g.cash-=loss;g.fraud.scammed=(g.fraud.scammed||0)+loss;g.fraud.reported=(g.fraud.reported||0)+1;g.rep=Math.max(0,g.rep-2);tx('خسارة بسبب عملية نصب',loss);event('تعرضت للاحتيال في صفقة استثمارية وخسرت '+fmt(loss)+'. يمكنك الإبلاغ ومحاولة استرداد جزء من المبلغ.');}if(g.loan>0){let interest=Math.ceil(g.loan*(g.loanRate||.003));g.loan+=interest;tx('فوائد القرض اليومية',interest);event('أضيفت فوائد يومية للقرض بقيمة '+fmt(interest)+'.')}if(g.day%7===0){let bonus=g.rep*35;g.cash+=bonus;tx('مكافأة السمعة الأسبوعية',bonus,'in');event('سمعتك في السوق جلبت لك إحالات وعملاء جدد بقيمة '+fmt(bonus)+'.')}
 if(Math.random()<.28){let e=['ارتفع الطلب على الوحدات السكنية في القاهرة هذا الأسبوع.','أعلنت شركة تطوير عن مشروع جديد في الساحل الشمالي.','زيادة تكاليف الصيانة أثرت على بعض الملاك.','موسم السياحة يرفع الاهتمام بالعقارات الساحلية.'][Math.floor(Math.random()*4)];event('خبر السوق: '+e)}
 save();render();toast('اليوم '+g.day+' • صافي حركة اليوم '+fmt(inc-cost));if(Math.random()<.65)triggerMarketEvent()}
 function triggerMarketEvent(){
@@ -390,7 +390,7 @@ function triggerMarketEvent(){
   {title:'عطل طارئ في أحد العقارات',desc:'ظهر عطل صيانة في أحد أصولك. إصلاحه الآن يحافظ على الإيجار والسمعة.',opts:[['إصلاح فوري (900 ج.م)',()=>{if(g.cash<900){toast('السيولة لا تكفي للإصلاح');return false}g.cash-=900;tx('إصلاح طارئ',900);g.rep=Math.min(100,g.rep+3);event('أصلحت العطل بسرعة وحافظت على ثقة المستأجرين.');return true}],['تأجيل الإصلاح',()=>{if(g.owned.length)g.owned[0].rent=Math.max(0,Math.round(g.owned[0].rent*.8));g.rep=Math.max(0,g.rep-4);event('تأجيل الصيانة خفّض دخل أحد أصولك وأثر على السمعة.');return true}]]},
   {title:'فرصة استثمار سريعة',desc:'مالك يعرض عليك فرصة وساطة حصرية مقابل مصاريف تسويق بسيطة.',opts:[['ادفع 400 ج.م للتسويق',()=>{if(g.cash<400){toast('السيولة لا تكفي');return false}g.cash-=400;g.rep=Math.min(100,g.rep+2);g.cash+=Math.round(400+Math.random()*900);tx('عائد فرصة استثمارية',Math.round(400+Math.random()*900),'in');tx('تسويق فرصة استثمارية',400);event('استفدت من فرصة استثمارية قصيرة وحققت عائداً إضافياً.');return true}],['ارفض الفرصة',()=>{event('رفضت فرصة استثمارية واحتفظت بالسيولة لمشروعك الأساسي.');return true}]]}
  ];
- const e=choices[Math.floor(Math.random()*choices.length)];let html='<div class="eyebrow">حدث عشوائي</div><h2>'+esc(e.title)+'</h2><p class="muted">'+esc(e.desc)+'</p>';e.opts.forEach((o,i)=>html+='<button class="btn '+(i===0?'green':'alt')+'" onclick="resolveMarketEvent('+choices.indexOf(e)+','+i+')">'+esc(o[0])+'</button>');html+='<button class="btn alt" onclick="closeDialog()">إغلاق</button>';$('dialogBody').innerHTML=html;$('dialog').style.display='flex';
+ const pool=choices.filter(c=>!(/عطل/.test(c.title)&&!(g.owned||[]).length));const e=pool[Math.floor(Math.random()*pool.length)];let html='<div class="eyebrow">حدث عشوائي</div><h2>'+esc(e.title)+'</h2><p class="muted">'+esc(e.desc)+'</p>';e.opts.forEach((o,i)=>html+='<button class="btn '+(i===0?'green':'alt')+'" onclick="resolveMarketEvent('+choices.indexOf(e)+','+i+')">'+esc(o[0])+'</button>');html+='<button class="btn alt" onclick="closeDialog()">إغلاق</button>';$('dialogBody').innerHTML=html;$('dialog').style.display='flex';
 }
 function resolveMarketEvent(eventIndex,choiceIndex){const choices=[
  [{label:'حملة علاقات عامة (600 ج.م)',run:()=>{if(g.cash<600){toast('السيولة لا تكفي');return false}g.cash-=600;g.rep=Math.min(100,g.rep+7);tx('حملة علاقات عامة',600);event('واجهت منافساً جديداً ورددت بحملة رفعت سمعتك.');return true}},{label:'تجاهل المنافس',run:()=>{g.rep=Math.max(0,g.rep-2);event('تجاهلت المنافس الجديد وخسرت نقطتين من السمعة.');return true}}],
@@ -412,7 +412,7 @@ function updateMarket(){
  if(Math.random()<0.38)addCompetitor(true);
  if(Math.random()<0.07)addCompetitor(true);
  }}
-function takeLoan(){if(g.loan>=50000){toast('وصلت للحد الأقصى للقرض');return}const bank=$('bankSelect')?.value||BANKS[0];if(g.loan>0&&g.loanBank!==bank){toast('سدد التمويل الحالي قبل تغيير البنك');return}let amount=Math.min(10000,50000-g.loan);g.cash+=amount;g.loan+=amount;g.loanBank=bank;g.loanRate=0.003;tx('تمويل من '+bank,amount,'in');event('حصلت على تمويل داخل اللعبة من '+bank+' بقيمة '+fmt(amount)+'.');save();render();toast('تم تسجيل التمويل')}
+function takeLoan(){var loanCap=50000+Math.round((g.rep||0)*3000)+(g.owned||[]).length*5000;if(g.loan>=loanCap){toast('وصلت للحد الأقصى للقرض ('+fmt(loanCap)+')');return}const bank=$('bankSelect')?.value||BANKS[0];if(g.loan>0&&g.loanBank!==bank){toast('سدد التمويل الحالي قبل تغيير البنك');return}let amount=Math.min(10000,50000-g.loan);g.cash+=amount;g.loan+=amount;g.loanBank=bank;g.loanRate=0.003;tx('تمويل من '+bank,amount,'in');event('حصلت على تمويل داخل اللعبة من '+bank+' بقيمة '+fmt(amount)+'.');save();render();toast('تم تسجيل التمويل')}
 function repayLoan(){if(!g.loan){toast('ليس عليك قروض حالياً');return}let amount=Math.min(5000,g.loan,g.cash);if(amount<=0){toast('السيولة غير كافية للسداد');return}g.cash-=amount;g.loan-=amount;tx('سداد تمويل '+(g.loanBank||'البنك'),amount);if(g.loan===0)g.loanBank='';event('سددت '+fmt(amount)+' من المديونية البنكية.');save();render();toast('تم تسجيل السداد')}
 function tradeStock(code,side){let price=g.stocks[code],owned=(g.shares||{})[code]||0;if(!Number.isFinite(price))return;if(side==='buy'){if(g.cash<price*10){toast('السيولة لا تكفي لشراء 10 أسهم');return}g.cash-=price*10;g.shares[code]=owned+10;tx('شراء 10 أسهم '+code,price*10)}else{if(owned<10){toast('لا تملك 10 أسهم للبيع');return}g.cash+=price*10;g.shares[code]=owned-10;tx('بيع 10 أسهم '+code,price*10,'in')}save();render();toast(side==='buy'?'تم شراء الأسهم':'تم بيع الأسهم')}
 function globalExchange(code){return ['AAPL','MSFT','NVDA','AMZN','GOOGL','META','TSLA'].includes(code)?'NASDAQ':(['KO','ORCL','HSBC','TSM'].includes(code)?'NYSE':(['BMW','MBG','SIE','NESN'].includes(code)?'Frankfurt / SIX':(['AZN','SHEL'].includes(code)?'London / NYSE ADR':'Tokyo / NYSE ADR')))}
@@ -848,8 +848,8 @@ refill();render();
     }
 
     if (!inJail() && g.day - (g.periodStart || 1) >= 30) {
-      var baseT = 4 + g.level * 3 + g.staff.length * 2 + Math.floor(comps * 0.4);
-      var target = Math.max(baseT, Math.round((g.lastPeriodSales || 0) * 0.7));
+      var baseT = 2 + g.level + Math.floor(g.staff.length * 0.5);
+      var target = Math.min(6, Math.max(baseT, Math.round((g.lastPeriodSales || 0) * 0.7)));
       var done = g.periodSales || 0;
       g.lastPeriodSales = done;
       if (done < target) {
@@ -1134,7 +1134,7 @@ refill();render();
       var goalMet = done >= 3 && myRank === 1;
       goalEl.innerHTML = '<h2>الهدف</h2><p class="muted">عائلتك الأولى بين أربع عائلات بعد ثلاثة أجيال.</p>' +
         '<div class="stats"><div class="stat"><small>الجيل الحالي</small><b>' + g.generation + '</b></div>' +
-        '<div class="stat"><small>أجيال مكتملة</small><b>' + done + ' / 3</b></div>' +
+        '<div class="stat"><small>أجيال مكتملة</small><b>' + Math.min(done,3) + ' من 3</b></div>' +
         '<div class="stat"><small>ترتيبك</small><b>' + myRank + ' / 4</b></div>' +
         '<div class="stat"><small>صافي ثروة العائلة</small><b>' + fmt(familyWealth()) + '</b></div></div>' +
         (goalMet ? '<p class="good">تحقق الهدف: عائلتك الأولى بعد ثلاثة أجيال.</p>'
@@ -1745,8 +1745,8 @@ refill();render();
 })();
 </script>
 <script>/* السوق السوداء — contraband market.
-   Goods, base prices and rank gates are the real list from URBAN EMPIRE REBORN 0.6.21.
-   Money: 1 Reborn dollar = 50 EGP (the game's own base USD rate, g.fx.USD = 50). */
+   Goods, base prices and rank gates come from the project's own contraband list.
+   Money: the game's own base dollar rate (g.fx.USD = 50). */
 (function () {
   var EGP = 50;
   var GOODS = [
@@ -1865,7 +1865,7 @@ refill();render();
       kindT: short ? 'شُحّ' : 'غرق السوق', mult: Math.round(mult * 100) / 100,
       days: 20 + Math.floor(Math.random() * 26), daysLeft: 0, active: false
     };
-    note('تسريب للسوق: ' + c.event.kindT + ' في ' + arab(d[1]) + ' بسوق ' + ct[0] + ' الشهر الجاي — ×' + c.event.mult.toFixed(2));
+    note('السوق السوداء: تسريب عن ' + c.event.kindT + ' في ' + arab(d[1]) + ' بسوق ' + ct[0] + ' الشهر الجاي ×' + c.event.mult.toFixed(2));
   }
 
   function seize(c, need) {
@@ -1927,7 +1927,7 @@ refill();render();
       if (e.daysLeft <= 0) { note('انتهى حدث ' + e.kindT + ' في ' + arab(e.good) + ' بسوق ' + e.city + '، والسعر رجع لطبيعته.'); c.event = null; }
     } else if (e && !e.active) {
       e.active = true; e.daysLeft = e.days;
-      note('بدأ ' + e.kindT + ' في ' + arab(e.good) + ' بسوق ' + e.city + ' — ×' + e.mult.toFixed(2) + ' لمدة ' + e.days + ' يوم.');
+      note('السوق السوداء: بدأ ' + e.kindT + ' في ' + arab(e.good) + ' بسوق ' + e.city + ' ×' + e.mult.toFixed(2) + ' لمدة ' + e.days + ' يوم.');
     }
     if (!c.event && Math.random() < 0.35) announce(c);
     /* 3. storage and protection on whatever is still held */
@@ -1973,7 +1973,7 @@ refill();render();
     var el = document.createElement('div');
     el.className = 'card'; el.id = 'contraCard';
     el.innerHTML = '<div class="row"><h2>السوق السوداء</h2><span class="pill">مخاطر عالية</span></div>' +
-      '<p class="muted">بضاعة URBAN EMPIRE REBORN 0.6.21 نفسها — الدولار = 50 ج.م. السعر يتحرك كل شهر ويختلف من مدينة لمدينة.</p>' +
+      '<p class="muted">بضاعة محظورة: السعر يتحرك كل شهر ويختلف من مدينة لمدينة، والمخزون عليه تخزين وخطر مداهمة.</p>' +
       '<div id="contraBody"></div>';
     if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(el, anchor); else m.appendChild(el);
   }
@@ -2364,7 +2364,7 @@ refill();render();
       var n = CITIES[i][0], c = s.cities[n];
       var hist = (c.hist || []).map(function (x) { return x.f; });
       if (!hist.length) hist = [0, 0];
-      var up = hist[hist.length - 1] >= 0;
+      var mf0 = (c.monthFactor || 0); var up = mf0 >= 0;
       var cls = c.phase === 'up' ? 'up' : c.phase === 'down' ? 'dn' : 'flat';
       h += '<div class="pcity"><div class="crow"><b class="pname">' + n + '</b><span class="mvchg ' + cls + '">' + PH[c.phase].arrow + ' ' + PH[c.phase].ar + '</span></div>' +
         '<div class="crow2">' + spark(hist, 62, 18, up) + '</div>' +
@@ -2421,10 +2421,10 @@ refill();render();
   ];
   var DEALS = {
     cash:     { ar: 'بيع نقدي', desc: 'تدفع كامل السعر وتستلم فوراً.', discount: 0, upfront: 1 },
-    offplan:  { ar: 'أوف بلان بالتقسيط', desc: '٣٠٪ مقدم و٧٠٪ على ١٢ شهر، والتسليم بعد ٣–٩ شهور — مش بتأجر قبل التسليم.', discount: 0.10, upfront: 0.30 },
-    distress: { ar: 'بائع مضغوط', desc: 'أرخص ١٥٪ لكن الوحدة محتاجة ٥٪ تشطيب وشهرين قبل ما تأجر.', discount: 0.15, upfront: 1 },
-    tenanted: { ar: 'وحدة مؤجرة', desc: 'إيجار شغال من أول يوم، بس عقد ثابت ١٢ شهر مش بيتحرك مع السوق.', discount: 0, upfront: 1 },
-    auction:  { ar: 'مزاد', desc: 'تدفع تأمين ١٠٪، وممكن تكسب أقل من السوق أو تدفع أكتر.', discount: 0, upfront: 0.10 }
+    offplan:  { ar: 'أوف بلان بالتقسيط', desc: '30% مقدم و70% على 12 شهر، والتسليم بعد 3-9 شهور — مش بتأجر قبل التسليم.', discount: 0.10, upfront: 0.30 },
+    distress: { ar: 'بائع مضغوط', desc: 'أرخص 15% لكن الوحدة محتاجة 5% تشطيب وشهرين قبل ما تأجر.', discount: 0.15, upfront: 1 },
+    tenanted: { ar: 'وحدة مؤجرة', desc: 'إيجار شغال من أول يوم، بس عقد ثابت 12 شهر مش بيتحرك مع السوق.', discount: 0, upfront: 1 },
+    auction:  { ar: 'مزاد', desc: 'تدفع تأمين 10%، وممكن تكسب أقل من السوق أو تدفع أكتر.', discount: 0, upfront: 0.10 }
   };
   function G() { try { return g; } catch (e) { return null; } }
   function cityOf(area) {
@@ -2472,7 +2472,7 @@ refill();render();
         var t = TYPES[o.type] || TYPES.apartment, d = DEALS[o.deal] || DEALS.cash;
         var pm2 = placeMult(cityOf(o.area));
         o.rent = Math.round((o.value || 0) * t.yield * pm2[2]);
-        o.maintenance = Math.max(20, Math.round((o.value || 0) * t.upkeep * (0.85 + pm2[1] * 0.15) / 30));
+        o.maintenance = Math.max(5, Math.round((o.value || 0) * t.upkeep * (0.85 + pm2[1] * 0.15) / 30));
         o.deliverIn = o.deal === 'offplan' ? 3 + Math.floor(Math.random() * 7) : (o.deal === 'distress' ? 2 : 0);
         o.rentLocked = o.deal === 'tenanted' ? 12 : 0;
         o.due = Math.round((o.value || 0) * (1 - d.upfront));
@@ -2502,7 +2502,14 @@ refill();render();
     var gg = G(); if (!gg) return;
     if (!Array.isArray(gg.listings)) return;
     if (gg.__placesSeeded) { ensureAll(); return; }
-    var extra = [
+    var starter = [
+      ['شقة صغيرة للبداية', 'مدينة نصر – القاهرة', 'apartment', 62000],
+      ['استوديو مفروش', 'وسط البلد – القاهرة', 'apartment', 88000],
+      ['محل صغير', 'المعادي – القاهرة', 'shop', 120000],
+      ['مكتب صغير', 'مدينة نصر – القاهرة', 'office', 175000],
+      ['شقة عائلية', 'القاهرة – فيصل', 'apartment', 240000]
+    ];
+    var extra = starter.concat([
       ['شاليه على البحر', 'الجونة – البحر الأحمر', 'chalet', 3200000],
       ['شاليه مارينا', 'الساحل الشمالي – مطروح', 'chalet', 4100000],
       ['فيلا بحديقة', 'الشيخ زايد – الجيزة', 'villa', 12500000],
@@ -2513,7 +2520,7 @@ refill();render();
       ['محل في مول', 'الإسكندرية – سموحة', 'shop', 1900000],
       ['شقة بوسط البلد', 'وسط البلد – القاهرة', 'apartment', 2100000],
       ['فيلا بمرسى علم', 'مرسى علم – البحر الأحمر', 'villa', 6200000]
-    ];
+    ]);
     var nextId = gg.nextId || 1000;
     extra.forEach(function (e) {
       if (gg.listings.some(function (l) { return l.title === e[0] && l.area === e[1]; })) return;
@@ -2541,7 +2548,7 @@ refill();render();
       var t = TYPES[p.type] || TYPES.apartment;
       var d = DEALS[p.deal] || DEALS.cash;
       p.rent = Math.round(p.value * t.yield);
-      p.maintenance = Math.max(20, Math.round(p.value * t.upkeep / 30));
+      p.maintenance = Math.max(5, Math.round(p.value * t.upkeep / 30));
       p.deliverIn = p.deal === 'offplan' ? 3 + Math.floor(Math.random() * 7) : (p.deal === 'distress' ? 2 : 0);
       p.rentLocked = p.deal === 'tenanted' ? 12 : 0;
       p.paid = Math.round(p.value * d.upfront);
@@ -2559,6 +2566,24 @@ refill();render();
     var cut = t.liq >= 5 ? 0.02 : t.liq >= 4 ? 0.04 : t.liq >= 3 ? 0.07 : 0.12;
     p.saleIn = months; p.salePrice = Math.round(p.value * (1 - cut));
     try { event('عرضت ' + p.title + ' للبيع: ' + months + ' شهر للتنفيذ بسعر ' + fmt(p.salePrice) + ' (خصم ' + Math.round(cut * 100) + '% لسرعة البيع).'); save(); } catch (e) { }
+    try { renderProperties(); } catch (e) { }
+  };
+  /* mortgage: 15% down, the bank finances the rest, the instalment is charged monthly like rent */
+  window.vmortgage = function (id) {
+    var gg = G(); if (!gg) return;
+    var l = (gg.listings || []).filter(function (x) { return x.id === id; })[0];
+    if (!l) return;
+    var down = Math.round(l.price * 0.15);
+    if (gg.cash < down) { try { toast('محتاج مقدم ' + Math.round(down).toLocaleString('en-US') + ' ج.م'); } catch (e) { } return; }
+    var loan = l.price - down, before = gg.owned.length;
+    gg.cash += loan;
+    window.buyProperty(id);
+    gg.cash -= loan;
+    if (gg.owned.length > before) {
+      var p = gg.owned[gg.owned.length - 1];
+      p.mortgage = { balance: loan, inst: Math.round(loan / 120 * 1.12) };
+      try { event('تمويل: مقدم ' + Math.round(down).toLocaleString('en-US') + ' والبنك مموّل ' + Math.round(loan).toLocaleString('en-US') + ' بقسط شهري ' + Math.round(p.mortgage.inst).toLocaleString('en-US') + '.'); save(); } catch (e) { }
+    }
     try { renderProperties(); } catch (e) { }
   };
   window.__VAR = { TYPES: TYPES, PLACES: PLACES, DEALS: DEALS, cityOf: cityOf, placeMult: placeMult, typesFor: typesFor, seedPlaces: seedPlaces, ensureAll: ensureAll };
@@ -2599,7 +2624,19 @@ refill();render();
     if (notes.length) { try { event('عقارات: ' + notes.slice(0, 3).join(' • ')); } catch (e) { } }
     try { save(); } catch (e2) { }
   }
+  function mortgageTick(days) {
+    if (!(days >= 25)) return;
+    var gg = G(); if (!gg || !gg.owned) return;
+    gg.owned.forEach(function (p) {
+      if (!p.mortgage || !(p.mortgage.balance > 0)) return;
+      var pay = Math.min(p.mortgage.balance, p.mortgage.inst);
+      if (gg.cash >= pay) { gg.cash -= pay; p.mortgage.balance -= pay; try { tx('قسط تمويل ' + p.title, pay); } catch (e) { } }
+      if (p.mortgage.balance <= 0) { delete p.mortgage; try { event('خلصت تمويل ' + p.title + ' — العقار بقى ملكك بالكامل.'); } catch (e) { } }
+    });
+    try { save(); } catch (e) { }
+  }
   window.__monthHooks = window.__monthHooks || [];
+  window.__monthHooks.push(mortgageTick);
   window.__monthHooks.push(tick);
 
   /* ---------- what the player sees ---------- */
@@ -2618,8 +2655,9 @@ refill();render();
     var rows = '';
     for (var k in T) {
       var t = T[k];
-      rows += '<div class="citem"><div class="crow"><b>' + t.ar + '</b>' + chip('إيجار ' + (t.yield * 1000).toFixed(2) + '‰', 'up') + '</div>' +
-        '<div class="csmall">صيانة ' + (t.upkeep * 1000).toFixed(2) + '‰ شهرياً • سيولة ' + t.liq + '/5 • حساسية للسوق ×' + t.sens + ' • ' + (t.cities === 'all' ? 'كل المدن' : t.cities.length + ' مدينة') + '</div></div>';
+      var ann = (t.yield * 360 * 100).toFixed(1), upM = (t.upkeep * 100).toFixed(2);
+      rows += '<div class="citem"><div class="crow"><b>' + t.ar + '</b>' + chip('عائد سنوي ' + ann + '%', 'up') + '</div>' +
+        '<div class="csmall">إيجار شهري ' + (t.yield * 30 * 100).toFixed(2) + '% من القيمة • صيانة شهرية ' + upM + '% • صافي شهري ' + ((t.yield * 30 - t.upkeep) * 100).toFixed(2) + '% • سيولة ' + t.liq + '/5 • حساسية ×' + t.sens + '</div></div>';
     }
     box.innerHTML = '<div class="row"><h2>أنواع العقارات</h2><span class="pill">' + Object.keys(T).length + ' نوع</span></div>' +
       '<p class="muted">كل نوع بيختلف في العائد والصيانة وسرعة البيع وحساسيته لدورة السوق.</p>' + rows;
@@ -2641,6 +2679,13 @@ refill();render();
         (d.desc ? '<div class="csmall">' + d.desc + '</div>' : '');
       var btn = card.querySelector('button');
       if (btn && btn.parentNode) btn.parentNode.insertBefore(box2, btn); else card.appendChild(box2);
+      if (gg.cash < l.price) {
+        var mb = document.createElement('button');
+        mb.className = 'btn alt';
+        mb.textContent = 'شراء بتمويل (مقدم 15% = ' + Math.round(l.price * 0.15).toLocaleString('en-US') + ')';
+        mb.onclick = function () { window.vmortgage(l.id); };
+        card.appendChild(mb);
+      }
     });
     /* owned cards: type, upkeep, delivery, sale status, and a sell button */
     var ol = document.getElementById('ownedList');
@@ -2700,12 +2745,7 @@ refill();render();
     var upkeep = 0, propCount = 0;
     (gg.owned || []).forEach(function (p) { upkeep += (p.maintenance || 0); propCount++; });
     if (upkeep) lines.push({ k: 'upkeep', label: 'صيانة الأصول', amount: upkeep, reason: propCount + ' عقار — صيانة كل نوع مختلفة (شاليه أغلى من شقة)' });
-    var com = recentCommissions(30);
-    /* the ledger window is a month, so its cost lands on the daily bill divided by 30 */
-    var mkt = Math.round(com.count * 35 / 30);
-    if (mkt) lines.push({ k: 'mkt', label: 'تسويق يتبع الصفقات', amount: mkt, reason: com.count + ' صفقة في ٣٠ يوم × ٣٥ ÷ ٣٠' });
-    var split = Math.round(com.sum * 0.15 / 30);
-    if (split) lines.push({ k: 'split', label: 'نصيب الفريق من العمولات', amount: split, reason: '١٥٪ من ' + Math.round(com.sum) + ' عمولات الشهر ÷ ٣٠' });
+    /* marketing and the commission split are monthly charges, taken once in the month roll, not here */
     var vent = ((gg.ventures || []).length) * 40;
     if (vent) lines.push({ k: 'vent', label: 'تشغيل المشاريع', amount: vent, reason: (gg.ventures || []).length + ' مشروع مفتوح' });
     var total = 0; lines.forEach(function (l) { total += l.amount; });
@@ -2874,7 +2914,7 @@ refill();render();
       var last = hist[hist.length - 1] || 0;
       h += '<div class="citem"><div class="crow"><b>' + b.ar + ' • مستوى ' + o.level + '</b>' +
         '<span class="mvchg ' + (last >= 0 ? 'up' : 'dn') + '">' + (last >= 0 ? '+' : '') + nf(last) + '/شهر</span></div>' +
-        '<div class="csmall">' + (o.manager ? 'مدير متعيّن' : 'بلا مدير — إنتاج ٧٠٪') + ' • ' + b.link + '</div>' +
+        '<div class="csmall">' + (o.manager ? 'مدير متعيّن' : 'بلا مدير — إنتاج 70%') + ' • ' + b.link + '</div>' +
         '<div class="grid2"><button class="btn alt smallbtn" onclick="swManager(\'' + k + '\')">' + (o.manager ? 'اسحب المدير' : 'عيّن مدير') + '</button>' +
         '<button class="btn alt smallbtn" onclick="swUpgrade(\'' + k + '\')">توسيع</button></div></div>';
     }
@@ -2884,6 +2924,131 @@ refill();render();
   var _rb = window.renderBusiness;
   if (typeof _rb === 'function') window.renderBusiness = function () { var r = _rb.apply(this, arguments); try { paint(); } catch (e) { } return r; };
   setTimeout(paint, 140); setTimeout(paint, 1100);
+})();
+</script>
+<script>/* Playtest pass: monthly vs daily money, readable numbers, one business system, header and toast, rivals, sound. */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  function nf(n) { return Math.round(n).toLocaleString('en-US'); }
+  /* ---- 1. marketing and the commission split are MONTHLY, charged once inside the month roll ---- */
+  function monthlyCharges() {
+    var gg = G(); if (!gg || !Array.isArray(gg.ledger)) return;
+    var cut = (gg.day || 1) - 30, deals = 0, com = 0;
+    gg.ledger.forEach(function (e) {
+      if (e.type === 'in' && e.day >= cut && /عمولة/.test(e.label || '')) { deals++; com += e.amount || 0; }
+    });
+    var mkt = deals * 35, split = Math.round(com * 0.15);
+    if (mkt > 0) { gg.cash = Math.max(0, gg.cash - mkt); try { tx('تسويق الشهر (' + deals + ' صفقة)', mkt); } catch (e) { } }
+    if (split > 0) { gg.cash = Math.max(0, gg.cash - split); try { tx('نصيب الفريق من عمولات الشهر', split); } catch (e) { } }
+    gg.__monthCharges = { deals: deals, mkt: mkt, split: split };
+  }
+  /* ---- 17. net worth history for the dashboard ---- */
+  function netHistory() {
+    var gg = G(); if (!gg) return;
+    gg.__netHist = (gg.__netHist || []).slice(-11).concat([Math.round(netWorth())]);
+  }
+  /* ---- 19. rivals act on the map ---- */
+  function rivalsAct() {
+    var gg = G(); if (!gg || !Array.isArray(gg.listings)) return;
+    if (Math.random() < 0.10) {
+      var free = gg.listings.filter(function (l) { return !l.closed && !(gg.owned || []).some(function (o) { return o.source === l.id; }); });
+      if (free.length) {
+        var l = free[Math.floor(Math.random() * free.length)];
+        l.closed = true;
+        try { event('منافس سبقك على ' + l.title + ' في ' + l.area + '.'); } catch (e) { }
+      }
+    }
+  }
+  function tick(days) {
+    if (!(days >= 25)) return;
+    try { monthlyCharges(); } catch (e) { }
+    try { netHistory(); } catch (e) { }
+    try { rivalsAct(); } catch (e) { }
+    try { save(); } catch (e) { }
+  }
+  window.__monthHooks = window.__monthHooks || [];
+  window.__monthHooks.push(tick);
+
+  /* ---- 21. sound, generated locally ---- */
+  var AC = null, muted = false;
+  function beep(freq, dur, vol, type) {
+    if (muted) return;
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      var o = AC.createOscillator(), g2 = AC.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g2.gain.value = vol || 0.04;
+      o.connect(g2); g2.connect(AC.destination);
+      o.start(); o.stop(AC.currentTime + (dur || 0.06));
+    } catch (e) { }
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button, .tab, .seg');
+    if (b) beep(520, 0.05, 0.03, 'triangle');
+  }, true);
+  var _tx = window.tx;
+  if (typeof _tx === 'function') window.tx = function (label, amount, type) {
+    var r = _tx.apply(this, arguments);
+    try { beep(type === 'in' ? 880 : 330, 0.07, 0.035, 'sine'); } catch (e) { }
+    return r;
+  };
+
+  /* ---- 9/10/11/12/13/14/16/20: on-screen corrections ---- */
+  function scrub(root) {
+    var gg = G(); if (!gg || !root) return;
+    /* one numeral system: Arabic-Indic digits in our own copy become Western */
+    var map = { '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9' };
+    /* header: readable type at 360dp and the office name visible */
+    var sub = document.getElementById('playerSub');
+    if (sub && gg.office) { sub.style.display = 'block'; if (sub.textContent.indexOf(gg.office) < 0) sub.textContent = (gg.name || '') + ' • ' + gg.office; }
+    /* the toast strip class must be there before the first message */
+    var t = document.getElementById('toast');
+    if (t && !t.classList.contains('toaststrip')) t.className = 'toaststrip';
+    /* bidi-safe fractions like "0 / 2" and "5 / 3" */
+    Array.prototype.forEach.call(root.querySelectorAll('b, span, div'), function (el) {
+      if (el.children.length) return;
+      var tx = el.textContent || '';
+      if (/^\s*\d+\s*\/\s*\d+\s*$/.test(tx) && !el.querySelector('bdi')) {
+        el.innerHTML = '<bdi>' + tx.trim() + '</bdi>';
+      }
+      if (/[٠-٩]/.test(tx) && tx.length < 60) {
+        el.textContent = tx.replace(/[٠-٩]/g, function (c) { return map[c]; });
+      }
+    });
+    /* the merged business screen: the old ventures card goes away */
+    var biz = document.getElementById('business');
+    if (biz) Array.prototype.forEach.call(biz.querySelectorAll('.card h2'), function (h) {
+      if (/مشاريع جديدة/.test(h.textContent)) { var card = h.closest('.card'); if (card) card.style.display = 'none'; }
+    });
+    /* net worth line on the dashboard */
+    var dash = document.getElementById('dash');
+    if (dash && !document.getElementById('netTrend')) {
+      var box = document.createElement('div'); box.id = 'netTrend'; box.className = 'card';
+      var stats = dash.querySelector('.stats');
+      if (stats && stats.parentNode) stats.parentNode.insertBefore(box, stats.nextSibling); else dash.appendChild(box);
+    }
+    var nt = document.getElementById('netTrend');
+    if (nt) {
+      var h2 = gg.__netHist || [];
+      var mx = Math.max.apply(null, h2.concat([1])), mn = Math.min.apply(null, h2.concat([0]));
+      var pts = h2.map(function (v, i) {
+        var x = 1 + (i / Math.max(1, h2.length - 1)) * 160;
+        var y = 30 - ((v - mn) / Math.max(1, mx - mn)) * 26;
+        return x.toFixed(1) + ',' + y.toFixed(1);
+      }).join(' ');
+      var up = h2.length > 1 ? h2[h2.length - 1] >= h2[0] : true;
+      nt.innerHTML = '<div class="row"><h2>صافي الثروة</h2><span class="pill">' + nf(netWorth()) + ' ج.م</span></div>' +
+        (h2.length > 1 ? '<svg width="100%" height="34" viewBox="0 0 162 34" preserveAspectRatio="none"><polyline points="' + pts + '" fill="none" stroke="' + (up ? '#7ec089' : '#d97b6d') + '" stroke-width="1.4"/></svg>' : '<p class="muted">يبدأ الرسم بعد أول شهر.</p>');
+    }
+  }
+  window.__scrub = scrub;
+  ['render', 'renderMarket', 'renderProperties', 'renderBusiness', 'renderLeads', 'nav'].forEach(function (fn) {
+    var orig = window[fn];
+    if (typeof orig !== 'function') return;
+    window[fn] = function () { var r = orig.apply(this, arguments); try { scrub(document); } catch (e) { } return r; };
+  });
+  setTimeout(function () { scrub(document); }, 200);
+  setTimeout(function () { scrub(document); }, 1200);
 })();
 </script>
 </body></html>
