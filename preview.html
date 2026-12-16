@@ -342,9 +342,9 @@ function validSave(d){
  const str=(v,n)=>typeof v==='string'&&v.length<=n;
  const num=v=>typeof v==='number'&&Number.isFinite(v);
  return str(d.name,24)&&str(d.office,32)&&num(d.cash)&&d.cash>=0&&num(d.day)&&d.day>=1&&d.day<=100000&&num(d.rep)&&d.rep>=0&&d.rep<=100&&num(d.level)&&d.level>=1&&d.level<=10&&num(d.sales)&&d.sales>=0&&num(d.commissions)&&d.commissions>=0&&
- Array.isArray(d.listings)&&d.listings.length<=100&&d.listings.every(x=>x&&num(x.id)&&str(x.title,100)&&str(x.area,120)&&num(x.price)&&x.price>0&&num(x.commission)&&str(x.kind,40)&&str(x.owner,100))&&
- Array.isArray(d.leads)&&d.leads.length<=500&&d.leads.every(x=>x&&num(x.id)&&str(x.name,80)&&str(x.job,80)&&str(x.need,80)&&str(x.desc,300)&&num(x.budget)&&num(x.match)&&num(x.trust||0))&&
- Array.isArray(d.owned)&&d.owned.length<=100&&d.owned.every(x=>x&&num(x.source)&&str(x.title,100)&&str(x.area,120)&&num(x.value)&&num(x.rent)&&num(x.maintenance)&&num(x.condition))&&
+ Array.isArray(d.listings)&&d.listings.length<=5000&&d.listings.every(x=>x&&num(x.id)&&str(x.title,100)&&str(x.area,120)&&num(x.price)&&x.price>0&&num(x.commission)&&str(x.kind,40)&&str(x.owner,100))&&
+ Array.isArray(d.leads)&&d.leads.length<=5000&&d.leads.every(x=>x&&num(x.id)&&str(x.name,80)&&str(x.job,80)&&str(x.need,80)&&str(x.desc,300)&&num(x.budget)&&num(x.match)&&num(x.trust||0))&&
+ Array.isArray(d.owned)&&d.owned.length<=50000&&d.owned.every(x=>x&&num(x.source)&&str(x.title,100)&&str(x.area,120)&&num(x.value)&&num(x.rent)&&num(x.maintenance)&&num(x.condition))&&
  Array.isArray(d.staff)&&d.staff.length<=20&&d.staff.every(x=>str(x,100))&&Array.isArray(d.ledger)&&d.ledger.length<=500&&d.ledger.every(x=>x&&str(x.label,160)&&num(x.amount)&&num(x.day)&&['in','out'].includes(x.type))&&Array.isArray(d.events)&&d.events.length<=100&&d.events.every(x=>str(x,500))&&(d.stocks===undefined||(d.stocks&&typeof d.stocks==='object'&&!Array.isArray(d.stocks)))&&(d.shares===undefined||(d.shares&&typeof d.shares==='object'&&!Array.isArray(d.shares)))&&(d.competitors===undefined||(Array.isArray(d.competitors)&&d.competitors.length<=100));
 }
 function toast(t){$('toast').textContent=t;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2300)}
@@ -2303,6 +2303,13 @@ refill();render();
       c.monthFactor = Math.round(f * 10000) / 10000;
       c.hist = c.hist.slice(-11).concat([{ d: gg.day, f: c.monthFactor, p: c.phase }]);
     }
+    /* a non-finite value would make the save invalid and unloadable: repair before it can happen */
+    (gg.owned || []).forEach(function (p) {
+      if (!Number.isFinite(p.value) || p.value <= 0) p.value = Math.max(1000, Math.round(p.baseValue || 1000));
+      if (!Number.isFinite(p.rent)) p.rent = Math.round(p.value * 0.0004);
+      if (!Number.isFinite(p.maintenance)) p.maintenance = Math.max(20, Math.round(p.value * 0.0009 / 30));
+      if (!Number.isFinite(p.condition)) p.condition = 80;
+    });
     /* values and rents step once a month with the city's phase */
     (gg.owned || []).forEach(function (p) {
       var city = cityOf(p.area), c = s.cities[city];
@@ -2316,6 +2323,9 @@ refill();render();
       var floor = Math.round((p.baseValue || p.value) * 0.55);
       p.value = Math.max(floor, Math.round((p.value || 0) * (1 + move)));
       p.rent = Math.max(25, Math.round((p.rent || 0) * (1 + ph.rent * (0.7 + Math.random() * 0.6))));
+      /* rent tracks the property's own value and type, so renovation cannot compound it forever */
+      var capY = (window.__VAR && window.__VAR.TYPES && window.__VAR.TYPES[p.type] ? window.__VAR.TYPES[p.type].yield : 0.00045);
+      p.rent = Math.min(p.rent, Math.max(25, Math.round(p.value * capY * 1.6)));
     });
     if (changed.length) {
       try { event('سوق العقارات: ' + changed.map(function (n) { return n + ' ' + PH[s.cities[n].phase].ar; }).join(' • ')); } catch (e) { }
@@ -2516,6 +2526,11 @@ refill();render();
   /* buying: the type decides the rent and the upkeep that follows the property for life */
   var _buy = window.buyProperty;
   if (typeof _buy === 'function') window.buyProperty = function (id) {
+    var gg0 = G();
+    if (gg0 && Array.isArray(gg0.owned) && gg0.owned.length >= 300) {
+      try { toast('المحفظة وصلت الحد (٣٠٠ وحدة) — بيع حاجة قبل ما تشتري'); } catch (e) { }
+      return;
+    }
     var before = (G() || {}).owned ? G().owned.length : 0;
     var r = _buy.apply(this, arguments);
     var gg = G(); if (!gg || !gg.owned) return r;
@@ -2686,10 +2701,11 @@ refill();render();
     (gg.owned || []).forEach(function (p) { upkeep += (p.maintenance || 0); propCount++; });
     if (upkeep) lines.push({ k: 'upkeep', label: 'صيانة الأصول', amount: upkeep, reason: propCount + ' عقار — صيانة كل نوع مختلفة (شاليه أغلى من شقة)' });
     var com = recentCommissions(30);
-    var mkt = Math.round(com.count * 35);
-    if (mkt) lines.push({ k: 'mkt', label: 'تسويق يتبع الصفقات', amount: mkt, reason: com.count + ' صفقة مقفولة في ٣٠ يوم × ٣٥' });
-    var split = Math.round(com.sum * 0.15);
-    if (split) lines.push({ k: 'split', label: 'نصيب الفريق من العمولات', amount: split, reason: '١٥٪ من ' + Math.round(com.sum) + ' عمولات الشهر' });
+    /* the ledger window is a month, so its cost lands on the daily bill divided by 30 */
+    var mkt = Math.round(com.count * 35 / 30);
+    if (mkt) lines.push({ k: 'mkt', label: 'تسويق يتبع الصفقات', amount: mkt, reason: com.count + ' صفقة في ٣٠ يوم × ٣٥ ÷ ٣٠' });
+    var split = Math.round(com.sum * 0.15 / 30);
+    if (split) lines.push({ k: 'split', label: 'نصيب الفريق من العمولات', amount: split, reason: '١٥٪ من ' + Math.round(com.sum) + ' عمولات الشهر ÷ ٣٠' });
     var vent = ((gg.ventures || []).length) * 40;
     if (vent) lines.push({ k: 'vent', label: 'تشغيل المشاريع', amount: vent, reason: (gg.ventures || []).length + ' مشروع مفتوح' });
     var total = 0; lines.forEach(function (l) { total += l.amount; });
@@ -2795,9 +2811,15 @@ refill();render();
     try { tx('توسيع ' + b.ar, cost); event('وسّعت ' + b.ar + ' للمستوى ' + o.level + '.'); save(); } catch (e) { }
     try { renderBusiness(); } catch (e) { }
   };
+  function pruneLeads(gg) {
+    if (!Array.isArray(gg.leads) || gg.leads.length < 200) return;
+    var open = gg.leads.filter(function (l) { return !l.closed; });
+    gg.leads = open.concat(gg.leads.filter(function (l) { return l.closed; }).slice(-40));
+  }
   function tick(days) {
     if (!(days >= 25)) return;
     var gg = G(), s = S(); if (!gg || !s) return;
+    try { pruneLeads(gg); } catch (e0) { }
     var notes = [], totalNet = 0;
     for (var k in s.biz) {
       var b = BIZ[k], o = s.biz[k]; if (!b || !o) continue;
