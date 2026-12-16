@@ -397,7 +397,7 @@ function validSave(d){
 }
 function toast(t){$('toast').textContent=t;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2300)}
 function event(t){g.events.unshift(t);g.events=g.events.slice(0,12)}
-function tx(label,amount,type='out'){g.ledger.unshift({day:g.day,m:(g.monthlife?g.monthlife.mcount:0),label,amount,type});if(g.ledger.length>3000)g.ledger.length=3000;if(type==='in')g.monthIn=(g.monthIn||0)+(amount||0);else g.monthOut=(g.monthOut||0)+(amount||0)}
+function tx(label,amount,type='out'){g.ledger.unshift({day:g.day,m:(g.monthlife?g.monthlife.mcount:0),label,amount,type});if(g.ledger.length>3000)g.ledger.length=3000;if(type==='in')g.monthIn=(g.monthIn||0)+(amount||0);else g.monthOut=(g.monthOut||0)+(amount||0);g.cash=Math.round((g.cash||0)*100)/100}
 function begin(){let n=$('name').value.trim();if(!n){toast('اكتب اسمك أولاً');return}g.name=n;g.office=$('office').value.trim()||base.office;if(!g.leads.length){g.leads=base.leadPool.slice(0,3).map(x=>({...JSON.parse(JSON.stringify(x)),id:g.nextId++,met:false,trust:0,closed:false}));}save();$('intro').style.display='none';render();toast('أهلاً يا '+n+'! عندك 3 عملاء محتملين في أول يوم.')}
 function nav(id){document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.id===id));if(id==='market')renderMarket();else if(id==='properties')renderProperties();else if(id==='business')renderBusiness();else if(id==='ledger')renderLedger();else if(id==='leads')renderLeads();else render()}
 function netWorth(){return Math.round(g.cash+g.owned.reduce((a,p)=>a+p.value,0)+stockPortfolioValue()-(g.loan||0)-g.owned.reduce((a,p)=>a+(p.mortgage&&p.mortgage.balance>0?p.mortgage.balance/1.12:0),0))}
@@ -1698,7 +1698,7 @@ refill();render();
       if (!died && !window.__fastMonth) { try { render(); } catch (e) { } try { showSummary(a, b, days, inSum, outSum, evs, stopReason, evHTML); } catch (e) { } }
       try {
         g.ledgerBook = g.ledgerBook || {};
-        var mk = String((g.monthlife && g.monthlife.mcount) || ('d' + g.day));
+        var mk = 'm' + String((g.monthlife && g.monthlife.mcount) || 0);
         g.ledgerBook[mk] = (g.ledger || []).slice();
         var keys = Object.keys(g.ledgerBook);
         if (keys.length > 12) {
@@ -1764,6 +1764,16 @@ refill();render();
     if (evs.length) {
       h += '<div style="font-size:10px;letter-spacing:1.6px;color:#C9A24A;margin:0 0 6px">أهم ما حدث</div>';
       h += evs.slice(0, 3).map(function (e) { return '<div class="feed" style="font-size:12px">' + e + '</div>'; }).join('');
+    }
+    var mled = (window.__monthLedger || []).filter(function (e) { return (e.amount || 0) !== 0; }).slice(0, 12);
+    if (mled.length) {
+      h += '<details style="margin-top:10px"><summary style="font-size:11px;color:#A5928F;cursor:pointer">تفاصيل الشهر (' + mled.length + ' سطر)</summary>';
+      mled.forEach(function (e) {
+        var inc = e.type === 'in';
+        h += '<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid #241820"><span style="font-size:11px">' + (e.label || '') + '</span>' +
+          '<b dir="ltr" style="font-size:11px;color:' + (inc ? '#7EC089' : '#D97B6D') + '">' + (inc ? '+' : '-') + compact(e.amount) + '</b></div>';
+      });
+      h += '</details>';
     }
     h += '<button class="btn green" style="height:48px;width:100%;position:sticky;bottom:0;margin-top:10px;background:#C9A24A;color:#0A0607;font-weight:700" onclick="closeDialog()">تمام</button>';
     var body = document.getElementById('dialogBody');
