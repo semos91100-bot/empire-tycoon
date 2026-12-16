@@ -259,6 +259,8 @@ header .brand{gap:8px}
 .btn{height:48px;border-radius:10px;font-size:14px}
 .btn.green,.btn.primary{background:var(--gold);color:var(--ink);border:0;font-weight:700}
 .btn.alt{background:transparent;border:1px solid var(--line);color:var(--txt)}
+
+#ledgerList b{font-variant-numeric:tabular-nums;direction:ltr;display:inline-block}
 </style></head>
 <body><div class="app">
 <header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
@@ -493,7 +495,7 @@ g.leads.forEach(l=>{let p=g.listings.find(x=>x.id===l.match);let d=document.crea
 function renderProperties(){let el=$('listingList');el.innerHTML='';g.listings.forEach(p=>{let match=g.leads.some(l=>l.match===p.id&&l.met&&!l.closed);let d=document.createElement('div');d.className='item';d.innerHTML=`<div class="row"><h3>${esc(p.title)}</h3><span class="pill">${esc(p.kind)}</span></div><p class="muted">${esc(p.area)} • المالك: ${esc(p.owner)}</p><div class="row"><span class="muted">سعر العرض</span><b class="money">${fmt(p.price)}</b></div><div class="row"><span class="muted">عمولة الوساطة 2%</span><b class="good">${fmt(p.commission)}</b></div><button class="btn alt" onclick="buyProperty(${p.id})">شراء لحسابي</button>${match?'<div class="small good">يوجد عميل معروف مناسب لهذا العقار.</div>':''}`;el.appendChild(d)});
 let own=$('ownedList');own.innerHTML='';if(!g.owned.length)own.innerHTML='<div class="empty">لم تشترِ عقارات بعد. أول عمولة ناجحة قد تكون بداية محفظتك الاستثمارية.</div>';g.owned.forEach((p,i)=>{let d=document.createElement('div');d.className='item';d.innerHTML=`<h3>${esc(p.title)}</h3><p class="muted">${esc(p.area)}</p><div class="row"><span class="muted">القيمة التقديرية</span><b class="money">${fmt(p.value)}</b></div><div class="row"><span class="muted">إيجار يومي</span><b class="good">${fmt(p.rent)}</b></div><div class="row"><span class="muted">الحالة</span><b>${p.condition}%</b></div><div class="row"><span class="muted">تغير قيمة السوق</span><b class="${(p.marketTrend||0)>=0?'good':'bad'}">${((p.marketTrend||0)*100).toFixed(2)}%</b></div><button class="btn alt" onclick="renovate(${i})">تجديد العقار – 2,500 ج.م</button>`;own.appendChild(d)})}
 function renderBusiness(){ $('staffList').innerHTML=g.staff.length?g.staff.map(x=>'<div class="feed">'+esc(x)+' • الراتب 450 ج.م/يوم</div>').join(''):'<div class="empty">أنت تعمل بمفردك حالياً.</div>';let v=[['hotel','فندق صغير','120,000 ج.م','قطاع الضيافة'],['factory','ورشة تجهيز أثاث','80,000 ج.م','قطاع الإنتاج'],['trade','شركة تجارة مواد بناء','60,000 ج.م','قطاع التجارة']];$('ventures').innerHTML=v.map(x=>`<div class="item"><div class="row"><b>${x[1]}</b><span class="pill">${x[3]}</span></div><p class="muted">تكلفة التأسيس: ${x[2]}</p><button class="btn alt" onclick="openVenture('${x[0]}')">${(g.ventures||[]).includes(x[0])?'مشروع مملوك':'تأسيس المشروع'}</button></div>`).join('')}
-function renderLedger(){$('commissions').textContent=fmt(g.commissions);$('assetValue').textContent=fmt(g.owned.reduce((a,p)=>a+p.value,0));$('payroll').textContent=fmt(g.staff.length*450);$('rents').textContent=fmt(dailyIncome());$('ledgerList').innerHTML=g.ledger.slice(0,18).map(x=>`<div class="row" style="padding:8px 0;border-bottom:1px solid #2d4057"><div><b style="font-size:11px">${esc(x.label)}</b><div class="small">اليوم ${x.day}</div></div><b class="${x.type==='in'?'good':'bad'}">${x.type==='in'?'+':'-'}${fmt(x.amount)}</b></div>`).join('')}
+function renderLedger(){$('commissions').textContent=fmt(g.commissions);$('assetValue').textContent=fmt(g.owned.reduce((a,p)=>a+p.value,0));$('payroll').textContent=fmt(g.staff.length*450);$('rents').textContent=fmt(dailyIncome());$('ledgerList').innerHTML=g.ledger.filter(e=>(e.amount||0)!==0).slice(0,40).map(x=>`<div class="row" style="padding:8px 0;border-bottom:1px solid #2d4057"><div><b style="font-size:11px">${esc(x.label)}</b><div class="small">اليوم ${x.day}</div></div><b class="${x.type==='in'?'good':'bad'}">${x.type==='in'?'+':'-'}${fmt(x.amount)}</b></div>`).join('')}
 load();if(g.name){$('intro').style.display='none';render()}else $('intro').style.display='flex';
 </script><script>
 /* V4.1 */
@@ -2396,6 +2398,12 @@ refill();render();
         if (el && el.parentElement) el.parentElement.style.display = 'none';
       });
     } catch (e) { }
+
+    try {
+      var seen = localStorage.getItem('stkIntro') === '1';
+      var hero = document.querySelector('#market .hero p.muted');
+      if (hero) { if (seen) hero.style.display = 'none'; else localStorage.setItem('stkIntro', '1'); }
+    } catch (e) { }
     var box = document.getElementById('stkPro');
     var codes = Object.keys(gg.stocks || {});
     var totVal = 0, totCost = 0;
@@ -2457,6 +2465,117 @@ refill();render();
   var _nav = window.nav;
   if (typeof _nav === 'function') window.nav = function () { var r = _nav.apply(this, arguments); try { setTimeout(paint, 60); setTimeout(paint, 500); } catch (e) { } return r; };
   setTimeout(paint, 120); setTimeout(paint, 900);
+})();
+</script>
+<script>/* The treasury screen, grouped by month: a month header with its net, its rows, and a total.
+   Zero rows are never drawn, and older months are one tap away. */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  function money(n) {
+    n = Math.round(n || 0); var a = Math.abs(n), s = n < 0 ? '-' : '';
+    if (a >= 1e6) return s + (a / 1e6).toFixed(2).replace(/\.00$/, '') + ' مليون';
+    if (a >= 10000) return s + Math.round(a / 1000) + ' ألف';
+    return s + a.toLocaleString('en-US');
+  }
+  function rowsOf(list) {
+    return (list || []).filter(function (e) { return (e.amount || 0) !== 0; }).slice(0, 40);
+  }
+  function monthBlock(label, list) {
+    var rs = rowsOf(list), net = 0;
+    rs.forEach(function (e) { net += (e.type === 'in' ? (e.amount || 0) : -(e.amount || 0)); });
+    if (!rs.length) return '';
+    var h = '<div class="row" style="justify-content:space-between;border-bottom:1px solid #33222A;padding:8px 0 6px;margin-top:6px">' +
+      '<b style="font-size:12px;color:#C9A24A">' + label + '</b>' +
+      '<span dir="ltr" style="font-size:12px;font-weight:700;color:' + (net >= 0 ? '#7EC089' : '#D97B6D') + '">' + (net >= 0 ? '+' : '') + money(net) + '</span></div>';
+    rs.forEach(function (e) {
+      var inc = e.type === 'in';
+      h += '<div class="row" style="justify-content:space-between;padding:9px 0;border-bottom:1px solid #241820">' +
+        '<div style="max-width:64%"><div style="font-size:12px;color:#F4EEE2">' + (e.label || '') + '</div>' +
+        '<div style="font-size:10px;color:#A5928F">يوم ' + (e.day || '') + '</div></div>' +
+        '<b dir="ltr" style="font-size:13px;font-weight:600;color:' + (inc ? '#7EC089' : '#D97B6D') + '">' + (inc ? '+' : '-') + money(e.amount) + '</b></div>';
+    });
+    return h;
+  }
+  function paint() {
+    var gg = G(); if (!gg) return;
+    var host = document.getElementById('ledgerList'); if (!host) return;
+    var book = gg.ledgerBook || {};
+    var keys = Object.keys(book).sort(function (a, b) {
+      var na = parseInt(String(a).replace(/\D/g, ''), 10) || 0, nb = parseInt(String(b).replace(/\D/g, ''), 10) || 0;
+      return nb - na;
+    });
+    var showAll = localStorage.getItem('ledgerAll') === '1';
+    var h = '';
+    var cur = (gg.monthlife && gg.monthlife.mcount) || 0;
+    h += monthBlock('الشهر الحالي' + (cur ? ' · ' + cur : ''), gg.ledger);
+    keys.slice(0, showAll ? 12 : 2).forEach(function (k) {
+      var n = String(k).replace(/\D/g, '');
+      h += monthBlock('شهر ' + (n || k), book[k]);
+    });
+    if (!h) h = '<div class="muted" style="font-size:12px;padding:10px 0">لسه مفيش حركة مسجّلة.</div>';
+    if (gg.ledgerOld) h += '<div class="row" style="justify-content:space-between;padding:10px 0"><span class="muted" style="font-size:11px">إجمالي الشهور الأقدم</span><b dir="ltr" style="font-size:12px">' + money(gg.ledgerOld) + '</b></div>';
+    h += '<button class="btn alt" style="width:100%;height:40px;margin-top:8px;font-size:12px" onclick="localStorage.setItem(\'ledgerAll\',\'' + (showAll ? '0' : '1') + '\');window.__ledgerPaint()">' + (showAll ? 'اعرض أقل' : 'عرض الكل') + '</button>';
+    host.innerHTML = h;
+  }
+  window.__ledgerPaint = paint;
+  var _nav = window.nav;
+  if (typeof _nav === 'function') window.nav = function () { var r = _nav.apply(this, arguments); try { setTimeout(paint, 80); } catch (e) { } return r; };
+  var _r = window.render;
+  if (typeof _r === 'function') window.render = function () { var out = _r.apply(this, arguments); try { paint(); } catch (e) { } return out; };
+  setTimeout(paint, 150);
+})();
+</script>
+<script>/* The clients screen: a pipeline you can read at a glance, and a real empty state instead of black space. */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  function paint() {
+    var gg = G(); if (!gg) return;
+    var host = document.getElementById('leads'); if (!host) return;
+    var ml = (gg.monthlife && gg.monthlife.clients) || [];
+    var fresh = ml.filter(function (c) { return !c.met; }).length;
+    var talking = ml.filter(function (c) { return c.met; }).length;
+    var closed = gg.sales || 0;
+    if (!document.getElementById('cliPro')) {
+      var box = document.createElement('div');
+      box.id = 'cliPro'; box.className = 'card';
+      host.insertBefore(box, host.firstChild);
+    }
+    var box2 = document.getElementById('cliPro');
+    var cell = function (label, n, col) {
+      return '<div style="flex:1;text-align:center;padding:6px 0"><div style="font-size:12px;color:#A5928F">' + label + '</div>' +
+        '<div dir="ltr" style="font-size:18px;font-weight:700;color:' + (col || '#F4EEE2') + ';font-variant-numeric:tabular-nums">' + n + '</div></div>';
+    };
+    var h = '<div class="row"><h2 style="margin:0">خط العملاء</h2><span class="pill">' + (ml.length + (gg.leads || []).length) + ' عميل</span></div>' +
+      '<div class="row" style="margin:8px 0 4px;border-top:1px solid #33222A;border-bottom:1px solid #33222A">' +
+      cell('جديد', fresh, '#C9A24A') + cell('تفاوض', talking) + cell('مقفول', closed, '#7EC089') + '</div>';
+    if (!ml.length) {
+      h += '<div style="text-align:center;padding:14px 0 4px">' +
+        '<svg width="120" height="96" viewBox="0 0 120 96" fill="none">' +
+        '<rect x="8" y="20" width="104" height="62" rx="6" stroke="#33222A" stroke-width="1.5"/>' +
+        '<circle cx="60" cy="44" r="12" stroke="#C9A24A" stroke-width="1.5"/>' +
+        '<path d="M40 74c4-10 12-14 20-14s16 4 20 14" stroke="#33222A" stroke-width="1.5"/>' +
+        '</svg>' +
+        '<div style="font-size:13px;color:#F4EEE2;margin:6px 0 2px">لسه مفيش عميل في الدفتر</div>' +
+        '<div style="font-size:11px;color:#A5928F">كل صفقة بتبدأ بعميل. اطلب عميل جديد وابدأ.</div></div>' +
+        '<button class="btn green" style="width:100%;height:52px;margin-top:10px;background:#C9A24A;color:#0A0607;font-weight:700" onclick="try{generateLead();render();}catch(e){}">اطلب عميل جديد</button>';
+    }
+    var last = ml.slice(-3).reverse();
+    if (last.length) {
+      h += '<div style="font-size:10px;letter-spacing:1.6px;color:#C9A24A;margin:12px 0 6px">آخر العملاء</div>';
+      last.forEach(function (c) {
+        h += '<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid #241820">' +
+          '<span style="font-size:12px">' + (c.name || '') + '</span>' +
+          '<span dir="ltr" style="font-size:11px;color:' + ((c.trust || 0) >= 40 ? '#7EC089' : '#A5928F') + '">ثقة ' + (c.trust || 0) + '</span></div>';
+      });
+    } else {
+      h += '<div style="font-size:11px;color:#A5928F;margin-top:8px">لسه مفيش</div>';
+    }
+    box2.innerHTML = h;
+  }
+  window.__cliPaint = paint;
+  var _nav = window.nav;
+  if (typeof _nav === 'function') window.nav = function () { var r = _nav.apply(this, arguments); try { setTimeout(paint, 90); } catch (e) { } return r; };
+  setTimeout(paint, 200);
 })();
 </script>
 <script>/* Property market cycle: every city runs its own صعود / ثبات / هبوط phase, values and rents follow it,
