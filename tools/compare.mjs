@@ -79,7 +79,8 @@ if (ANSWER) await ev(`(function(){
           if(!g.monthlife.items.some(function(x){return x.id===it.id}))return;
           var c=it.cost||0;
           if(it.kind==='instalment'){ if(g.cash>c) mlAct(it.id,'do'); }
-          else if(it.kind==='closing'||it.kind==='lead'||it.kind==='viewing'){ if(g.cash>c*3) mlAct(it.id,'do'); }
+          else if(it.kind==='lead'){ if(SMART){ if(g.cash>3000) mlAct(it.id,'alt'); } else if(g.cash>c*3) mlAct(it.id,'do'); }
+          else if(it.kind==='closing'||it.kind==='viewing'){ if(g.cash>c*3) mlAct(it.id,'do'); }
           else if(it.kind==='offer'){ if(SMART){var pl=g.listings.filter(function(x){return x.id===it.listingId})[0]; if(pl&&g.cash>pl.price*2.5) mlAct(it.id,'do');} else if(g.cash>c*4) mlAct(it.id,'do'); }
           else if(it.kind==='counter'){ if(g.cash>c*4) mlAct(it.id,'do'); }
         });
