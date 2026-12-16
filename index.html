@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#101a2b"><title>EMPIRE TYCOON V4.0</title>
+<meta name="theme-color" content="#101a2b"><title>EMPIRE TYCOON V4.1</title>
 <style>
 :root{--bg:#0b1422;--p:#15243a;--p2:#20334d;--line:#30455f;--gold:#e0bd72;--green:#5bd49b;--red:#f18b8b;--muted:#9eb0c7;--txt:#f4f7fb}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#091321,#12233a 60%,#0a1422);color:var(--txt);font-family:Tahoma,Arial,sans-serif;font-size:14px}.app{max-width:620px;margin:auto;min-height:100vh;padding-bottom:82px}
@@ -11,7 +11,7 @@ main{padding:14px}.screen{display:none}.screen.active{display:block}.hero{border
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}.item{overflow-wrap:anywhere}.tabsin{padding-bottom:env(safe-area-inset-bottom)}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V4.0</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V4.1</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -245,4 +245,30 @@ let own=$('ownedList');own.innerHTML='';if(!g.owned.length)own.innerHTML='<div c
 function renderBusiness(){ $('staffList').innerHTML=g.staff.length?g.staff.map(x=>'<div class="feed">'+esc(x)+' • الراتب 450 ج.م/يوم</div>').join(''):'<div class="empty">أنت تعمل بمفردك حالياً.</div>';let v=[['hotel','فندق صغير','120,000 ج.م','قطاع الضيافة'],['factory','ورشة تجهيز أثاث','80,000 ج.م','قطاع الإنتاج'],['trade','شركة تجارة مواد بناء','60,000 ج.م','قطاع التجارة']];$('ventures').innerHTML=v.map(x=>`<div class="item"><div class="row"><b>${x[1]}</b><span class="pill">${x[3]}</span></div><p class="muted">تكلفة التأسيس: ${x[2]}</p><button class="btn alt" onclick="openVenture('${x[0]}')">${(g.ventures||[]).includes(x[0])?'مشروع مملوك':'تأسيس المشروع'}</button></div>`).join('')}
 function renderLedger(){$('commissions').textContent=fmt(g.commissions);$('assetValue').textContent=fmt(g.owned.reduce((a,p)=>a+p.value,0));$('payroll').textContent=fmt(g.staff.length*450);$('rents').textContent=fmt(dailyIncome());$('ledgerList').innerHTML=g.ledger.slice(0,18).map(x=>`<div class="row" style="padding:8px 0;border-bottom:1px solid #2d4057"><div><b style="font-size:11px">${esc(x.label)}</b><div class="small">اليوم ${x.day}</div></div><b class="${x.type==='in'?'good':'bad'}">${x.type==='in'?'+':'-'}${fmt(x.amount)}</b></div>`).join('')}
 load();if(g.name){$('intro').style.display='none';render()}else $('intro').style.display='flex';
-</script></body></html>
+</script><script>
+/* V4.1 */
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const KINDS={'سكن عائلي':['سكني','شقة عائلية',850000],'سكن راقٍ':['سكني','شقة فاخرة',1200000],'استثمار تجاري':['تجاري','محل تجاري',1550000],'مقر شركة':['إداري','مكتب إداري',2100000],'استثمار سياحي':['سياحي','وحدة سياحية',1750000]};
+const AREAS=['مدينة نصر – القاهرة','التجمع الخامس – القاهرة','المعادي – القاهرة','الإسكندرية','العلمين الجديدة','الغردقة','شرم الشيخ','المنصورة'];
+const PEOPLE=['سلمى نبيل','حسام فتحي','دينا مجدي','عمرو شريف','هبة طارق','مصطفى جمال','رانيا سمير','وليد أشرف','نهى صلاح','إسلام رأفت'];
+function addListing(need,price){const k=KINDS[need];price=Math.round((price||k[2]*(.85+Math.random()*.3))/1000)*1000;g.nextListingId=(g.nextListingId||100)+1;const l={id:g.nextListingId,title:k[1],area:rnd(AREAS),price,commission:Math.round(price*.02),kind:k[0],owner:rnd(['مالك خاص','شركة تطوير','شركة عقارية']),need};g.listings.push(l);return l}
+function addClient(){const open=g.listings.filter(p=>!taken(p));const p=rnd(open);if(!p)return null;const l={id:g.nextId++,name:rnd(PEOPLE),job:rnd(['مهندس','طبيبة','تاجر','محاسب','مستثمرة']),need:p.need,budget:Math.round(p.price*(.95+Math.random()*.15)),match:p.id,desc:'عميل جديد مهتم بـ'+p.title+' في '+p.area+'.',met:false,trust:0,closed:false};g.leads.push(l);return l}
+const taken=p=>p.closed||g.owned.some(o=>o.source===p.id);
+const openLeads=()=>g.leads.filter(l=>!l.closed);
+function refill(){g.listings=g.listings.filter(p=>!taken(p));openLeads().forEach(l=>{if(!g.listings.some(p=>p.id===l.match)){const need=KINDS[l.need]?l.need:'سكن عائلي';l.match=addListing(need,l.budget*.95).id}});while(g.listings.length<5)addListing(rnd(Object.keys(KINDS)));if(g.listings.length>60)g.listings=g.listings.filter((p,i)=>i>=g.listings.length-40||openLeads().some(l=>l.match===p.id));const done=g.leads.filter(l=>l.closed);if(done.length>15){const drop=new Set(done.slice(0,done.length-15));g.leads=g.leads.filter(l=>!drop.has(l))}}
+generateLead=function(){if(g.cash<300){toast('تحتاج 300 جنيه للتسويق');return}if(openLeads().length>=12){toast('عندك عملاء كتير، أغلق صفقات الأول');return}refill();const l=addClient();g.cash-=300;tx('حملة بحث عن عملاء',300);event('وصل عميل محتمل جديد: '+l.name+'.');save();render();toast('عميل جديد: '+l.name)};
+function followUp(id){const l=g.leads.find(x=>x.id===id);if(!l||!l.met||l.closed)return;if(l.followDay===g.day){toast('تابعت العميل النهارده بالفعل');return}if(g.cash<200){toast('تحتاج 200 جنيه');return}g.cash-=200;l.followDay=g.day;l.trust=Math.min(100,l.trust+15);tx('متابعة العميل '+l.name,200);save();render();toast('ثقة العميل زادت')}
+const _leads=renderLeads;renderLeads=function(){_leads();[...$('leadList').children].forEach((d,i)=>{const l=g.leads[i];if(l&&l.met&&!l.closed)d.insertAdjacentHTML('beforeend',`<button class="btn alt" onclick="followUp(${l.id})">متابعة وزيادة الثقة (200 ج.م)</button>`)})};
+function sellProperty(i){const p=g.owned[i];if(!p)return;const v=Math.round(p.value*.97);if(!confirm('بيع '+p.title+' مقابل '+fmt(v)+' بعد خصم 3% مصاريف؟'))return;g.owned.splice(i,1);g.cash+=v;tx('بيع عقار '+p.title,v,'in');event('بعت '+p.title+' مقابل '+fmt(v)+'.');save();render();toast('تم البيع')}
+const _props=renderProperties;renderProperties=function(){_props();if(g.owned.length)[...$('ownedList').children].forEach((d,i)=>d.insertAdjacentHTML('beforeend',`<button class="btn red" onclick="sellProperty(${i})">بيع العقار</button>`))};
+const _deal=resolveDeal;resolveDeal=function(id,c){const before=g.commissions;_deal(id,c);const bonus=Math.round((g.commissions-before)*(g.level-1)*.1);if(bonus>0){g.cash+=bonus;g.commissions+=bonus;tx('علاوة مستوى المكتب',bonus,'in')}refill();save();render()};
+const _buy=buyProperty;buyProperty=function(id){_buy(id);refill();save();render()};
+const _day=advanceDay;advanceDay=function(){const d=g.day;_day();if(g.day===d)return;g.staff.forEach(()=>{if(openLeads().length<8&&Math.random()<.15){const l=addClient();if(l)event('فريقك جاب عميل جديد: '+l.name+'.')}});refill();save();render()};
+function acquire(id){const c=g.competitors.find(x=>x.id===id);if(!c)return;const cost=Math.round(c.capital*1.5),inc=Math.round(c.capital*.004);if(g.cash<cost){toast('تحتاج '+fmt(cost));return}if(!confirm('الاستحواذ على '+c.name+' مقابل '+fmt(cost)+'؟ الدخل اليومي: '+fmt(inc)))return;g.cash-=cost;g.competitors=g.competitors.filter(x=>x!==c);g.businessIncome=(g.businessIncome||0)+inc;g.acquired=(g.acquired||0)+1;tx('استحواذ على '+c.name,cost);event('استحوذت على '+c.name+'.');save();render();toast('تم الاستحواذ')}
+const _market=renderMarket;renderMarket=function(){_market();const list=[...g.competitors].sort((a,b)=>b.capital-a.capital);[...$('competitorList').children].forEach((d,i)=>{const c=list[i];if(c)d.insertAdjacentHTML('beforeend',`<button class="btn alt" onclick="acquire(${c.id})">استحواذ (${fmt(c.capital*1.5)})</button>`)})};
+const GOALS=[['أول صفقة',()=>g.sales>=1,1000],['أول عقار',()=>g.owned.length>=1,2000],['10 صفقات',()=>g.sales>=10,10000],['أول استحواذ',()=>(g.acquired||0)>=1,5000],['مكتب مستوى 3',()=>g.level>=3,8000],['ثروة مليون',()=>netWorth()>=1e6,25000],['إمبراطور: ثروة 10 مليون',()=>netWorth()>=1e7,100000]];
+$('events').parentElement.insertAdjacentHTML('beforebegin','<div class="card"><h2>الإنجازات</h2><div id="goals"></div></div>');
+const _render=render;render=function(){if(!g)return;if(g.name){g.done=g.done||[];GOALS.forEach(([n,ok,r])=>{if(!g.done.includes(n)&&ok()){g.done.push(n);g.cash+=r;tx('مكافأة إنجاز: '+n,r,'in');event('إنجاز جديد: '+n+' (+'+fmt(r)+')');save()}})}_render();$('goals').innerHTML=GOALS.map(([n,,r])=>`<div class="row"><span class="${(g.done||[]).includes(n)?'good':'muted'}">${(g.done||[]).includes(n)?'✓':'○'} ${n}</span><span class="small">${fmt(r)}</span></div>`).join('')};
+refill();render();
+</script>
+</body></html>
