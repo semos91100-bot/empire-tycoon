@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · 251c7ac74399</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · bdb43e4c7b68</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -1366,7 +1366,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="251c7ac74399";</script>
+<script>window.__DIR="A";window.__BUILD="bdb43e4c7b68";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -5804,7 +5804,7 @@ refill();render();
     var gg = G(), l = L(); if (!gg || !l) return;
     ensureLife();
     var host = document.getElementById('life'); if (!host) return;
-    var h = '<div class="card"><div class="row"><h2>حياتي</h2><span class="pill">' + Object.keys(l.items).length + ' من 4</span></div>' +
+    var h = '<div class="card"><div class="row"><h2>حياتي</h2><span class="pill">' + Object.keys(l.items).length + ' من ' + Object.keys(ITEMS).length + '</span></div>' +
       '<p class="muted" style="font-size:11.5px;line-height:1.8">حاجات بتشتريها لنفسك، وكل واحدة بتعمل حاجة في الشغل — مش ديكور.</p></div>';
     Object.keys(ITEMS).forEach(function (k) {
       var it = ITEMS[k], own = !!l.items[k];
@@ -8000,6 +8000,47 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     if (b && d) { b.innerHTML = h; d.style.display = 'flex'; }
     window.__loanGo = function () { try { closeDialog(); } catch (e) { } return _tl.apply(window, arguments); };
   };
+})();
+</script>
+<script>/* THE ACHIEVEMENTS, WHERE THE PLAYER CAN FIND THEM. The reward already pays («مكافأة إنجاز: أول صفقة»
+   lands in the ledger) but the only list lived inside إدارة الإمبراطورية, so the payout had nothing to
+   point at. This is the smallest list that works: every goal, whether it paid, and what it pays. */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  function nf(n) { return Math.round(n || 0).toLocaleString('en-US'); }
+
+  function paint() {
+    var gg = G(); if (!gg) return;
+    var host = document.getElementById('empire'); if (!host) return;
+    var GOALS_T = null;
+    try { GOALS_T = GOALS; } catch (e) { return; }
+    if (!GOALS_T || !GOALS_T.length) return;
+    var box = document.getElementById('goalsBox');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'goalsBox';
+      box.className = 'card';
+      var first = host.firstChild;
+      if (first && first.nextSibling) host.insertBefore(box, first.nextSibling);
+      else host.appendChild(box);
+    }
+    var done = gg.done || [];
+    var rows = '';
+    GOALS_T.forEach(function (go) {
+      var paid = done.indexOf(go[0]) >= 0;
+      rows += '<div class="row" style="justify-content:space-between;padding:7px 0;border-bottom:1px solid #241820">' +
+        '<span style="font-size:11.5px">' + (paid ? '🏆 ' : '') + go[0] + '</span>' +
+        '<b dir="ltr" style="font-size:11.5px;color:' + (paid ? '#7EC089' : '#A5928F') + '">' +
+        (paid ? 'اتدفع ' : 'بيدفع ') + nf(go[2]) + '</b></div>';
+    });
+    var paidN = done.filter(function (d) { return GOALS_T.some(function (g2) { return g2[0] === d; }); }).length;
+    box.innerHTML = '<div class="row"><h2>الإنجازات</h2><span class="pill">' + paidN + ' من ' + GOALS_T.length + '</span></div>' +
+      '<p class="muted" style="font-size:11px;margin:2px 0 6px">كل إنجاز بيدفع مرة واحدة لما يتحقق، والقيد بيظهر في الدفتر.</p>' + rows;
+  }
+  window.__goalsPaint = paint;
+  var _nav = window.nav;
+  if (typeof _nav === 'function') window.nav = function (id) { var r = _nav.apply(this, arguments); if (id === 'empire') { try { paint(); } catch (e) { } } return r; };
+  setTimeout(paint, 700); setTimeout(paint, 1900);
 })();
 </script>
 <script>/* STARTING CASH: a new game always starts at 150,000 pounds, and no old save can leak a bigger
