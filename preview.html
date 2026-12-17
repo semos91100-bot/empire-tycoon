@@ -1808,7 +1808,7 @@ refill();render();
     tabsin.innerHTML =
       '<button class="tab" data-id="dash" onclick="nav(\'dash\')"><b>⌂</b>الرئيسية</button>' +
       '<button class="tab" data-id="properties" onclick="nav(\'properties\')"><b>▦</b>العقارات</button>' +
-      '<button class="tab primary" data-id="month" onclick="advanceMonth()"><b>◷</b>إنهاء الشهر</button>' +
+      '<button class="tab primary" data-id="month" onclick="__centreAction()"><b>◎</b>اعمل صفقة</button>' +
       '<button class="tab" data-id="leads" onclick="nav(\'leads\')"><b>☰</b>العملاء</button>' +
       '<button class="tab" data-id="market" onclick="nav(\'market\')"><b>▤</b>السوق</button>';
     var head = document.querySelector('header .brand');
@@ -4095,6 +4095,17 @@ refill();render();
   setTimeout(mount, 200); setTimeout(mount, 1200);
   window.__cityPaint = mount;
 })();
+/* the centre button works a deal: find a client and open his brief */
+(function () {
+  window.__centreAction = function () {
+    var gg = null; try { gg = g; } catch (e) { }
+    if (!gg) return;
+    var lead = (gg.leads || []).filter(function (x) { return !x.closed; })[0];
+    if (!lead) { try { generateLead(); } catch (e) { } lead = (gg.leads || []).filter(function (x) { return !x.closed; })[0]; }
+    if (!lead) { try { toast('مفيش عميل متاح'); } catch (e) { } return; }
+    try { window.beginMeet(lead.id); } catch (e) { }
+  };
+})();
 </script>
 <script>/* The rival market: the twelve biggest firms by default, every one reachable by name,
    and the acquisition button unchanged. A hundred buttons was a wall on a phone. */
@@ -4231,7 +4242,8 @@ refill();render();
     };
   }
   function sealBrief(b) {
-    if (!b.ceiling) b.ceiling = Math.round(b.budget * (0.93 + Math.random() * 0.15));
+    if (!b.ceiling) b.ceiling = Math.round(b.budget * (0.93 + Math.random() * 0.15) * (1 + (window.__lifeFx ? window.__lifeFx().ceiling : 0)));
+    if (window.__lifeFx) b.rounds = b.rounds + window.__lifeFx().rounds;   /* a car buys you one more round */
     return b;
   }
 
@@ -4321,7 +4333,7 @@ refill();render();
       prop: it.p, src: it.src, idx: it.i, price: f.price,
       floor: Math.round(f.price * (0.88 + Math.random() * 0.08)),   /* hidden: the seller's floor */
       rate: 0.025,                                                  /* the commission the seller will bear */
-      rateCap: 0.025 + (b.temp === 'hard' ? 0.004 : 0.008),
+      rateCap: 0.025 + (b.temp === 'hard' ? 0.004 : 0.008) + (window.__lifeFx ? window.__lifeFx().rateCap : 0),
       round: 0, lastOffer: Math.round(Math.min(b.ceiling, f.price) * (b.temp === 'hard' ? 0.82 : 0.88)),
       dd: null
     });
@@ -4552,8 +4564,7 @@ refill();render();
     /* 3. city and clock */
     h += '<div class="card" style="padding:10px 12px"><div style="display:flex;justify-content:space-between;align-items:baseline">' +
       '<div style="font-size:15px;font-weight:700">' + esc(city) + '</div>' +
-      '<div style="font-size:11px;color:#A5928F" dir="ltr">يوم ' + dayInYear + '، سنة ' + year + '</div></div>' +
-      '<div style="font-size:10px;color:#A5928F;margin-top:4px">مخزون ' + esc(city) + ' <b dir="ltr" style="color:#F4EEE2">' + cap + '</b></div></div>';
+      '<div style="font-size:10px;color:#A5928F">مخزون المدينة <b dir="ltr" style="color:#F4EEE2">' + cap + '</b></div></div></div>';
 
     /* 4. assets row */
     function assetCell(icon, label, val) {
@@ -4567,6 +4578,46 @@ refill();render();
 
     /* 5. market table with buy/sell */
     var tab = e.tab || 'buy';
+    var cat = e.cat || 'props';   /* properties first: that is what he came to buy */
+    h += '<div style="display:flex;gap:6px;margin:0 0 6px">' +
+      ['props', 'goods'].map(function (c) {
+        var on = c === cat;
+        return '<button onclick="__empCat(\'' + c + '\')" style="flex:1;height:38px;border-radius:12px;border:1px solid ' + (on ? '#C9A24A' : '#33222A') + ';background:' + (on ? '#2A1D24' : '#1B1417') + ';color:' + (on ? '#C9A24A' : '#E8DFD2') + ';font-family:inherit;font-size:12.5px;font-weight:600">' + (c === 'props' ? 'عقارات' : 'مواد بناء') + '</button>';
+      }).join('') + '</div>';
+    if (cat === 'props') {
+      var props2 = (gg.listings || []).filter(function (x) { return !x.closed && x.type !== 'land'; })
+        .sort(function (a, b) { return (a.price || 0) - (b.price || 0); });
+      var mine = (gg.owned || []).length;
+      h += '<div class="card" style="padding:0;overflow:hidden">' +
+        '<div style="padding:9px 10px;border-bottom:1px solid #241820;font-size:11px;color:#A5928F">معروض في السوق <b style="color:#F4EEE2" dir="ltr">' + props2.length + '</b> • في محفظتك <b style="color:#F4EEE2" dir="ltr">' + mine + '</b></div>' +
+        '<div style="display:grid;grid-template-columns:1.5fr .9fr .8fr;gap:4px;padding:7px 10px;font-size:9.5px;color:#A5928F;border-bottom:1px solid #241820">' +
+        '<span>الوحدة</span><span style="text-align:center">السعر</span><span style="text-align:center">الحالة</span></div>';
+      props2.slice(0, 40).forEach(function (p) {
+        var afford = (gg.cash || 0) >= (p.price || 0);
+        h += '<div style="display:grid;grid-template-columns:1.5fr .9fr .8fr;gap:4px;align-items:center;padding:9px 10px;border-bottom:1px solid #241820;' + (afford ? '' : 'opacity:.55') + '">' +
+          '<div><div style="font-size:12px;font-weight:600">' + esc(p.title) + '</div><div style="font-size:9.5px;color:#A5928F">' + esc(p.area || p.city || '') + '</div></div>' +
+          '<div style="text-align:center;font-size:12px;font-weight:700;color:#C9A24A" dir="ltr">' + nf(p.price) + '</div>' +
+          '<div style="text-align:center;font-size:10px;color:#A5928F">' + esc(p.condition || '—') + '</div></div>' +
+          '<div style="display:flex;gap:6px;padding:0 10px 9px">' +
+          (afford
+            ? '<button class="btn green smallbtn" style="flex:1;height:36px" onclick="__empBuyProp(' + p.id + ')">اشتري • ' + nf(p.price) + '</button>'
+            : '<div style="font-size:10.5px;color:#A5928F;padding:4px 0">ناقص ' + nf((p.price || 0) - (gg.cash || 0)) + ' ج.م</div>') +
+          '</div>';
+      });
+      h += '</div>';
+      if (mine) {
+        h += '<div class="card"><h2>محفظتك</h2>';
+        (gg.owned || []).slice(0, 8).forEach(function (p, i) {
+          h += '<div class="citem"><div class="crow"><b style="font-size:12.5px">' + esc(p.title) + '</b><span style="font-size:12px" dir="ltr">' + nf(p.value) + '</span></div>' +
+            '<button class="btn alt smallbtn" style="width:100%;margin-top:6px" onclick="__empSellProp(' + i + ')">بيع • ' + nf(Math.round((p.value || 0) * 0.97)) + '</button></div>';
+        });
+        h += '</div>';
+      }
+      h += '<div class="card" style="padding:10px 12px"><div style="font-size:11px;color:#A5928F;margin-bottom:6px">المدن</div><div style="display:flex;gap:6px;overflow-x:auto">' +
+        CITIES.map(function (c) { var on = c === city; return '<button onclick="__empCity(\'' + c + '\')" style="flex:none;padding:8px 12px;border-radius:12px;border:1px solid ' + (on ? '#C9A24A' : '#33222A') + ';background:' + (on ? '#2A1D24' : '#1B1417') + ';color:' + (on ? '#C9A24A' : '#E8DFD2') + ';font-family:inherit;font-size:12px">' + c + '</button>'; }).join('') + '</div></div>';
+      host.innerHTML = h;
+      return;
+    }
     h += '<div class="card" style="padding:0;overflow:hidden">' +
       '<div style="display:flex;border-bottom:1px solid #33222A">' +
       '<button onclick="__empTab(\'buy\')" style="flex:1;height:42px;background:' + (tab === 'buy' ? '#2A1D24' : 'transparent') + ';border:0;color:' + (tab === 'buy' ? '#C9A24A' : '#A5928F') + ';font-family:inherit;font-size:13px;font-weight:600">شراء</button>' +
@@ -4603,6 +4654,29 @@ refill();render();
     host.innerHTML = h;
   }
 
+  window.__empCat = function (c) { var e = S(); if (!e) return; e.cat = c; try { save(); } catch (x) { } paint(); };
+  window.__empBuyProp = function (id) {
+    var gg = G(); if (!gg) return;
+    var p = (gg.listings || []).filter(function (x) { return x.id === id; })[0];
+    if (!p || p.closed) { try { toast('الوحدة اتباعت'); } catch (e) { } return; }
+    if (gg.cash < p.price) { try { toast('محتاج ' + nf(p.price) + ' ج.م'); } catch (e) { } return; }
+    gg.cash -= p.price; p.closed = true;
+    gg.owned = gg.owned || [];
+    gg.owned.push({ source: p.id, title: p.title, value: p.price, rent: p.rent || Math.round(p.price * 0.0042), condition: 100, area: p.area, type: p.type });
+    try { tx('شراء ' + p.title, p.price); } catch (e) { }
+    try { event('اشتريت ' + p.title + ' بـ' + nf(p.price) + ' ج.م'); } catch (e) { }
+    try { save(); render(); } catch (e) { }
+    paint();
+  };
+  window.__empSellProp = function (i) {
+    var gg = G(); if (!gg || !gg.owned || !gg.owned[i]) return;
+    var p = gg.owned[i], v = Math.round((p.value || 0) * 0.97);
+    gg.cash += v; gg.owned.splice(i, 1);
+    try { tx('بيع ' + p.title, v, 'in'); } catch (e) { }
+    try { event('بعت ' + p.title + ' بـ' + nf(v) + ' ج.م'); } catch (e) { }
+    try { save(); render(); } catch (e) { }
+    paint();
+  };
   window.__empTab = function (t) { var e = S(); if (!e) return; e.tab = t; try { save(); } catch (x) { } paint(); };
   window.__empCity = function (c) { var e = S(); if (!e) return; e.city = c; try { save(); } catch (x) { } paint(); };
 
@@ -4640,6 +4714,407 @@ refill();render();
   if (typeof _nav === 'function') window.nav = function (id) { var r = _nav.apply(this, arguments); if (id === 'empire') { try { paint(); } catch (e) { } } return r; };
   setTimeout(function () { ensureScreen(); paint(); }, 400);
   setTimeout(paint, 1400);
+})();
+</script>
+<script>/* THE DEVELOPMENT ARM AND A WIDER PROPERTY MARKET.
+   - the market carries many more units, varied by type, area, condition and price
+   - land is bought, built on over months of game time, then sold or leased
+   - every project has its own costs, its own ledger lines, and can lose money */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  function nf(n) { return Math.round(n || 0).toLocaleString('en-US'); }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function money(n) { return nf(n) + ' ج.م'; }
+
+  var AREAS = [
+    ['القاهرة', ['مدينة نصر', 'المعادي', 'التجمع الخامس', 'الزمالك', 'الشيخ زايد', 'مصر الجديدة']],
+    ['الجيزة', ['الدقي', 'المهندسين', 'أكتوبر', 'الشيخ زايد']],
+    ['الإسكندرية', ['سموحة', 'المعمورة', 'العجمي', 'سيدي جابر']],
+    ['الغردقة', ['السقالة', 'الممشى السياحي', 'الظهر']],
+    ['شرم الشيخ', ['نبق', 'الهضبة', 'خليج نعمة']],
+    ['العلمين الجديدة', ['الداون تاون', 'الساحل الشمالي']],
+    ['المنصورة', ['المشاية', 'توريل']],
+    ['الفيوم', ['وسط البلد', 'بحيرة قارون']]
+  ];
+  /* real-world bands in pounds: what these things actually cost */
+  var TYPE = {
+    flat: { ar: 'شقة', min: 1200000, max: 9000000, rooms: [1, 2, 3, 4] },
+    villa: { ar: 'فيلا', min: 6500000, max: 32000000, rooms: [4, 5, 6] },
+    land: { ar: 'أرض', min: 2000000, max: 40000000, rooms: [] },
+    hotel: { ar: 'فندق', min: 45000000, max: 400000000, rooms: [20, 40, 80] },
+    shop: { ar: 'محل', min: 900000, max: 12000000, rooms: [] }
+  };
+  var COND = ['جديد', 'ممتاز', 'يحتاج تجديد', 'متوسط'];
+
+  function mkListing(gg, type, area, district) {
+    var t = TYPE[type];
+    var p = Math.round((t.min + Math.random() * (t.max - t.min)) / 50000) * 50000;
+    var cond = pick(COND);
+    var condMul = cond === 'جديد' ? 1.08 : cond === 'ممتاز' ? 1.0 : cond === 'متوسط' ? 0.9 : 0.78;
+    p = Math.round(p * condMul);
+    var title = type === 'land' ? 'أرض ' + (Math.round(p / 9000 / 100) * 100) + ' متر في ' + district
+      : type === 'hotel' ? 'فندق ' + pick([20, 40, 80]) + ' غرفة في ' + district
+        : t.ar + ' ' + (type === 'flat' ? pick(t.rooms) + ' غرف' : type === 'villa' ? pick(t.rooms) + ' غرف' : 'تجاري') + ' في ' + district;
+    return {
+      id: (gg.__nextListingId = (gg.__nextListingId || 100000) + 1),
+      title: title, price: p, area: area + ' – ' + district, city: area, district: district,
+      type: type, condition: cond, closed: false,
+      rent: Math.round(p * (type === 'hotel' ? 0.0085 : type === 'shop' ? 0.007 : 0.0042)),
+      maintenance: Math.max(200, Math.round(p * 0.00035)),
+      source: 'empire-market'
+    };
+  }
+
+  function ensureMarket(gg) {
+    gg.listings = gg.listings || [];
+    /* the old starter stock was priced like toys (62,000 for a Cairo flat): retire it, the market is real now */
+    gg.listings.forEach(function (x) {
+      if (x && !x.closed && (!x.source || x.source !== 'empire-market') && (x.price || 0) < 900000 && x.type !== 'land') x.closed = true;
+    });
+    var mine = gg.listings.filter(function (x) { return x.source === 'empire-market' && !x.closed; }).length;
+    var want = 90;
+    if (mine >= want) return;
+    var add = want - mine;
+    for (var i = 0; i < add; i++) {
+      var a = pick(AREAS), type = pick(['flat', 'flat', 'flat', 'villa', 'land', 'shop', 'land', 'hotel']);
+      gg.listings.push(mkListing(gg, type, a[0], pick(a[1])));
+    }
+  }
+
+  function D() {
+    var gg = G(); if (!gg) return null;
+    if (!gg.dev || typeof gg.dev !== 'object') gg.dev = { projects: [], built: 0, spent: 0, earned: 0 };
+    if (!Array.isArray(gg.dev.projects)) gg.dev.projects = [];
+    return gg.dev;
+  }
+
+  var BUILD_MONTHS = { flat: 8, villa: 12, shop: 6, hotel: 20, land: 0 };
+
+  window.__devStart = function (listingId) {
+    var gg = G(), d = D(); if (!gg || !d) return;
+    var l = (gg.listings || []).filter(function (x) { return x.id === listingId; })[0];
+    if (!l || l.closed) { try { toast('قطعة الأرض مش متاحة'); } catch (e) { } return; }
+    if (l.type !== 'land') { try { toast('التطوير بيبدأ من أرض'); } catch (e) { } return; }
+    if (gg.cash < l.price) { try { toast('محتاج ' + money(l.price) + ' لشراء الأرض'); } catch (e) { } return; }
+    var kind = pick(['flat', 'villa', 'shop']);
+    var buildCost = Math.round(l.price * (kind === 'villa' ? 1.5 : kind === 'shop' ? 1.1 : 1.3));
+    var months = BUILD_MONTHS[kind];
+    gg.cash -= l.price;
+    l.closed = true;
+    try { tx('شراء أرض — ' + l.title, l.price); } catch (e) { }
+    d.projects.push({
+      id: 'dev' + (gg.__devId = (gg.__devId || 1) + 1),
+      kind: kind, title: (TYPE[kind].ar + ' تحت الإنشاء — ' + (l.district || l.city || '')),
+      land: l.price, buildCost: buildCost, months: months, left: months,
+      monthly: Math.round(buildCost / months), spent: l.price, city: l.city,
+      area: l.area, startDay: gg.day
+    });
+    try { event('بدأت مشروع تطوير: ' + TYPE[kind].ar + ' في ' + (l.district || l.city) + ' — ' + months + ' شهر و' + money(buildCost) + ' تكاليف بناء'); } catch (e) { }
+    try { save(); render(); } catch (e) { }
+    paint();
+  };
+
+  /* one tick per month: spend on construction, complete on time, and value the finished asset */
+  function tick() {
+    var gg = G(), d = D(); if (!gg || !d) return;
+    d.projects.forEach(function (p) {
+      if (p.left <= 0) return;
+      var spend = Math.min(p.monthly, Math.max(0, p.buildCost - (p.spent - p.land)));
+      if (gg.cash < spend) {
+        p.stalled = true;
+        try { event('مشروع ' + p.title + ' اتوقف: السيولة مش كافية لشهر البناء'); } catch (e) { }
+        return;
+      }
+      p.stalled = false;
+      gg.cash -= spend; p.spent += spend;
+      try { tx('بناء — ' + p.title, spend); } catch (e) { }
+      p.left--;
+      if (p.left === 0) {
+        /* the finished asset is worth what the market says, not what it cost: it can lose money */
+        var swing = 0.82 + Math.random() * 0.6;   /* 0.82 to 1.42 of cost */
+        p.value = Math.round((p.land + p.buildCost) * swing);
+        p.rent = Math.round(p.value * (p.kind === 'shop' ? 0.007 : 0.0045));
+        d.built++;
+        try { event('خلص مشروع ' + p.title + ' — قيمته السوقية ' + money(p.value) + (p.value < p.spent ? ' (أقل من اللي اتصرف)' : '')); } catch (e) { }
+      }
+    });
+    try { save(); } catch (e) { }
+  }
+  window.__monthHooks = window.__monthHooks || [];
+  window.__monthHooks.push(tick);
+
+  window.__devSell = function (id) {
+    var gg = G(), d = D(); if (!gg || !d) return;
+    var p = d.projects.filter(function (x) { return x.id === id; })[0]; if (!p || !p.value) return;
+    gg.cash += p.value;
+    try { tx('بيع ' + p.title, p.value, 'in'); } catch (e) { }
+    d.earned += p.value;
+    d.projects = d.projects.filter(function (x) { return x.id !== id; });
+    try { event('بعت ' + p.title + ' بـ' + money(p.value) + ' — ' + (p.value >= p.spent ? 'مكسب ' + money(p.value - p.spent) : 'خسارة ' + money(p.spent - p.value))); } catch (e) { }
+    try { save(); render(); } catch (e) { }
+    paint();
+  };
+
+  window.__devLease = function (id) {
+    var gg = G(), d = D(); if (!gg || !d) return;
+    var p = d.projects.filter(function (x) { return x.id === id; })[0]; if (!p || !p.value) return;
+    gg.owned = gg.owned || [];
+    gg.owned.push({ source: 'dev-' + p.id, title: p.title.replace(' تحت الإنشاء', ''), value: p.value, rent: p.rent, condition: 100, area: p.area, type: p.kind });
+    d.projects = d.projects.filter(function (x) { return x.id !== id; });
+    try { event('أجّرت ' + p.title + ' — دخل ' + money(p.rent) + ' في اليوم وبقى في محفظتك'); } catch (e) { }
+    try { save(); render(); } catch (e) { }
+    paint();
+  };
+
+  function ensureScreen() {
+    if (document.getElementById('dev')) return;
+    var s = document.createElement('section');
+    s.id = 'dev'; s.className = 'screen';
+    (document.querySelector('main') || document.body).appendChild(s);
+    var more = document.getElementById('more');
+    if (more && !document.getElementById('devEntry')) {
+      var b = document.createElement('button');
+      b.id = 'devEntry'; b.className = 'moreitem';
+      b.innerHTML = '<span style="font-size:16px;color:#C9A24A">▤</span><span><b style="font-size:13px">شركة التطوير</b><div style="font-size:11px;color:#A5928F">أرض، بناء، بيع أو تأجير</div></span><span>›</span>';
+      b.onclick = function () { nav('dev'); };
+      more.insertBefore(b, more.firstChild);
+    }
+  }
+
+  function paint() {
+    var gg = G(), d = D(); if (!gg || !d) return;
+    ensureScreen();
+    var host = document.getElementById('dev'); if (!host) return;
+    var lands = (gg.listings || []).filter(function (x) { return x.type === 'land' && !x.closed; })
+      .sort(function (a, b) { return a.price - b.price; }).slice(0, 6);
+    var h = '<div class="card"><div class="row"><h2>شركة التطوير</h2><span class="pill">' + d.built + ' مشروع خلص</span></div>' +
+      '<p class="muted" style="font-size:11.5px;line-height:1.8">بتشتري أرض، بتبني عليها شهور، وبعدين تبيع أو تأجّر. البناء بيسحب من الكاش كل شهر، والقيمة النهائية بتبع السوق — يعني المشروع ممكن يخسر.</p></div>';
+
+    /* running projects */
+    h += '<div class="card"><h2>مشاريع شغالة</h2>';
+    var live = d.projects.filter(function (p) { return p.left > 0 || p.value; });
+    if (!live.length) h += '<div class="empty">مفيش مشروع شغال. اشتري أرض من تحت وابدأ.</div>';
+    live.forEach(function (p) {
+      var done = p.left <= 0 && p.value;
+      h += '<div class="citem"><div class="crow"><b style="font-size:13px">' + p.title + '</b>' +
+        '<span style="font-size:12px;font-variant-numeric:tabular-nums">' + (done ? money(p.value) : p.left + ' شهر') + '</span></div>' +
+        '<div class="csmall">أرض ' + money(p.land) + ' • بناء ' + money(p.buildCost) + ' • اتصرف ' + money(p.spent) + (p.stalled ? ' • <b class="bad">متوقف: سيولة</b>' : '') + '</div>' +
+        (done
+          ? '<div class="grid2"><button class="btn green smallbtn" onclick="__devSell(\'' + p.id + '\')">بيع ' + money(p.value) + '</button>' +
+          '<button class="btn alt smallbtn" onclick="__devLease(\'' + p.id + '\')">تأجير ' + money(p.rent) + '/يوم</button></div>'
+          : '<div class="csmall" style="margin-top:4px">بيتسحب ' + money(p.monthly) + ' كل شهر</div>') + '</div>';
+    });
+    h += '</div>';
+
+    /* land for sale */
+    h += '<div class="card"><h2>أراضي معروضة</h2>';
+    if (!lands.length) h += '<div class="empty">مفيش أراضي في السوق دلوقتي.</div>';
+    lands.forEach(function (l) {
+      var cost = Math.round(l.price * 1.3);
+      h += '<div class="citem"><div class="crow"><b style="font-size:13px">' + l.title + '</b>' +
+        '<span style="font-size:12px;font-variant-numeric:tabular-nums"><span dir="ltr">' + nf(l.price) + '</span> ج.م</span></div>' +
+        '<div class="csmall">' + (l.area || '') + ' • تكلفة البناء التقديرية ' + money(cost) + '</div>' +
+        '<button class="btn alt smallbtn" style="width:100%;margin-top:6px" onclick="__devStart(' + l.id + ')">اشتري الأرض وابدأ</button></div>';
+    });
+    h += '</div>';
+    host.innerHTML = h;
+  }
+
+  window.__devPaint = paint;
+  var _nav = window.nav;
+  if (typeof window.nav === 'function') window.nav = function (id) { var r = _nav.apply(this, arguments); if (id === 'dev') { try { paint(); } catch (e) { } } return r; };
+  setTimeout(function () { var gg = G(); if (gg) { ensureMarket(gg); ensureScreen(); paint(); } }, 500);
+  setTimeout(function () { try { paint(); } catch (e) { } }, 1500);
+})();
+</script>
+<script>/* PERSONAL LIFE AND THE POLICE.
+   Personal purchases are status that does something: a car buys time, a watch opens a seller,
+   a villa raises reputation, a yacht opens hotel clients. The police is a dial the player can read:
+   illegal work raises heat, heat brings an investigation, and the investigation has options. */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  function nf(n) { return Math.round(n || 0).toLocaleString('en-US'); }
+  function money(n) { return nf(n) + ' ج.م'; }
+  function modal(html) {
+    var b = document.getElementById('dialogBody'), d = document.getElementById('dialog');
+    if (!b || !d) return; b.innerHTML = html; d.style.display = 'flex';
+  }
+  function close() { try { closeDialog(); } catch (e) { var d = document.getElementById('dialog'); if (d) d.style.display = 'none'; } }
+
+  var ITEMS = {
+    car: { ar: 'عربية فارهة', cost: 2500000, note: 'بتوصل أسرع: كل تفاوض بياخد جولة زيادة', fx: 'جولة تفاوض +1' },
+    watch: { ar: 'ساعة سويسرية', cost: 800000, note: 'بتفتح البايع الصعب: سقف العمولة +0.5%', fx: 'سقف عمولة +0.5%' },
+    villa: { ar: 'فيلا خاصة', cost: 12000000, note: 'سمعتك في السوق أعلى: سقف العميل +3%', fx: 'سقف العميل +3%' },
+    yacht: { ar: 'يخت', cost: 45000000, note: 'بتفتح عملاء الفنادق والبحر: سمعة +8 وسقف +5%', fx: 'سمعة +8 • سقف +5%' }
+  };
+
+  function L() {
+    var gg = G(); if (!gg) return null;
+    if (!gg.life || typeof gg.life !== 'object') gg.life = { items: {} };
+    if (!gg.life.items || typeof gg.life.items !== 'object') gg.life.items = {};
+    return gg.life;
+  }
+  function P() {
+    var gg = G(); if (!gg) return null;
+    if (!gg.police || typeof gg.police !== 'object') gg.police = { heat: 0, stage: 0, quiet: 0, cases: 0, paid: 0 };
+    if (typeof gg.police.heat !== 'number') gg.police.heat = 0;
+    return gg.police;
+  }
+  window.__lifeFx = function () {
+    var l = L(); if (!l) return { rounds: 0, rateCap: 0, ceiling: 0 };
+    return {
+      rounds: l.items.car ? 1 : 0,
+      rateCap: l.items.watch ? 0.005 : 0,
+      ceiling: (l.items.villa ? 0.03 : 0) + (l.items.yacht ? 0.05 : 0),
+      rep: l.items.yacht ? 8 : 0
+    };
+  };
+
+  window.__buyItem = function (k) {
+    var gg = G(), l = L(), it = ITEMS[k]; if (!gg || !l || !it) return;
+    if (l.items[k]) { try { toast('انت مالكه خلاص'); } catch (e) { } return; }
+    if (gg.cash < it.cost) { try { toast('محتاج ' + money(it.cost)); } catch (e) { } return; }
+    gg.cash -= it.cost; l.items[k] = gg.day;
+    try { tx('شراء شخصي — ' + it.ar, it.cost); } catch (e) { }
+    if (it.fx.indexOf('سمعة') >= 0) gg.rep = Math.min(100, (gg.rep || 0) + 8);
+    try { event('اشتريت ' + it.ar + ' لنفسك — ' + it.fx); } catch (e) { }
+    try { save(); render(); } catch (e) { }
+    paintLife();
+  };
+
+  /* ---------- police ---------- */
+  window.__heat = function (n) {
+    var p = P(); if (!p) return;
+    p.heat = Math.max(0, Math.min(100, Math.round((p.heat + n) * 10) / 10));
+    if (p.heat >= 70 && !p.stage) { p.stage = 1; try { event('المباحث فتحت تحقيق في نشاطك'); } catch (e) { } }
+    if (p.heat >= 95) raid();
+    try { save(); } catch (e) { }
+  };
+
+  function raid() {
+    var gg = G(), p = P(); if (!gg || !p) return;
+    var loss = Math.round(Math.min(gg.cash, (gg.cash || 0) * 0.25 + 50000));
+    gg.cash -= loss;
+    p.cases++; p.heat = 30; p.stage = 0;
+    try { tx('مداهمة — غرامات ومصادرة', loss); } catch (e) { }
+    var jailDays = 12;
+    gg.jail = { until: (gg.day || 1) + jailDays };
+    try { event('مداهمة: خسرت ' + money(loss) + ' و' + jailDays + ' يوم حبس'); } catch (e) { }
+    modal('<div class="eyebrow">مداهمة</div><h2 style="font-size:17px;margin:6px 0 10px">المباحث دخلت</h2>' +
+      '<p class="muted" style="font-size:12.5px;line-height:1.85">الاشتباه وصل لآخره. اتخدت غرامات ومصادرة بـ' + money(loss) + '، و' + jailDays + ' يوم حبس.</p>' +
+      '<button class="btn green" style="height:46px;margin-top:8px" onclick="closeDialog()">تمام</button>');
+    try { save(); render(); } catch (e) { }
+    paintPolice();
+  }
+
+  window.__policeAct = function (what) {
+    var gg = G(), p = P(); if (!gg || !p) return;
+    if (what === 'bribe') {
+      var cost = 400000 + Math.round(p.heat * 8000);
+      if (gg.cash < cost) { try { toast('محتاج ' + money(cost) + ' للرشوة'); } catch (e) { } return; }
+      gg.cash -= cost; p.paid += cost; p.heat = Math.max(0, p.heat - 35); p.stage = p.heat >= 70 ? 1 : 0;
+      try { tx('رشوة — تسوية تحقيق', cost); } catch (e) { }
+      try { event('رشوة بـ' + money(cost) + ': الاشتباه نزل لـ' + Math.round(p.heat)); } catch (e) { }
+    } else if (what === 'lawyer') {
+      var fee = 250000;
+      if (gg.cash < fee) { try { toast('محتاج ' + money(fee) + ' للمحامي'); } catch (e) { } return; }
+      gg.cash -= fee; p.paid += fee; p.lawyer = (gg.day || 1) + 180; p.heat = Math.max(0, p.heat - 12);
+      try { tx('محامي — دفاع', fee); } catch (e) { }
+      try { event('عيّنت محامي بـ' + money(fee) + ': أي مداهمة جاية العقوبة بتقل'); } catch (e) { }
+    } else if (what === 'quiet') {
+      p.quiet = 2; p.heat = Math.max(0, p.heat - 6);
+      try { event('هدّيت الحركة شهرين: الاشتباه بينزل بسرعة والممنوعات واقفة'); } catch (e) { }
+    } else if (what === 'push') {
+      p.heat = Math.min(100, p.heat + 10);
+      try { event('كمّلت شغل وانت تحت التحقيق — الاشتباه زاد'); } catch (e) { }
+    }
+    try { save(); render(); } catch (e) { }
+    paintPolice();
+  };
+
+  /* heat decays every month, and quiet months decay faster */
+  function tick() {
+    var gg = G(), p = P(); if (!gg || !p) return;
+    var dec = p.quiet > 0 ? 12 : 4;
+    if (p.quiet > 0) p.quiet--;
+    p.heat = Math.max(0, Math.round((p.heat - dec) * 10) / 10);
+    if (p.stage && p.heat < 55) { p.stage = 0; try { event('التحقيق اتقفل: الاشتباه نزل'); } catch (e) { } }
+    if (p.stage && p.heat >= 95) raid();
+    try { save(); } catch (e) { }
+  }
+  window.__monthHooks = window.__monthHooks || [];
+  window.__monthHooks.push(tick);
+
+  /* ---------- the police dial, on the empire screen ---------- */
+  function paintPolice() {
+    var gg = G(), p = P(); if (!gg || !p) return;
+    var host = document.getElementById('empire'); if (!host) return;
+    var box = document.getElementById('policeBox');
+    if (!box) {
+      box = document.createElement('div'); box.id = 'policeBox'; box.className = 'card';
+      host.appendChild(box);
+    }
+    var heat = Math.round(p.heat), col = heat >= 70 ? '#D97B6D' : heat >= 40 ? '#C9A24A' : '#7EC089';
+    var h = '<div class="row" style="justify-content:space-between;align-items:baseline"><h2>الشرطة</h2>' +
+      '<span style="font-size:11px;color:#A5928F">الاشتباه <b dir="ltr" style="color:' + col + '">' + heat + '/100</b></span></div>' +
+      '<div style="height:8px;border-radius:4px;background:#33222A;overflow:hidden;margin:4px 0 8px"><div style="height:8px;width:' + heat + '%;background:' + col + '"></div></div>' +
+      '<div style="font-size:11px;color:#A5928F;line-height:1.7">' +
+      (p.stage ? '<b class="bad">تحقيق مفتوح</b> — عندك خيارات قبل ما توصل للمداهمة.' : (heat >= 40 ? 'المباحث بتبص عليك. هدّي الحركة أو رشوة قبل ما توصل ٧٠.' : 'مفيش اشتباه. الممنوعات والنصب بيرفعوا الرقم.')) +
+      '</div>';
+    if (p.stage) {
+      h += '<div class="grid2" style="margin-top:8px">' +
+        '<button class="btn alt smallbtn" onclick="__policeAct(\'bribe\')">رشوة • ' + money(400000 + heat * 8000) + '</button>' +
+        '<button class="btn alt smallbtn" onclick="__policeAct(\'lawyer\')">محامي • ' + money(250000) + '</button>' +
+        '<button class="btn alt smallbtn" onclick="__policeAct(\'quiet\')">هدّي شهرين</button>' +
+        '<button class="btn alt smallbtn" onclick="__policeAct(\'push\')">كمّل واجازف</button></div>';
+    }
+    box.innerHTML = h;
+  }
+
+  /* ---------- personal life screen ---------- */
+  function ensureLife() {
+    if (document.getElementById('life')) return;
+    var s = document.createElement('section'); s.id = 'life'; s.className = 'screen';
+    (document.querySelector('main') || document.body).appendChild(s);
+    var more = document.getElementById('more');
+    if (more && !document.getElementById('lifeEntry')) {
+      var b = document.createElement('button');
+      b.id = 'lifeEntry'; b.className = 'moreitem';
+      b.innerHTML = '<span style="font-size:16px;color:#C9A24A">◆</span><span><b style="font-size:13px">حياتي</b><div style="font-size:11px;color:#A5928F">حاجات لنفسك، ولكل واحدة تأثير</div></span><span>›</span>';
+      b.onclick = function () { nav('life'); };
+      more.insertBefore(b, more.firstChild);
+    }
+  }
+
+  function paintLife() {
+    var gg = G(), l = L(); if (!gg || !l) return;
+    ensureLife();
+    var host = document.getElementById('life'); if (!host) return;
+    var h = '<div class="card"><div class="row"><h2>حياتي</h2><span class="pill">' + Object.keys(l.items).length + ' من 4</span></div>' +
+      '<p class="muted" style="font-size:11.5px;line-height:1.8">حاجات بتشتريها لنفسك، وكل واحدة بتعمل حاجة في الشغل — مش ديكور.</p></div>';
+    Object.keys(ITEMS).forEach(function (k) {
+      var it = ITEMS[k], own = !!l.items[k];
+      h += '<div class="citem"><div class="crow"><b style="font-size:13px">' + it.ar + '</b>' +
+        '<span style="font-size:12px;font-variant-numeric:tabular-nums"' + (own ? ' class="good"' : '') + '>' + (own ? 'ملكك' : money(it.cost)) + '</span></div>' +
+        '<div class="csmall">' + it.note + '</div>' +
+        (own ? '' : '<button class="btn alt smallbtn" style="width:100%;margin-top:6px" onclick="__buyItem(\'' + k + '\')">اشتري • ' + money(it.cost) + '</button>') + '</div>';
+    });
+    host.innerHTML = h;
+  }
+
+  window.__lifePaint = paintLife;
+  window.__policePaint = paintPolice;
+  var _nav = window.nav;
+  if (typeof window.nav === 'function') window.nav = function (id) {
+    var r = _nav.apply(this, arguments);
+    if (id === 'life') { try { paintLife(); } catch (e) { } }
+    if (id === 'empire') { try { paintPolice(); } catch (e) { } }
+    return r;
+  };
+  var _ep = window.__empPaint;
+  if (typeof _ep === 'function') window.__empPaint = function () { var r = _ep.apply(this, arguments); try { paintPolice(); } catch (e) { } return r; };
+  setTimeout(function () { ensureLife(); paintLife(); paintPolice(); }, 700);
+  setTimeout(function () { try { paintPolice(); } catch (e) { } }, 1800);
 })();
 </script>
 </body></html>
