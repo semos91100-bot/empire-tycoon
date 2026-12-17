@@ -6020,6 +6020,80 @@ refill();render();
   window.__empPrice = function (k) { var e = E(); return e ? window.__empPriceIn(e.city, k) : 0; };
 })();
 </script>
+<script>/* A REAL STARTER TIER, AND CLOSED LISTINGS THAT LOOK CLOSED.
+   Retiring the toy-priced starter stock left the first session with nothing to buy: the cheapest
+   open unit was over a million against 150,000 in cash. These five are genuinely cheap units that
+   exist at this level of the Cairo/Giza market, and the first one is affordable outright.
+   The closed cards also lose their buttons and get a sold badge, so nobody is told to save for a
+   property that can never be bought. */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  function nf(n) { return Math.round(n || 0).toLocaleString('en-US'); }
+  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+
+  var STARTER = [
+    { title: 'استوديو 32 متر — فيصل', area: 'فيصل – الجيزة', kind: 'استوديو', type: 'flat', price: 145000, cond: 'يحتاج دهان' },
+    { title: 'غرفة وصالة 45 متر — المرج', area: 'المرج – القاهرة', kind: 'شقة', type: 'flat', price: 175000, cond: 'حالة متوسطة' },
+    { title: 'حصة 50% في شقة — السيدة زينب', area: 'السيدة زينب – القاهرة', kind: 'حصة شقة', type: 'flat', price: 210000, cond: 'حصة ميراث' },
+    { title: 'شقة 55 متر تحتاج تشطيب — بولاق الدكرور', area: 'بولاق الدكرور – الجيزة', kind: 'شقة', type: 'flat', price: 240000, cond: 'بدون تشطيب' },
+    { title: 'محل 12 متر — العتبة', area: 'العتبة – القاهرة', kind: 'محل', type: 'shop', price: 265000, cond: 'مؤجر' }
+  ];
+
+  function ensureStarter(gg) {
+    if (!gg || !Array.isArray(gg.listings)) return;
+    var have = gg.listings.filter(function (l) { return l.starter; }).length;
+    if (have) return;
+    var nextId = 1;
+    gg.listings.forEach(function (l) { if (typeof l.id === 'number' && l.id >= nextId) nextId = l.id + 1; });
+    STARTER.forEach(function (s) {
+      gg.listings.push({
+        id: nextId++, title: s.title, area: s.area, kind: s.kind, type: s.type,
+        owner: 'مالك خاص', price: s.price, value: s.price, commission: Math.round(s.price * 0.02),
+        rent: Math.round(s.price * 0.00024), maintenance: Math.max(2, Math.round(s.price * 0.00008)),
+        condition: s.cond, starter: true, source: 'empire-market', closed: false
+      });
+    });
+    try { save(); } catch (e) { }
+  }
+
+  /* a closed listing must never offer a button, and the closed check runs before anything else */
+  function markClosed() {
+    var gg = G(); if (!gg) return;
+    var host = document.getElementById('listingList'); if (!host) return;
+    var items = host.querySelectorAll('.item');
+    for (var i = 0; i < items.length; i++) {
+      var el = items[i];
+      if (el.getAttribute('data-closed') === '1') continue;
+      var btn = el.querySelector('button[onclick^="buyProperty("]');
+      if (!btn) continue;
+      var m = /buyProperty\((\d+)\)/.exec(btn.getAttribute('onclick') || '');
+      if (!m) continue;
+      var id = +m[1];
+      var l = (gg.listings || []).filter(function (x) { return x.id === id; })[0];
+      if (!l || !l.closed) continue;
+      el.setAttribute('data-closed', '1');
+      el.style.opacity = '.55';
+      el.innerHTML = '<div class="row"><h3>' + esc(l.title) + '</h3><span class="pill">اتباعت</span></div>' +
+        '<p class="muted">' + esc(l.area || '') + ' • ' + esc(l.kind || '') + '</p>' +
+        '<div class="row"><span class="muted">سعر العرض</span><b>' + nf(l.price) + ' ج.م</b></div>' +
+        '<div class="small">الوحدة دي خرجت من السوق — مش متاحة للشراء.</div>';
+    }
+  }
+
+  function boot() {
+    var gg = G(); if (!gg) return;
+    ensureStarter(gg);
+    markClosed();
+  }
+  ['renderProperties', 'render', 'nav'].forEach(function (fn) {
+    var orig = window[fn];
+    if (typeof orig !== 'function') return;
+    window[fn] = function () { var r = orig.apply(this, arguments); try { boot(); } catch (e) { } return r; };
+  });
+  setTimeout(boot, 500); setTimeout(boot, 1500); setTimeout(boot, 2600);
+  window.__ensureStarter = boot;
+})();
+</script>
 <script>/* STARTING CASH: a new game always starts at 150,000 pounds, and no old save can leak a bigger
    number into it. The base build starts at 15,000 and a loaded save merges over it, so both
    paths are pinned here. */
