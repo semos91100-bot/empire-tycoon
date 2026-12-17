@@ -385,8 +385,8 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #advBar{display:none!important}
 
 /* bottom clearance: page content must never sit under the tab bar or the centre button */
-#ledger,#dash,#market,#properties,#leads,#business,#log{padding-bottom:calc(124px + env(safe-area-inset-bottom))!important}
-.screen{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+#ledger,#dash,#market,#properties,#leads,#business,#log{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
+.screen{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
 </style></head>
 <body><div class="app">
 <header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
@@ -529,7 +529,7 @@ function nav(id){document.querySelectorAll('.screen').forEach(x=>x.classList.tog
 function netWorth(){return Math.round(g.cash+g.owned.reduce((a,p)=>a+p.value,0)+stockPortfolioValue()-(g.loan||0)-g.owned.reduce((a,p)=>a+(p.mortgage&&p.mortgage.balance>0?p.mortgage.balance/1.12:0),0))}
 function stockPortfolioValue(){return Object.entries(g.shares||{}).reduce((a,[k,v])=>a+(g.stocks?.[k]||0)*v,0)+Object.entries(g.globalShares||{}).reduce((a,[k,v])=>a+(g.globalStocks?.[k]||0)*v*(g.fx?.USD||50),0)+Object.entries(g.fxHoldings||{}).reduce((a,[k,v])=>a+(g.fx?.[k]||0)*v,0)+(g.gold?.grams||0)*(g.gold?.price||0)}
 function dailyIncome(){return g.owned.reduce((a,p)=>a+p.rent,0)}
-function dailyCost(){return 250+g.staff.length*450+g.owned.reduce((a,p)=>a+p.maintenance,0)}
+function dailyCost(){var sal=0;(g.staff||[]).forEach(function(s){sal+=((s&&s.salary)?Math.round(s.salary/30):450)});return 250+sal+g.owned.reduce((a,p)=>a+p.maintenance,0)}
 function levelName(){return g.rep<20?'وسيط عقاري مبتدئ':g.rep<45?'وسيط عقاري معروف':g.rep<70?'مدير شركة عقارية':'مستثمر عقاري كبير'}
 function beginMeet(id){let l=g.leads.find(x=>x.id===id);if(!l)return;try{if(window.inJail&&window.inJail()){toast('مش هتقدر تقابل عميل وإنت في الحبس');return}}catch(e){}if(g.cash<100){toast('تحتاج 100 جنيه لمقابلة العميل');return}if(l.met){toast('أنت تعرفت على العميل بالفعل');return}l.met=true;l.trust=20;g.rep=Math.min(100,g.rep+2);event('قابلت '+l.name+'، '+l.job+'، وعرفت أنه يبحث عن '+l.need+'.');tx('مصاريف مقابلة العميل',100);g.cash-=100;save();render();toast('بدأت علاقة جديدة مع '+l.name)}
 function negotiate(id){let l=g.leads.find(x=>x.id===id);if(!l||l.closed){toast('هذا العميل غير متاح للتفاوض');return}let p=g.listings.find(x=>x.id===l.match);if(!p){toast('العقار المرتبط بالعميل غير موجود');return}if(!l.met){toast('قابل العميل أولاً');return}
@@ -621,7 +621,7 @@ g.leads.forEach(l=>{let p=g.listings.find(x=>x.id===l.match);let d=document.crea
 function renderProperties(){let el=$('listingList');el.innerHTML='';g.listings.forEach(p=>{let match=g.leads.some(l=>l.match===p.id&&l.met&&!l.closed);let d=document.createElement('div');d.className='item';d.innerHTML=`<div class="row"><h3>${esc(p.title)}</h3><span class="pill">${esc(p.kind)}</span></div><p class="muted">${esc(p.area)} • المالك: ${esc(p.owner)}</p><div class="row"><span class="muted">سعر العرض</span><b class="money">${fmt(p.price)}</b></div><div class="row"><span class="muted">عمولة الوساطة 2%</span><b class="good">${fmt(p.commission)}</b></div><button class="btn alt" onclick="buyProperty(${p.id})">شراء لحسابي</button>${match?'<div class="small good">يوجد عميل معروف مناسب لهذا العقار.</div>':''}`;el.appendChild(d)});
 let own=$('ownedList');own.innerHTML='';if(!g.owned.length)own.innerHTML='<div class="empty">لم تشترِ عقارات بعد. أول عمولة ناجحة قد تكون بداية محفظتك الاستثمارية.</div>';g.owned.forEach((p,i)=>{let d=document.createElement('div');d.className='item';d.innerHTML=`<h3>${esc(p.title)}</h3><p class="muted">${esc(p.area)}</p><div class="row"><span class="muted">القيمة التقديرية</span><b class="money">${fmt(p.value)}</b></div><div class="row"><span class="muted">إيجار يومي</span><b class="good">${fmt(p.rent)}</b></div><div class="row"><span class="muted">الحالة</span><b>${p.condition}%</b></div><div class="row"><span class="muted">تغير قيمة السوق</span><b class="${(p.marketTrend||0)>=0?'good':'bad'}">${((p.marketTrend||0)*100).toFixed(2)}%</b></div><button class="btn alt" onclick="renovate(${i})">تجديد العقار – 2,500 ج.م</button>`;own.appendChild(d)})}
 function renderBusiness(){ $('staffList').innerHTML=g.staff.length?g.staff.map(x=>'<div class="feed">'+esc(x)+' • الراتب 13,500 ج.م/شهر</div>').join(''):'<div class="empty">أنت تعمل بمفردك حالياً.</div>';let v=[['hotel','فندق صغير','120,000 ج.م','قطاع الضيافة'],['factory','ورشة تجهيز أثاث','80,000 ج.م','قطاع الإنتاج'],['trade','شركة تجارة مواد بناء','60,000 ج.م','قطاع التجارة']];$('ventures').innerHTML=v.map(x=>`<div class="item"><div class="row"><b>${x[1]}</b><span class="pill">${x[3]}</span></div><p class="muted">تكلفة التأسيس: ${x[2]}</p><button class="btn alt" onclick="openVenture('${x[0]}')">${(g.ventures||[]).includes(x[0])?'مشروع مملوك':'تأسيس المشروع'}</button></div>`).join('')}
-function renderLedger(){$('commissions').textContent=fmt(g.commissions);$('assetValue').textContent=fmt(g.owned.reduce((a,p)=>a+p.value,0));$('payroll').textContent=fmt(g.staff.length*450);$('rents').textContent=fmt(dailyIncome());$('ledgerList').innerHTML=g.ledger.filter(e=>(e.amount||0)!==0).slice(0,40).map(x=>`<div class="row" style="padding:8px 0;border-bottom:1px solid #2d4057"><div><b style="font-size:11px">${esc(x.label)}</b><div class="small">اليوم ${x.day}</div></div><b class="${x.type==='in'?'good':'bad'}">${x.type==='in'?'+':'-'}${fmt(x.amount)}</b></div>`).join('')}
+function renderLedger(){$('commissions').textContent=fmt(g.commissions);$('assetValue').textContent=fmt(g.owned.reduce((a,p)=>a+p.value,0));$('payroll').textContent=fmt((g.staff||[]).reduce(function(a,s){return a+((s&&s.salary)?Math.round(s.salary/30):450)},0));$('rents').textContent=fmt(dailyIncome());$('ledgerList').innerHTML=g.ledger.filter(e=>(e.amount||0)!==0).slice(0,40).map(x=>`<div class="row" style="padding:8px 0;border-bottom:1px solid #2d4057"><div><b style="font-size:11px">${esc(x.label)}</b><div class="small">اليوم ${x.day}</div></div><b class="${x.type==='in'?'good':'bad'}">${x.type==='in'?'+':'-'}${fmt(x.amount)}</b></div>`).join('')}
 load();if(g.name){$('intro').style.display='none';render()}else $('intro').style.display='flex';
 </script><script>
 /* V4.1 */
@@ -1949,6 +1949,10 @@ refill();render();
       foot.style.cssText = 'position:sticky;bottom:0;z-index:9;background:#120c0e;padding:12px 0 calc(14px + env(safe-area-inset-bottom));margin:14px -4px -12px;border-top:1px solid rgba(201,162,74,.22);box-shadow:0 -14px 20px rgba(0,0,0,.7)';
       foot.innerHTML = '<button class="btn green" style="height:48px;width:100%;background:#C9A24A;color:#0A0607;font-weight:700" onclick="closeDialog()">تمام</button>';
       body.appendChild(foot);
+      /* trailing space so the last event can scroll clear of the footer instead of being clipped by it */
+      var spacer = document.createElement('div');
+      spacer.style.cssText = 'height:104px';
+      body.appendChild(spacer);
       dlg.style.display = 'flex';
     }
   }
@@ -3388,8 +3392,10 @@ refill();render();
     lines.push({ k: 'office', label: 'إيجار المكتب', amount: office, reason: 'مكتب مستوى ' + (gg.officeTier || 1) });
     var salary = 0, roles = [];
     (gg.staff || []).forEach(function (s) {
-      var hit = null;
-      for (var i = 0; i < ROLE.length; i++) if (ROLE[i][0].test(s)) { hit = ROLE[i]; break; }
+      /* a hired role carries its own monthly salary; only a legacy string staffer falls back to 450 */
+      if (s && typeof s === 'object' && s.salary) { salary += Math.round(s.salary / 30); roles.push((s.ar || s.role || 'موظف') + ' ' + s.salary + '/شهر'); return; }
+      var hit = null, name = String(s || '');
+      for (var i = 0; i < ROLE.length; i++) if (ROLE[i][0].test(name)) { hit = ROLE[i]; break; }
       salary += hit ? hit[1] : 450;
       roles.push((hit ? hit[2] : 'موظف') + ' ' + (hit ? hit[1] : 450));
     });
@@ -6669,6 +6675,108 @@ refill();render();
   window.__empCity = function (c) { window.__travelSheet(c); };
 })();
 </script>
+<script>/* HIRED STAFF WHO DO THE WORK AND TAKE A SHARE. */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  function nf(n) { return Math.round(n || 0).toLocaleString('en-US'); }
+  function money(n) { return nf(n) + ' ج.م'; }
+
+  var ROLES = {
+    sec1: { ar: 'سكرتير مبتدئ', salary: 2000, share: 0.18, clients: 1, sign: 4000, note: 'بيشتغل عميل واحد في الشهر ويفتح ملفه قبلك، وبياخد 18% من عمولة أي صفقة هو اللي فتحها' },
+    sec2: { ar: 'سكرتير محترف', salary: 6000, share: 0.09, clients: 2, sign: 15000, note: 'عميلين في الشهر و9% بس — أغلى في الشهر وأرخص في الصفقة' },
+    mgr: { ar: 'مدير مكتب', salary: 15000, share: 0.05, clients: 4, sign: 40000, note: 'أربع عملاء في الشهر و5% بس — بيشيل عنك أكتر شغل مقابل أعلى راتب' }
+  };
+
+  function team() { var gg = G(); if (!gg) return []; if (!Array.isArray(gg.staff)) gg.staff = []; return gg.staff; }
+  function obj(s) { return (s && typeof s === 'object') ? s : { role: String(s || ''), ar: String(s || ''), share: 0, salary: 450 }; }
+  function hired() { return team().map(obj); }
+  window.__staffList = function () { return hired(); };
+
+  window.__staffHire = function (key) {
+    var gg = G(), r = ROLES[key]; if (!gg || !r) return;
+    var have = hired().some(function (x) { return x.key === key; });
+    if (have) { try { toast('عندك واحد بالدور ده'); } catch (e) { } return; }
+    var fee = r.sign || 0;
+    if ((gg.cash || 0) < fee) { try { toast('محتاج ' + money(fee) + ' مقدم تعيين'); } catch (e) { } return; }
+    gg.cash -= fee;
+    if (fee) { try { tx('مقدم تعيين — ' + r.ar, fee); } catch (e) { } }
+    team().push({ key: key, role: r.ar, ar: r.ar, share: r.share, salary: r.salary, clients: r.clients, moves: r.moves || 0, since: gg.day || 1, worked: 0, paid: 0 });
+    try { event('عيّنت ' + r.ar + ' — راتبه ' + money(r.salary) + ' في الشهر ونصيبه ' + Math.round(r.share * 100) + '% من صفقاته'); } catch (e) { }
+    try { save(); render(); } catch (e) { }
+    try { window.__staffPaint(); } catch (e) { }
+  };
+
+  window.__staffShare = function (gg, p, l, c) {
+    if (!l || !l.byStaff) return;
+    var who = hired().filter(function (x) { return x.key === l.byStaff || x.role === l.byStaff; })[0];
+    if (!who || !who.share) return;
+    var cut = Math.round((c || 0) * who.share);
+    if (cut <= 0) return;
+    gg.cash -= cut;
+    who.paid = (who.paid || 0) + cut;
+    try { tx('نصيب ' + (who.ar || who.role) + ' (' + Math.round(who.share * 100) + '%)', cut); } catch (e) { }
+    try { event((who.ar || who.role) + ' خد نصيبه ' + money(cut) + ' من صفقة ' + (l.name || '') + ' — العمولة كانت ' + money(c)); } catch (e) { }
+  };
+
+  function work() {
+    var gg = G(); if (!gg) return;
+    var s = (gg && gg.monthlife) || null;
+    if (!s || !Array.isArray(s.clients)) return;
+    if (!Array.isArray(s.threads)) s.threads = [];
+    hired().forEach(function (w) {
+      if (!w.clients) return;
+      for (var i = 0; i < w.clients; i++) {
+        var free = s.clients.filter(function (l) { return !l.met && !l.byStaff && !l.dropped; })
+          .sort(function (a, b) { return (b.budget || 0) - (a.budget || 0); })[0];
+        if (!free) return;
+        free.met = true; free.byStaff = w.key || w.role;
+        free.trust = Math.min(100, (free.trust || 0) + 12);
+        w.worked = (w.worked || 0) + 1;
+        try {
+          if (!s.threads.some(function (x) { return x.leadId === free.id; })) s.threads.push({ leadId: free.id, listingId: free.listingId, due: (s.mcount || 0) + 1 });
+        } catch (e) { }
+        try { event((w.ar || w.role) + ' فتح ملف ' + (free.name || 'عميل') + ' وحدد له معاد — العميل مستني منك'); } catch (e) { }
+      }
+    });
+  }
+  var hooks = window.__monthHooks || (window.__monthHooks = []);
+  hooks.push(function () { try { work(); } catch (e) { } });
+
+  var _max = window.__movesMax;
+  window.__movesMax = function () {
+    var m = (typeof _max === 'function') ? _max.apply(this, arguments) : 3;
+    hired().forEach(function (x) { if (x.moves) m += x.moves; });
+    return m;
+  };
+
+  window.__staffPaint = function () {
+    var gg = G(); if (!gg) return;
+    var mine = hired();
+    var h = '<div class="card" id="staffBox"><div class="row"><h2>الفريق</h2><span class="pill">' + mine.length + ' موظف</span></div>';
+    if (!mine.length) h += '<div class="empty">مفيش حد شغال معاك. السكرتير بيشتغل العملا بدالك وبياخد نسبة من صفقاته.</div>';
+    mine.forEach(function (w) {
+      h += '<div class="citem"><div class="crow"><b style="font-size:13px">' + (w.ar || w.role) + '</b>' +
+        '<span class="mvchg ' + (w.share ? 'dn' : 'flat') + '">' + Math.round((w.share || 0) * 100) + '%</span></div>' +
+        '<div class="csmall">راتب ' + money(w.salary || 0) + ' في الشهر • فتح ' + (w.worked || 0) + ' ملف • خد ' + money(w.paid || 0) + ' نصيب لحد دلوقتي</div></div>';
+    });
+    Object.keys(ROLES).forEach(function (k) {
+      if (mine.some(function (x) { return x.key === k; })) return;
+      var r = ROLES[k];
+      h += '<div class="citem"><div class="crow"><b style="font-size:12.5px">' + r.ar + '</b>' +
+        '<span style="font-size:11.5px;font-variant-numeric:tabular-nums">' + nf(r.salary) + ' /شهر • ' + Math.round(r.share * 100) + '%</span></div>' +
+        '<div class="csmall">' + r.note + ' • مقدم تعيين ' + money(r.sign) + '</div>' +
+        '<button class="btn alt smallbtn" style="width:100%;margin-top:6px" onclick="__staffHire(\'' + k + '\')">عيّن • ' + money(r.sign) + '</button></div>';
+    });
+    h += '</div>';
+    var prev = document.getElementById('staffBox'); if (prev && prev.parentNode) prev.parentNode.removeChild(prev);
+    var host = document.getElementById('business') || document.getElementById('empire') || document.getElementById('dash');
+    if (host) host.insertAdjacentHTML('beforeend', h);
+  };
+  var _nav = window.nav;
+  setTimeout(function(){ try{ window.__staffPaint(); }catch(e){} }, 1500);
+  if (typeof _nav === 'function') window.nav = function (id) { var r = _nav.apply(this, arguments); if (id === 'business' || id === 'empire' || id === 'life') { try { window.__staffPaint(); } catch (e) { } } return r; };
+})();
+</script>
 <script>/* PHASE6 ECONOMY COUPLING: the global market indicators must cost or pay real money, not just move on a screen.
    Import price rises with energy cost, export price rises with trade demand. Both are rounded to 10 so the
    figure on the button is the figure charged. */
@@ -7070,12 +7178,16 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
 
   /* monthly money: the daily functions, converted once, in one place */
   function monthlyCost() {
+    /* one source of truth: whatever the day engine charges, times the days in a month */
+    try { if (typeof dailyCost === 'function') return Math.round(dailyCost() * DAYS); } catch (e) { }
     var gg = G(); if (!gg) return 0;
-    var base = 250 + (gg.staff || []).length * 450;
+    var base = 250;
+    (gg.staff || []).forEach(function (s) { base += (s && s.salary) ? Math.round(s.salary / DAYS) : 450; });
     (gg.owned || []).forEach(function (p) { base += (p.maintenance || 0); });
     return Math.round(base * DAYS);
   }
   function monthlyIncome() {
+    try { if (typeof dailyIncome === 'function') return Math.round((dailyIncome() + ((G() || {}).businessIncome || 0)) * DAYS); } catch (e) { }
     var gg = G(); if (!gg) return 0;
     var inc = (gg.owned || []).reduce(function (a, p) { return a + (p.rent || 0); }, 0);
     inc += (gg.businessIncome || 0);
