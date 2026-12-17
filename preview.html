@@ -387,6 +387,9 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 /* bottom clearance: page content must never sit under the tab bar or the centre button */
 #ledger,#dash,#market,#properties,#leads,#business,#log{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
 .screen{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+
+/* the reputation figure was spaced out and read as «5 / 1 0 0» */
+#rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
 <header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
@@ -3434,6 +3437,7 @@ refill();render();
       '<div style="margin-inline-start:auto;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap"><span dir="ltr">' + Math.round(e.total*30).toLocaleString('en-US') + '</span> <span style="font-size:11px;font-weight:400;color:#A5928F">ج.م/شهر</span></div></div>';
     if (!e.lines.length) h += '<p class="muted">لا توجد مصاريف مسجلة.</p>';
     e.lines.forEach(function (l) {
+      l.amount = Math.round((l.amount || 0) * 30);   /* the card is monthly; the lines were daily */
       h += '<div class="citem"><div class="crow"><b style="font-size:12px;font-weight:500">' + l.label + '</b><span style="font-size:13px;font-weight:600;font-variant-numeric:tabular-nums"><span dir="ltr">' + Math.round(l.amount).toLocaleString('en-US') + '</span></span></div><div class="csmall">' + l.reason + '</div></div>';
     });
     h += '<p class="muted" style="margin:8px 0 0">كل بند له سبب: المكتب بمستواه، الفريق بأدواره، الأصول بنوعها، والتسويق والعمولات بيكبروا مع عدد الصفقات.</p>';
