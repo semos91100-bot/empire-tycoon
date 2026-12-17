@@ -1845,7 +1845,7 @@ refill();render();
       /* the month's lines are whatever the ledger holds once every hook has run: the monthly property
          hooks (instalments, late fees, the bank's rent hold) write their own lines after the day loop,
          and capturing the window before them left those charges outside the month's own record. */
-      window.__monthLedger = (g.ledger || []).slice(0, Math.max(0, (g.ledger || []).length - ledgerAtStart));
+      window.__monthLedger = (g.ledger || []).slice();   /* the ledger holds exactly this month: purchases made before the tick belong to the month too */
       __mark('hooks');
       var b = snap();
       g.__salesAtRoll = g.sales || 0; g.__commAtRoll = g.commissions || 0;
@@ -1912,6 +1912,7 @@ refill();render();
         }
         g.ledger = [];
         g.monthIn = 0; g.monthOut = 0;
+        g.__mStart = { day: g.day || 1, cash: g.cash || 0, rep: g.rep || 0, ledger: 0, sales: g.sales || 0 };
       } catch (e) { }
     } finally { try { if (typeof save === 'function') save(); } catch (eS) { } __mark('end'); window.__tickT = __T; window.__monthBusy = false; }
   }
@@ -1922,12 +1923,14 @@ refill();render();
       (window.__monthLedger || g.ledger || []).forEach(function (e) {
         var amt = (e.amount || 0);
         var fin = /رأس المال|تمويل بنكي/.test(e.label || '');
-        /* what the account did, from the lines themselves — the check every other number answers to */
-        ledgerCash += (e.type === 'in' ? amt : -amt);
-        if (fin) return;   /* the opening capital and bank financing are cash, not income */
+        /* the opening capital opened the account before month 1 and lives in its own «قبل أول شهر»
+           block: counting it here would make the month's net disagree with the block that draws it */
+        if (!/رأس المال/.test(e.label || '')) ledgerCash += (e.type === 'in' ? amt : -amt);
+        if (fin) return;   /* capital and bank financing are cash, not income */
         if (e.type === 'in') lin += amt; else lout += amt;
       });
-      var cashD0 = b.cash - a.cash, gap0 = cashD0 - ledgerCash;
+      var mCash0 = (g.__mStart && typeof g.__mStart.cash === 'number') ? g.__mStart.cash : a.cash;
+      var cashD0 = b.cash - mCash0, gap0 = cashD0 - ledgerCash;   /* the month starts when the month starts, not when the roll does */
       /* the ledger is the month's own record: never invent an expense to make the columns add up.
          A cash move that has no line is recorded under its own honest name, so the lines, the cells
          and the account still agree, and the size of the gap is exposed for the test that fails the
@@ -5354,13 +5357,29 @@ refill();render();
       area: l.area, startDay: gg.day
     });
     try { event('بدأت مشروع تطوير: ' + TYPE[kind].ar + ' في ' + (l.district || l.city) + ' — ' + months + ' شهر و' + money(buildCost) + ' تكاليف بناء'); } catch (e) { }
+    try { syncVentures(); } catch (eS) { }
     try { save(); render(); } catch (e) { }
     paint();
   };
 
+  /* THE PROJECTS ARE THE VENTURES. The build screen keeps them in g.dev.projects while the venture
+     card, its running cost and its income all read g.ventures / g.businessIncome, so a project the
+     player opened was invisible everywhere else. Mirror them, and put a finished project's rent into
+     the income the day tick pays (the rent is a monthly figure, the tick pays per day). */
+  function syncVentures() {
+    var gg = G(), d = D(); if (!gg || !d) return;
+    gg.ventures = (d.projects || []).map(function (p) {
+      return { id: p.id, title: p.title, value: p.value || 0, cost: p.spent || p.land || 0, left: p.left || 0 };
+    });
+    gg.businessIncome = Math.round((d.projects || []).reduce(function (a, p) {
+      return a + (p.left > 0 ? 0 : (p.rent || 0));
+    }, 0) / 30);
+  }
+  window.__syncVentures = syncVentures;
   /* one tick per month: spend on construction, complete on time, and value the finished asset */
   function tick() {
     var gg = G(), d = D(); if (!gg || !d) return;
+    try { syncVentures(); } catch (e0) { }
     d.projects.forEach(function (p) {
       if (p.left <= 0) return;
       var spend = Math.min(p.monthly, Math.max(0, p.buildCost - (p.spent - p.land)));
