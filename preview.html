@@ -405,7 +405,7 @@ function stockPortfolioValue(){return Object.entries(g.shares||{}).reduce((a,[k,
 function dailyIncome(){return g.owned.reduce((a,p)=>a+p.rent,0)}
 function dailyCost(){return 250+g.staff.length*450+g.owned.reduce((a,p)=>a+p.maintenance,0)}
 function levelName(){return g.rep<20?'وسيط عقاري مبتدئ':g.rep<45?'وسيط عقاري معروف':g.rep<70?'مدير شركة عقارية':'مستثمر عقاري كبير'}
-function beginMeet(id){let l=g.leads.find(x=>x.id===id);if(!l)return;if(g.cash<100){toast('تحتاج 100 جنيه لمقابلة العميل');return}if(l.met){toast('أنت تعرفت على العميل بالفعل');return}l.met=true;l.trust=20;g.rep=Math.min(100,g.rep+2);event('قابلت '+l.name+'، '+l.job+'، وعرفت أنه يبحث عن '+l.need+'.');tx('مصاريف مقابلة العميل',100);g.cash-=100;save();render();toast('بدأت علاقة جديدة مع '+l.name)}
+function beginMeet(id){let l=g.leads.find(x=>x.id===id);if(!l)return;try{if(window.inJail&&window.inJail()){toast('مش هتقدر تقابل عميل وإنت في الحبس');return}}catch(e){}if(g.cash<100){toast('تحتاج 100 جنيه لمقابلة العميل');return}if(l.met){toast('أنت تعرفت على العميل بالفعل');return}l.met=true;l.trust=20;g.rep=Math.min(100,g.rep+2);event('قابلت '+l.name+'، '+l.job+'، وعرفت أنه يبحث عن '+l.need+'.');tx('مصاريف مقابلة العميل',100);g.cash-=100;save();render();toast('بدأت علاقة جديدة مع '+l.name)}
 function negotiate(id){let l=g.leads.find(x=>x.id===id);if(!l||l.closed){toast('هذا العميل غير متاح للتفاوض');return}let p=g.listings.find(x=>x.id===l.match);if(!p){toast('العقار المرتبط بالعميل غير موجود');return}if(!l.met){toast('قابل العميل أولاً');return}
 let options=[
  {label:'عرض السعر كما هو',chance:0.72,discount:0,trust:3},
@@ -1102,6 +1102,7 @@ refill();render();
     /* tax comes out of cash first, then proportionally out of property values */
     var fromCash = Math.min(g.cash, tax);
     g.cash -= fromCash;
+    if (fromCash > 0) { try { tx('ضريبة ومصاريف إرث', fromCash); } catch (e) { } }
     var rest = tax - fromCash;
     if (rest > 0) {
       var propTotal = (g.owned || []).reduce(function (a, p) { return a + p.value; }, 0);
