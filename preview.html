@@ -4640,10 +4640,9 @@ refill();render();
       '<div style="display:flex;justify-content:space-between;margin-top:4px;font-size:10px;color:#A5928F">' +
       '<span>المسار <b dir="ltr" style="color:#F4EEE2">' + xp + '/100</b></span><span>الرتبة الجاية: ' + (RANKS[Math.min(4, rank)] || 'أعلى رتبة') + '</span></div></div></div>';
 
-    /* 2. cash, gold, cart */
+    /* 2. cash and cart — cash is the only currency */
     h += '<div class="card" style="padding:10px 12px"><div style="display:flex;justify-content:space-between;align-items:center">' +
-      '<div><div style="font-size:10px;color:#A5928F">الكاش</div><div style="font-size:17px;font-weight:700;color:#C9A24A" dir="ltr">' + nf(gg.cash) + '</div></div>' +
-      '<div style="text-align:center"><div style="font-size:10px;color:#A5928F">الذهب</div><div style="font-size:17px;font-weight:700" dir="ltr">' + nf(e.gold) + '</div></div>' +
+      '<div><div style="font-size:10px;color:#A5928F">الكاش</div><div style="font-size:19px;font-weight:700;color:#C9A24A" dir="ltr">' + nf(gg.cash) + '</div></div>' +
       '<div style="text-align:end"><div style="font-size:10px;color:#A5928F">السلة</div><div style="font-size:17px;font-weight:700" dir="ltr">' + (e.cart || 0) + '</div></div></div></div>';
 
     /* 3. city and clock */
