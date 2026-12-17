@@ -2108,6 +2108,7 @@ refill();render();
     var host = document.getElementById('contraBody'); if (!host) return;
     var c = C(); if (!c) return;
     var hv = X.holdingValue(), rk = X.riskPct(0), h = '';
+    if (window.__heatBar) h += '<div style="margin:0 0 10px">' + window.__heatBar() + '</div>';
     h += '<div class="cgrid">' + CITIES.map(function (ct) {
       return '<button class="cchip' + (ct[0] === c.city ? ' on' : '') + '" onclick="contraCity(\'' + ct[0] + '\')"><span>' + ct[0] + '</span><i>×' + ct[2].toFixed(2) + '</i></button>';
     }).join('') + '</div>';
@@ -2132,11 +2133,12 @@ refill();render();
         continue;
       }
       var pl = q ? (q * X.sellPrice(d) - q * avg) : 0;
+      var rk2 = window.__contraRiskTxt ? window.__contraRiskTxt(name) : '';
       h += '<div class="citem"><div class="crow"><b>' + d[0] + '</b>' +
         '<span class="cp">' + nf(p) + '<i class="' + (chg >= 0 ? 'up' : 'dn') + '">' + (chg >= 0 ? '▲' : '▼') + Math.abs(chg * 100).toFixed(1) + '%</i></span>' +
         '<button class="cbtn" onclick="contraOpen(\'' + name + '\')">تداول</button></div>' +
         '<div class="crow2">' + X.spark(hist, 56, 16, chg >= 0) +
-        '<span class="csmall">$' + d[2] + ' • ' + (q ? ('عندك ' + q + ' • متوسط ' + nf(avg) + ' • ' + (pl >= 0 ? 'ربح ' : 'خسارة ') + '<span class="' + (pl >= 0 ? 'good' : 'bad') + '">' + nf(Math.abs(pl)) + '</span>') : 'لا تملك شيئاً') + '</span></div></div>';
+        '<span class="csmall">$' + d[2] + ' • ' + rk2 + ' • ' + (q ? ('عندك ' + q + ' • متوسط ' + nf(avg) + ' • ' + (pl >= 0 ? 'ربح ' : 'خسارة ') + '<span class="' + (pl >= 0 ? 'good' : 'bad') + '">' + nf(Math.abs(pl)) + '</span>') : 'لا تملك شيئاً') + '</span></div></div>';
     }
     h += '<div class="muted" style="margin-top:8px">البيع بخصم 8% من سعر السوق. خطر المداهمة = 1% + 3% لكل مضاعفة ×10 في قيمة المخزون + 2% من سمعتك + 0.5% لكل مداهمة سابقة (بحد أقصى 45%).</div>';
     host.innerHTML = h;
@@ -2195,6 +2197,7 @@ refill();render();
 
   window.contraDo = function (side) {
     var c = C(), d = byName(cur); if (!d) return;
+    if (g.police && g.police.quiet > 0) { try { toast('إنت هدّيت الحركة — مفيش تجارة ممنوعات لحد ما الشهرين يخلصوا'); } catch (e) { } return; }
     var el = document.getElementById('cqty'), q = Math.max(0, Math.floor(+((el || {}).value) || 0));
     if (!q) { try { toast('اكتب كمية'); } catch (e) { } return; }
     if (side === 'buy') {
@@ -2206,6 +2209,7 @@ refill();render();
       g.cash -= cost;
       c.stats.bought = (c.stats.bought || 0) + cost;
       try { tx('شراء ' + q + ' ' + d[0] + ' — السوق السوداء', cost); event('اشتريت ' + q + ' وحدة ' + d[0] + ' في ' + c.city + ' بـ ' + nf(cost) + ' ج.م.'); save(); } catch (e) { }
+      if (window.__heatAdd) { try { window.__heatAdd(Math.round(q * (window.__contraRisk ? window.__contraRisk(d[1]) : 1.5) * 0.9 * 10) / 10, 'شراء'); } catch (e) { } }
       try { closeDialog(); } catch (e) { }
       try { toast('تم الشراء: ' + q + ' × ' + d[0]); } catch (e) { }
     } else {
@@ -2218,6 +2222,7 @@ refill();render();
       c.stats.sold = (c.stats.sold || 0) + gross;
       c.stats.profit = (c.stats.profit || 0) + profit;
       try { tx('بيع ' + q + ' ' + d[0] + ' — السوق السوداء', gross, 'in'); event('بعت ' + q + ' وحدة ' + d[0] + ' في ' + c.city + ' بـ ' + nf(gross) + ' ج.م، ' + (profit >= 0 ? 'ربح ' : 'خسارة ') + nf(Math.abs(profit)) + '.'); save(); } catch (e) { }
+      if (window.__heatAdd) { try { window.__heatAdd(Math.round(q * (window.__contraRisk ? window.__contraRisk(d[1]) : 1.5) * 0.5 * 10) / 10, 'بيع'); } catch (e) { } }
       try { closeDialog(); } catch (e) { }
       try { toast((profit >= 0 ? 'ربح ' : 'خسارة ') + nf(Math.abs(profit)) + ' ج.م'); } catch (e) { }
     }
@@ -4619,6 +4624,7 @@ refill();render();
     var city = e.city, cap = capOf(city);
 
     var h = '';
+    var cat0 = (e.cat || 'props');
     /* 1. the character card */
     h += '<div class="card" style="padding:12px">' +
       '<div style="display:flex;gap:10px;align-items:center">' +
@@ -4645,6 +4651,10 @@ refill();render();
       '<div style="font-size:15px;font-weight:700">' + esc(city) + '</div>' +
       '<div style="font-size:10px;color:#A5928F">مخزون المدينة <b dir="ltr" style="color:#F4EEE2">' + cap + '</b></div></div></div>';
 
+    /* 3b. the heat dial, the same shape as in the contraband market (the contraband tab draws its own,
+       so it is not shown twice on one screen) */
+    if (cat0 !== 'contra') h += '<div class="card" style="padding:10px 12px">' + (window.__heatBar ? window.__heatBar() : '') + '</div>';
+
     /* 4. assets row */
     function assetCell(icon, label, val) {
       return '<div style="flex:1;min-width:0;text-align:center;padding:8px 4px;border:1px solid #33222A;border-radius:12px">' +
@@ -4659,9 +4669,10 @@ refill();render();
     var tab = e.tab || 'buy';
     var cat = e.cat || 'props';   /* properties first: that is what he came to buy */
     h += '<div style="display:flex;gap:6px;margin:0 0 6px">' +
-      ['props', 'goods'].map(function (c) {
+      ['props', 'goods', 'contra'].map(function (c) {
         var on = c === cat;
-        return '<button onclick="__empCat(\'' + c + '\')" style="flex:1;height:38px;border-radius:12px;border:1px solid ' + (on ? '#C9A24A' : '#33222A') + ';background:' + (on ? '#2A1D24' : '#1B1417') + ';color:' + (on ? '#C9A24A' : '#E8DFD2') + ';font-family:inherit;font-size:12.5px;font-weight:600">' + (c === 'props' ? 'عقارات' : 'مواد بناء') + '</button>';
+        var lbl = c === 'props' ? 'عقارات' : c === 'goods' ? 'مواد بناء' : 'ممنوعات';
+        return '<button onclick="__empCat(\'' + c + '\')" style="flex:1;height:38px;border-radius:12px;border:1px solid ' + (on ? '#C9A24A' : '#33222A') + ';background:' + (on ? '#2A1D24' : '#1B1417') + ';color:' + (on ? '#C9A24A' : '#E8DFD2') + ';font-family:inherit;font-size:12px;font-weight:600">' + lbl + '</button>';
       }).join('') + '</div>';
     if (cat === 'props') {
       var props2 = (gg.listings || []).filter(function (x) { return !x.closed && x.type !== 'land'; })
@@ -4694,6 +4705,16 @@ refill();render();
       }
       h += '<div class="card" style="padding:10px 12px"><div style="font-size:11px;color:#A5928F;margin-bottom:6px">المدن</div><div style="display:flex;gap:6px;overflow-x:auto">' +
         CITIES.map(function (c) { var on = c === city; return '<button onclick="__empCity(\'' + c + '\')" style="flex:none;padding:8px 12px;border-radius:12px;border:1px solid ' + (on ? '#C9A24A' : '#33222A') + ';background:' + (on ? '#2A1D24' : '#1B1417') + ';color:' + (on ? '#C9A24A' : '#E8DFD2') + ';font-family:inherit;font-size:12px">' + c + '</button>'; }).join('') + '</div></div>';
+      host.innerHTML = h;
+      return;
+    }
+    if (cat === 'contra') {
+      h += '<div class="card" style="padding:10px 12px">' + (window.__heatBar ? window.__heatBar() : '') + '</div>';
+      h += '<div class="card" style="padding:0;overflow:hidden">' +
+        '<div style="padding:9px 10px;border-bottom:1px solid #241820;font-size:11px;color:#A5928F">السوق السوداء في ' + esc(city) + ' • الشراء والبيع بيحرّكوا الانتباه</div>' +
+        '<div style="display:grid;grid-template-columns:1.3fr .85fr .5fr .85fr;gap:4px;padding:7px 10px;font-size:9.5px;color:#A5928F;border-bottom:1px solid #241820">' +
+        '<span>المادة</span><span style="text-align:center">السعر</span><span style="text-align:center">الكمية</span><span style="text-align:center">متوسط الشراء</span></div>' +
+        (window.__contraRows ? window.__contraRows() : '') + '</div>';
       host.innerHTML = h;
       return;
     }
@@ -5065,8 +5086,8 @@ refill();render();
   window.__heat = function (n) {
     var p = P(); if (!p) return;
     p.heat = Math.max(0, Math.min(100, Math.round((p.heat + n) * 10) / 10));
-    if (p.heat >= 70 && !p.stage) { p.stage = 1; try { event('المباحث فتحت تحقيق في نشاطك'); } catch (e) { } }
-    if (p.heat >= 95) raid();
+    if (p.heat >= 50 && !p.stage) { p.stage = 1; try { event('المباحث فتحت تحقيق في نشاطك'); } catch (e) { } }
+    if (p.heat >= 100) raid();
     try { save(); } catch (e) { }
   };
 
@@ -5076,11 +5097,15 @@ refill();render();
     gg.cash -= loss;
     p.cases++; p.heat = 30; p.stage = 0;
     try { tx('مداهمة — غرامات ومصادرة', loss); } catch (e) { }
+    /* the raid takes the goods: that is the loss he feels, and it makes a big stock a real risk */
+    var got = { units: 0, value: 0 };
+    try { if (window.__contraSeize) got = window.__contraSeize(0.7); } catch (e) { }
     var jailDays = 12;
     gg.jail = { until: (gg.day || 1) + jailDays };
     try { event('مداهمة: خسرت ' + money(loss) + ' و' + jailDays + ' يوم حبس'); } catch (e) { }
     modal('<div class="eyebrow">مداهمة</div><h2 style="font-size:17px;margin:6px 0 10px">المباحث دخلت</h2>' +
-      '<p class="muted" style="font-size:12.5px;line-height:1.85">الاشتباه وصل لآخره. اتخدت غرامات ومصادرة بـ' + money(loss) + '، و' + jailDays + ' يوم حبس.</p>' +
+      '<p class="muted" style="font-size:12.5px;line-height:1.85">الاشتباه وصل لآخره. اتخدت غرامات ومصادرة بـ' + money(loss) + '، و' + jailDays + ' يوم حبس.' +
+      (got.units ? '<br>وصادروا كمان <b>' + got.units + ' وحدة</b> ممنوعة قيمتها <b>' + money(got.value) + '</b>.' : '') + '</p>' +
       '<button class="btn green" style="height:46px;margin-top:8px" onclick="closeDialog()">تمام</button>');
     try { save(); render(); } catch (e) { }
     paintPolice();
@@ -5117,8 +5142,8 @@ refill();render();
     var dec = p.quiet > 0 ? 12 : 4;
     if (p.quiet > 0) p.quiet--;
     p.heat = Math.max(0, Math.round((p.heat - dec) * 10) / 10);
-    if (p.stage && p.heat < 55) { p.stage = 0; try { event('التحقيق اتقفل: الاشتباه نزل'); } catch (e) { } }
-    if (p.stage && p.heat >= 95) raid();
+    if (p.stage && p.heat < 40) { p.stage = 0; try { event('التحقيق اتقفل: الاشتباه نزل'); } catch (e) { } }
+    if (p.heat >= 100) raid();
     try { save(); } catch (e) { }
   }
   window.__monthHooks = window.__monthHooks || [];
@@ -5133,12 +5158,11 @@ refill();render();
       box = document.createElement('div'); box.id = 'policeBox'; box.className = 'card';
       host.appendChild(box);
     }
-    var heat = Math.round(p.heat), col = heat >= 70 ? '#D97B6D' : heat >= 40 ? '#C9A24A' : '#7EC089';
-    var h = '<div class="row" style="justify-content:space-between;align-items:baseline"><h2>الشرطة</h2>' +
-      '<span style="font-size:11px;color:#A5928F">الاشتباه <b dir="ltr" style="color:' + col + '">' + heat + '/100</b></span></div>' +
-      '<div style="height:8px;border-radius:4px;background:#33222A;overflow:hidden;margin:4px 0 8px"><div style="height:8px;width:' + heat + '%;background:' + col + '"></div></div>' +
-      '<div style="font-size:11px;color:#A5928F;line-height:1.7">' +
-      (p.stage ? '<b class="bad">تحقيق مفتوح</b> — عندك خيارات قبل ما توصل للمداهمة.' : (heat >= 40 ? 'المباحث بتبص عليك. هدّي الحركة أو رشوة قبل ما توصل ٧٠.' : 'مفيش اشتباه. الممنوعات والنصب بيرفعوا الرقم.')) +
+    var heat = Math.round(p.heat);
+    var h = '<div class="row"><h2>الشرطة</h2></div>' +
+      (window.__heatBar ? window.__heatBar() : '') +
+      '<div style="font-size:11px;color:#A5928F;line-height:1.7;margin-top:8px">' +
+      (p.stage ? 'تحقيق مفتوح. اختار اللي يتكلف أقل: رشوة فلوس، محامي فلوس ووقت، أو تنام بدري شهرين من غير تجارة.' : 'طول ما إيدك في الممنوعات العدّاد بيتحرك. لو دخلت البرتقالي يبقى فيه تحقيق.') +
       '</div>';
     if (p.stage) {
       h += '<div class="grid2" style="margin-top:8px">' +
@@ -5293,8 +5317,12 @@ refill();render();
   function normalize(gg) {
     (gg.owned || []).forEach(function (p) {
       var v = Math.round(p.value || 0); if (!v) return;
-      var floor = Math.max(25, Math.round(v * 0.00030)), cap = Math.max(2, Math.round(v * 0.00009) + 2);
+      /* a 2,000,000 flat rents for 12,000-15,600 a month (0.6% to 0.78% of value) and its upkeep
+         stays under 5,500 a year: rent always clears maintenance, and the office is a separate bill */
+      var floor = Math.max(25, Math.round(v * 0.00020)), ceil = Math.max(30, Math.round(v * 0.00026));
+      var cap = Math.max(2, Math.round(v * 0.00009) + 2);
       if (!(p.rent >= floor)) p.rent = floor;
+      if (p.rent > ceil) p.rent = ceil;
       if (!(p.maintenance <= cap)) p.maintenance = cap;
       if (!(p.maintenance >= 1)) p.maintenance = 1;
       if (!p.__vPrev) p.__vPrev = v;   /* the value before the next month's drift, for the floor */
@@ -5310,8 +5338,9 @@ refill();render();
     var box = document.getElementById('plCard');
     if (!box) {
       box = document.createElement('div'); box.id = 'plCard'; box.className = 'card';
-      var ol = document.getElementById('ownedList');
-      if (ol && ol.parentNode) ol.parentNode.insertBefore(box, ol);
+      /* at the top of the properties screen: this is the screen he opens first */
+      var first = host.querySelector('.card');
+      if (first && first.parentNode) first.parentNode.insertBefore(box, first);
       else host.insertBefore(box, host.firstChild);
     }
     var net = 0, rent = 0, maint = 0;
@@ -5408,6 +5437,159 @@ refill();render();
   });
 
   setTimeout(paintAll, 350); setTimeout(paintAll, 1400); setTimeout(paintAll, 2600);
+})();
+</script>
+<script>/* THE HEAT DIAL AS A SHAPE, AND CONTRABAND AS A MARKET CATEGORY.
+   The bar has no number and no label: a shield, four equal coloured segments, and a white marker
+   standing in the segment the player is in right now.
+     green  = safe
+     yellow = attention
+     orange = an investigation is running
+     red    = the raid is coming
+   Heat only moves from illegal trade, and each good carries its own risk per unit. */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  function nf(n) { return Math.round(n || 0).toLocaleString('en-US'); }
+  function P() {
+    var gg = G(); if (!gg) return null;
+    if (!gg.police || typeof gg.police !== 'object') gg.police = { heat: 0, stage: 0, quiet: 0, cases: 0, paid: 0 };
+    if (typeof gg.police.heat !== 'number') gg.police.heat = 0;
+    return gg.police;
+  }
+  window.__heatNow = function () { var p = P(); return p ? Math.max(0, Math.min(100, p.heat || 0)) : 0; };
+  window.__heatSeg = function (h) {
+    h = (h == null ? window.__heatNow() : h);
+    return h < 25 ? 0 : h < 50 ? 1 : h < 75 ? 2 : 3;
+  };
+  var SEG = ['#4E8F5C', '#C9A24A', '#D9803A', '#B5372C'];
+  var SHIELD = '<svg width="20" height="22" viewBox="0 0 24 26" fill="none" aria-hidden="true">' +
+    '<path d="M12 1.5 21.5 5v8.2c0 5.4-3.7 9.4-9.5 11.3C6.2 22.6 2.5 18.6 2.5 13.2V5L12 1.5z" stroke="#C9A24A" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+
+  window.__heatBar = function () {
+    var h = window.__heatNow();
+    var segs = SEG.map(function (c) {
+      return '<i style="flex:1;height:12px;background:' + c + ';opacity:.92"></i>';
+    }).join('');
+    return '<div class="heatwrap" style="display:flex;align-items:center;gap:8px;direction:ltr">' +
+      SHIELD +
+      '<div style="position:relative;flex:1;min-width:0">' +
+      '<div style="display:flex;gap:2px;border-radius:7px;overflow:hidden;border:1px solid #2A1D24">' + segs + '</div>' +
+      '<div style="position:absolute;top:-3px;left:' + h + '%;transform:translateX(-50%);width:3px;height:18px;background:#FFFFFF;border-radius:2px;box-shadow:0 0 5px rgba(255,255,255,.65)"></div>' +
+      '</div></div>';
+  };
+
+  /* every trade moves the dial: the item decides how fast */
+  var RISK = {
+    'Hashish': 0.6, 'Weed': 0.6, 'Mushrooms': 0.7, 'Speed': 1.2, 'Ecstasy': 1.2, 'Xanax': 1.3, 'Lean': 1.4,
+    'LSD': 2.0, 'Meth': 2.1, 'Cocaine': 3.0, 'Ketamine': 3.1, 'Morphine': 3.4, 'Heroin': 4.5, 'Crack': 4.8
+  };
+  window.__contraRisk = function (code) { return RISK[code] || 1.5; };
+  window.__contraRiskTxt = function (code) {
+    var r = RISK[code] || 1.5;
+    return r < 1 ? 'خطر منخفض للوحدة' : r < 2.2 ? 'خطر متوسط للوحدة' : 'خطر عالي للوحدة';
+  };
+  window.__heatAdd = function (n, why) {
+    if (!n) return;
+    var p = P(); if (!p) return;
+    var before = p.heat || 0;
+    if (typeof window.__heat === 'function') { window.__heat(n); }
+    else { p.heat = Math.max(0, Math.min(100, before + n)); }
+    try { if (window.__paintHeat) window.__paintHeat(); } catch (e) { }
+    try { save(); } catch (e) { }
+  };
+
+  /* the raid takes the stock, not just the cash */
+  window.__contraSeize = function (share) {
+    var gg = G(); if (!gg || !gg.contraband) return { units: 0, value: 0 };
+    var c = gg.contraband, X = window.__CONTRA;
+    if (!c.hold || !X) return { units: 0, value: 0 };
+    var units = 0, value = 0;
+    Object.keys(c.hold).forEach(function (k) {
+      var q = c.hold[k] || 0; if (q <= 0) return;
+      var d = null;
+      for (var i = 0; i < X.GOODS.length; i++) if (X.GOODS[i][1] === k) d = X.GOODS[i];
+      var take = Math.max(0, Math.round(q * (share == null ? 0.7 : share)));
+      if (!take) return;
+      units += take;
+      if (d) value += take * X.localPrice(d);
+      c.hold[k] = q - take;
+      if (c.hold[k] <= 0) { c.hold[k] = 0; c.avg[k] = 0; }
+    });
+    if (value) {
+      c.stats = c.stats || { bought: 0, sold: 0, profit: 0, storage: 0, raids: 0, lost: 0, fines: 0 };
+      c.stats.raids = (c.stats.raids || 0) + 1;
+      c.stats.lost = (c.stats.lost || 0) + value;
+      try { event('المداهمة صادرت ' + units + ' وحدة ممنوعة قيمتها ' + nf(value) + ' ج.م.'); } catch (e) { }
+      try { tx('مصادرة بضاعة — مداهمة', value); } catch (e) { }
+    }
+    return { units: units, value: value };
+  };
+
+  /* the contraband table, for the market screen's third category */
+  window.__contraRows = function () {
+    var gg = G(), X = window.__CONTRA;
+    if (!gg || !X) return '<div class="muted">السوق السوداء مش متاح.</div>';
+    var c = X.init(); if (!c) return '';
+    var rank = (gg.emp && gg.emp.rank) || 1;
+    var h = '';
+    X.GOODS.forEach(function (d) {
+      var name = d[1], price = X.localPrice(d), q = c.hold[name] || 0, avg = c.avg[name] || 0;
+      var needRep = X.repFor(d[3]), needRank = d[3] >= 5 ? 3 : d[3] >= 4 ? 2 : 1;
+      var locked = (gg.rep || 0) < needRep || rank < needRank;
+      h += '<div style="display:grid;grid-template-columns:1.3fr .85fr .5fr .85fr;gap:4px;align-items:center;padding:9px 10px;border-bottom:1px solid #241820;' + (locked ? 'opacity:.42' : '') + '">' +
+        '<div><div style="font-size:12px;font-weight:600">' + d[0] + '</div>' +
+        '<div style="font-size:9.5px;color:#A5928F">' + (locked ? 'مقفول — رتبة ' + needRank + ' وسمعة ' + needRep : window.__contraRiskTxt(name)) + '</div></div>' +
+        '<div style="text-align:center;font-size:12px;font-weight:700;color:#C9A24A" dir="ltr">' + nf(price) + '</div>' +
+        '<div style="text-align:center;font-size:12px" dir="ltr">' + q + '</div>' +
+        '<div style="text-align:center;font-size:11px;color:#A5928F" dir="ltr">' + (avg ? nf(avg) : '—') + '</div></div>';
+      if (!locked) {
+        h += '<div style="display:flex;gap:6px;padding:0 10px 9px">' +
+          '<button class="btn green smallbtn" style="flex:1;height:34px" onclick="contraOpen(\'' + name + '\')">اشتري/بيع • ' + nf(price) + '</button></div>';
+      }
+    });
+    h += '<div style="padding:8px 10px;font-size:10px;color:#A5928F">كل صفقة بتحرّك عدّاد الانتباه، والغالي بيحركه أسرع من الرخيص. المداهمة بتاخد البضاعة نفسها.</div>';
+    return h;
+  };
+
+  /* keep a live copy of the bar anywhere it is mounted */
+  window.__paintHeat = function () {
+    var hosts = document.querySelectorAll('[data-heat]');
+    for (var i = 0; i < hosts.length; i++) hosts[i].innerHTML = window.__heatBar();
+  };
+  var _render = window.render;
+  if (typeof _render === 'function') window.render = function () { var r = _render.apply(this, arguments); try { window.__paintHeat(); } catch (e) { } return r; };
+  setTimeout(function () { try { window.__paintHeat(); } catch (e) { } }, 500);
+  setTimeout(function () { try { window.__paintHeat(); } catch (e) { } }, 1600);
+})();
+</script>
+<script>/* STARTING CASH: a new game always starts at 150,000 pounds, and no old save can leak a bigger
+   number into it. The base build starts at 15,000 and a loaded save merges over it, so both
+   paths are pinned here. */
+(function () {
+  var START = 150000;
+  function pin(obj) {
+    if (!obj || typeof obj !== 'object') return obj;
+    obj.cash = START;
+    if (Array.isArray(obj.ledger) && obj.ledger.length) {
+      var l = obj.ledger[0];
+      if (/رأس المال|capital/i.test(l.label || '') || (l.day === 1 && l.type === 'in')) { l.amount = START; }
+    }
+    return obj;
+  }
+  var _fresh = window.fresh;
+  if (typeof _fresh === 'function') {
+    window.fresh = function () { return pin(_fresh.apply(this, arguments)); };
+  }
+  /* the first-run / new-game entry point */
+  var _begin = window.begin;
+  if (typeof _begin === 'function') {
+    window.begin = function () {
+      var r = _begin.apply(this, arguments);
+      try { if (window.g && window.g.day === 1 && (window.g.ledger || []).length <= 1) { window.g.cash = START; try { save(); } catch (e) { } } } catch (e) { }
+      return r;
+    };
+  }
+  window.__START_CASH = START;
 })();
 </script>
 </body></html>
