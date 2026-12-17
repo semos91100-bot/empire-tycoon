@@ -7266,14 +7266,14 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
       line.textContent = 'السنة ' + y + ' • شهر ' + (((m - 1) % 12) + 1) + ' — اضغط لتمرير شهر كامل';
     }
   }
-  /* «اعمل صفقة» left the tab bar with the day model; the deals it opened stay reachable from العملاء */
+  /* the deal entry lives on العملاء now: no «اعمل صفقة» label anywhere in the interface */
   function dealEntry() {
     var leads = document.getElementById('leads');
     if (!leads || document.getElementById('dealEntry')) return;
     var b = document.createElement('button');
     b.id = 'dealEntry'; b.className = 'btn green';
     b.style.cssText = 'width:100%;height:48px;margin:10px 0;font-weight:700';
-    b.textContent = 'اعمل صفقة — افتح جلسة تفاوض';
+    b.textContent = 'قابل عميل جديد — افتح جلسة تفاوض';
     b.onclick = function () { try { window.__centreAction(); } catch (e) { } };
     var hero = leads.querySelector('.hero');
     if (hero && hero.nextSibling) leads.insertBefore(b, hero.nextSibling); else leads.appendChild(b);
