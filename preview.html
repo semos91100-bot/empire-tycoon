@@ -4163,4 +4163,281 @@ refill();render();
   });
 })();
 </script>
+<script>/* REAL NEGOTIATION: «قابل العميل» opens a client brief, the player chooses a property to show,
+   then three to four rounds of offer / counter / commission. Two hidden numbers decide it:
+   the buyer's ceiling and the seller's floor. Hotels are their own animal: bigger numbers,
+   more rounds, and a due-diligence step that moves the price. */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  function nf(n) { return Math.round(n || 0).toLocaleString('en-US'); }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function modal(html) {
+    var b = document.getElementById('dialogBody'), d = document.getElementById('dialog');
+    if (!b || !d) return;
+    b.innerHTML = html; d.style.display = 'flex';
+  }
+  function close() { try { closeDialog(); } catch (e) { var d = document.getElementById('dialog'); if (d) d.style.display = 'none'; } }
+
+  var AREAS = ['القاهرة', 'الجيزة', 'الإسكندرية', 'الغردقة', 'شرم الشيخ', 'العلمين الجديدة', 'الفيوم', 'المنصورة'];
+  var TEMP = {
+    cash: { ar: 'كاش جاهز', note: 'معه السيولة كاملة، بيسأل على الورق والتسليم بس.' },
+    hard: { ar: 'مفاوض صعب', note: 'بيعدّل كل جنيه، وبيمشي لو حس إنك بتضغط عليه.' },
+    first: { ar: 'أول مرة يشتري', note: 'محتاج طمأنة، وبيتحرك بالسعر أكتر من المنطقة.' }
+  };
+  var TYPE_AR = { flat: 'شقة', villa: 'فيلا', land: 'أرض', hotel: 'فندق', shop: 'محل' };
+
+  function typeOf(p) {
+    if (p.type && TYPE_AR[p.type]) return p.type;
+    var t = (p.title || '') + ' ' + (p.kind || '');
+    if (/فندق|hotel|منتجع/.test(t)) return 'hotel';
+    if (/فيلا|توين/.test(t)) return 'villa';
+    if (/أرض|قطعة/.test(t)) return 'land';
+    if (/محل|تجاري|مكتب/.test(t)) return 'shop';
+    return 'flat';
+  }
+
+  function buildBrief(lead) {
+    var gg = G();
+    /* most clients want something that actually exists on the market: take the brief from a real unit */
+    var pool = (gg.listings || []).filter(function (x) { return !x.closed; }).concat(gg.owned || []);
+    if (pool.length && Math.random() < 0.8) {
+      var t = pick(pool);
+      var kind2 = typeOf(t), area2 = (t.area || t.city || '').split('–').pop().trim() || pick(AREAS);
+      var price2 = Math.round(t.price || t.value || 0);
+      if (price2 > 0) {
+        return {
+          id: lead.id, name: lead.name || 'عميل', kind: kind2, area: area2,
+          budget: Math.round(price2 * (0.95 + Math.random() * 0.2) / 1000) * 1000,
+          temp: pick(['cash', 'hard', 'first']), urgent: pick(['خلال الشهر', 'خلال أسبوعين', 'مش مستعجل']),
+          ceiling: 0, rounds: kind2 === 'hotel' ? 5 : 4, hotel: kind2 === 'hotel'
+        };
+      }
+    }
+    var kind = pick(['flat', 'flat', 'villa', 'land', 'hotel']);
+    var area = lead.area || pick(AREAS);
+    var base = kind === 'hotel' ? 4000000 + Math.random() * 9000000
+      : kind === 'villa' ? 2200000 + Math.random() * 4000000
+        : kind === 'land' ? 900000 + Math.random() * 2200000
+          : 600000 + Math.random() * 1600000;
+    var budget = Math.round(base / 1000) * 1000;
+    var temp = pick(['cash', 'hard', 'first']);
+    var urgent = pick(['خلال الشهر', 'خلال أسبوعين', 'مش مستعجل']);
+    return {
+      id: lead.id, name: lead.name || 'عميل', kind: kind, area: area, budget: budget,
+      temp: temp, urgent: urgent,
+      ceiling: 0,   /* hidden, set below once the budget is known */
+      rounds: kind === 'hotel' ? 5 : 4,
+      hotel: kind === 'hotel'
+    };
+  }
+  function sealBrief(b) {
+    if (!b.ceiling) b.ceiling = Math.round(b.budget * (0.93 + Math.random() * 0.15));
+    return b;
+  }
+
+  function briefText(b) {
+    var lines = [];
+    lines.push('بيدور على <b>' + TYPE_AR[b.kind] + '</b> في <b>' + b.area + '</b>، وميزانيته لحد <b>' + nf(b.budget) + ' ج.م</b>.');
+    if (b.urgent === 'مش مستعجل') lines.push('مش مستعجل، وبيقول إنه بيدور على الفرصة الصح.');
+    else lines.push('محتاج يقفل ' + b.urgent + '، وده بيديه استعداد يدفع أكتر لو الوحدة مناسبة.');
+    lines.push(TEMP[b.temp].note);
+    if (b.hotel) lines.push('فندق بالمعنى الكامل: عايز يشوف الإشغال والترخيص قبل أي رقم.');
+    return lines.join(' ');
+  }
+
+  /* «مدينة نصر – القاهرة» is in القاهرة: match on the words, not the whole string */
+  function areaMatch(have, want) {
+    have = String(have || ''); want = String(want || '');
+    if (!have || !want) return false;
+    if (have.indexOf(want) >= 0 || want.indexOf(have) >= 0) return true;
+    var words = want.split(/[\s–\-]+/).filter(function (w) { return w.length > 3; });
+    for (var i = 0; i < words.length; i++) { if (have.indexOf(words[i]) >= 0) return true; }
+    return false;
+  }
+  function fitOf(b, p) {
+    var t = typeOf(p), price = Math.round(p.price || p.value || 0);
+    var area = p.area || p.city || '';
+    var fits = { type: t === b.kind, area: areaMatch(area, b.area), budget: price <= b.budget * 1.05 };
+    var why = [];
+    if (!fits.type) why.push('النوع غلط (' + TYPE_AR[t] + ' مش ' + TYPE_AR[b.kind] + ')');
+    if (!fits.area) why.push('المنطقة غلط (' + (area || 'غير محددة') + ' مش ' + b.area + ')');
+    if (!fits.budget) why.push('فوق الميزانية بـ' + nf(price - b.budget) + ' ج.م');
+    return { ok: fits.type && fits.area && fits.budget, why: why, price: price, type: t };
+  }
+
+  function portfolio() {
+    var gg = G(), out = [];
+    (gg.owned || []).forEach(function (p, i) { out.push({ src: 'own', i: i, p: p }); });
+    (gg.listings || []).filter(function (p) { return !p.closed; }).forEach(function (p, i) { out.push({ src: 'market', i: i, p: p }); });
+    return out;
+  }
+
+  var S = null;   /* the live negotiation */
+
+  function showBrief(b) {
+    var h = '<div class="eyebrow">عميل جديد</div><h2 style="font-size:18px;margin:4px 0 8px">' + b.name + ' — ' + TYPE_AR[b.kind] + ' في ' + b.area + '</h2>' +
+      '<div style="font-size:12.5px;line-height:1.85;color:#E8DFD2">' + briefText(b) + '</div>' +
+      '<div class="grid2" style="margin-top:10px">' +
+      '<div class="stat"><small>الميزانية</small><b dir="ltr">' + nf(b.budget) + '</b></div>' +
+      '<div class="stat"><small>الطبع</small><b>' + TEMP[b.temp].ar + '</b></div></div>' +
+      '<button class="btn green" style="height:48px;margin-top:12px" onclick="__negShow()">اعرض عليه وحدة</button>' +
+      '<button class="btn alt" style="height:44px;margin-top:6px" onclick="__negQuit(\'مفيش عرض مناسب\')">مفيش حاجة مناسبة</button>';
+    modal(h);
+  }
+
+  window.__negShow = function () {
+    var b = S; if (!b) return;
+    var list = portfolio();
+    var h = '<div class="eyebrow">اختار وحدة تعرضها</div><h2 style="font-size:17px;margin:4px 0 10px">' + b.name + ' بيدور على ' + TYPE_AR[b.kind] + ' في ' + b.area + '</h2>';
+    if (!list.length) { h += '<div class="empty">محفظتك فاضية ومفيش معروض في السوق.</div>'; }
+    list.slice(0, 24).forEach(function (it, k) {
+      var f = fitOf(b, it.p);
+      var badge = f.ok ? '<span class="mvchg up">مناسبة</span>' : '<span class="mvchg dn">' + f.why[0] + '</span>';
+      h += '<div class="citem" style="' + (f.ok ? '' : 'opacity:.55') + '"><div class="crow"><b style="font-size:13px">' + (it.p.title || 'وحدة') + '</b>' +
+        '<span style="font-size:12px;font-variant-numeric:tabular-nums"><span dir="ltr">' + nf(f.price) + '</span></span></div>' +
+        '<div class="csmall">' + (it.p.area || it.p.city || '') + ' • ' + TYPE_AR[f.type] + ' ' + badge + '</div>' +
+        '<button class="btn alt smallbtn" style="width:100%;margin-top:6px" onclick="__negChoose(' + k + ')">اعرض دي</button></div>';
+    });
+    h += '<button class="btn alt" style="height:42px;margin-top:8px" onclick="__negQuit(\'العميل مش عايز يشوف حاجة من اللي عندك\')">اقفل الاجتماع</button>';
+    modal(h);
+    window.__negList = list;
+  };
+
+  window.__negChoose = function (k) {
+    var b = S, it = (window.__negList || [])[k]; if (!b || !it) return;
+    var f = fitOf(b, it.p);
+    if (!f.ok) {
+      /* showing the wrong property costs the meeting, not the game */
+      var gg = G();
+      gg.rep = Math.max(0, (gg.rep || 0) - 1);
+      try { save(); } catch (e) { }
+      modal('<div class="eyebrow">الاجتماع خلص</div><h2 style="font-size:17px;margin:6px 0 10px">' + b.name + ' مشي</h2>' +
+        '<p class="muted" style="font-size:12.5px;line-height:1.8">' + b.name + ' شاف العرض وقال: «' + f.why.join(' و') + '». الاجتماع اتكلف وقتك ونقطة سمعة.</p>' +
+        '<button class="btn green" style="height:46px;margin-top:10px" onclick="closeDialog()">تمام</button>');
+      S = null;
+      return;
+    }
+    S = Object.assign({}, b, {
+      prop: it.p, src: it.src, idx: it.i, price: f.price,
+      floor: Math.round(f.price * (0.88 + Math.random() * 0.08)),   /* hidden: the seller's floor */
+      rate: 0.025,                                                  /* the commission the seller will bear */
+      rateCap: 0.025 + (b.temp === 'hard' ? 0.004 : 0.008),
+      round: 0, lastOffer: Math.round(Math.min(b.ceiling, f.price) * (b.temp === 'hard' ? 0.82 : 0.88)),
+      dd: null
+    });
+    round();
+  };
+
+  function money(n) { return nf(n) + ' ج.م'; }
+
+  function round() {
+    var b = S; if (!b) return;
+    var h = '<div class="eyebrow">جولة ' + (b.round + 1) + ' من ' + b.rounds + '</div>' +
+      '<h2 style="font-size:17px;margin:4px 0 8px">' + (b.prop.title || 'الوحدة') + '</h2>' +
+      '<div style="font-size:12px;color:#A5928F;line-height:1.8">' + b.name + ' بيدور على ' + TYPE_AR[b.kind] + ' في ' + b.area +
+      ' • ميزانيته ' + money(b.budget) + ' • عمولتك المعلنة ' + (b.rate * 100).toFixed(1) + '%</div>';
+    if (b.dd) h += '<div class="notice" style="margin:8px 0;font-size:11.5px">' + b.dd + '</div>';
+    h += '<div class="marketblock" style="margin:10px 0"><div style="font-size:12.5px;line-height:1.9">' +
+      'عرض العميل الحالي: <b dir="ltr" class="money">' + money(b.lastOffer) + '</b><br>' +
+      'سعرك المطلوب: <b dir="ltr">' + money(b.price) + '</b> — ' +
+      (b.lastOffer >= b.price ? 'عرضه فوق سعرك' : 'ناقص ' + money(b.price - b.lastOffer)) + '</div></div>';
+    if (b.hotel && !b.dd) h += '<button class="btn alt" style="height:44px;margin-bottom:8px" onclick="__negDD()">اطلب فحص الإشغال والترخيص</button>';
+    h += '<button class="btn green" style="height:46px" onclick="__negAccept()">اقبل ' + money(b.lastOffer) + '</button>' +
+      '<button class="btn alt" style="height:44px;margin-top:6px" onclick="__negCounter()">قابل بسعر أعلى</button>' +
+      '<button class="btn alt" style="height:44px;margin-top:6px" onclick="__negPush()">اطلب عمولة أعلى من البايع</button>' +
+      '<button class="btn alt" style="height:40px;margin-top:6px" onclick="__negQuit(\'قررت أمشي من التفاوض\')">امشي</button>';
+    modal(h);
+  }
+
+  window.__negDD = function () {
+    var b = S; if (!b) return;
+    var good = Math.random() < 0.6;
+    var shift = Math.round(b.price * (good ? 0.03 : -0.06));
+    b.price += shift;
+    b.dd = good
+      ? 'الفحص: إشغال ' + (60 + Math.floor(Math.random() * 25)) + '% والترخيص سليم — البايع اطمّن ورفع سعره ' + money(shift) + '.'
+      : 'الفحص: الترخيص محتاج تجديد والإشغال ضعيف — البايع نزل ' + money(-shift) + ' عشان يقفل.';
+    round();
+  };
+
+  window.__negAccept = function () {
+    var b = S, gg = G(); if (!b || !gg) return;
+    if (b.lastOffer > b.ceiling) { return walk('عرضك فوق سقفه — ' + b.name + ' حس إنك بتضغط عليه ومشي'); }
+    close_deal(b.lastOffer);
+  };
+
+  window.__negCounter = function () {
+    var b = S; if (!b) return;
+    var step = b.kind === 'hotel' ? 0.04 : 0.03;
+    var ask = Math.round(b.lastOffer + (b.price - b.lastOffer) * 0.5);
+    if (b.round + 1 >= b.rounds) { return walk('الجولات خلصت ومفيش اتفاق على السعر'); }
+    if (ask > b.ceiling) { return walk(b.name + ' سمع رقمك وقال «ده فوق اللي معايا» ومشي'); }
+    b.round++;
+    var concession = Math.round((ask - b.lastOffer) * (b.temp === 'hard' ? 0.35 : 0.6));
+    b.lastOffer = Math.min(b.ceiling, b.lastOffer + concession);
+    round();
+  };
+
+  window.__negPush = function () {
+    var b = S, gg = G(); if (!b || !gg) return;
+    var next = b.rate + 0.003;
+    if (next > b.rateCap + 1e-9) {
+      return walk('البايع رفض يتحمل عمولة ' + (next * 100).toFixed(1) + '% — «أنا مش هدقع أكتر من كده» — والصفقة اتلغت');
+    }
+    b.rate = Math.round(next * 10000) / 10000;
+    if (b.round + 1 >= b.rounds) { return walk('الجولات خلصت ومفيش اتفاق'); }
+    b.round++;
+    round();
+  };
+
+  function walk(reason) {
+    var gg = G(), b = S;
+    if (gg) { gg.rep = Math.max(0, (gg.rep || 0) - 2); try { event('صفقة ضاعت: ' + reason); } catch (e) { } try { save(); render(); } catch (e) { } }
+    modal('<div class="eyebrow">الصفقة ضاعت</div><h2 style="font-size:17px;margin:6px 0 10px">' + (b ? b.name : 'العميل') + ' مشي</h2>' +
+      '<p class="muted" style="font-size:12.5px;line-height:1.85">' + reason + '.<br>اللي خسرته: وقت الاجتماع و2 نقطة سمعة. مفيش فلوس اتحركت.</p>' +
+      '<button class="btn green" style="height:46px;margin-top:10px" onclick="closeDialog()">تمام</button>');
+    S = null;
+  }
+
+  function close_deal(price) {
+    var gg = G(), b = S; if (!gg || !b) return;
+    var commission = Math.round(price * b.rate);
+    if (b.src === 'own') { gg.cash += price; try { tx('بيع ' + (b.prop.title || 'وحدة'), price, 'in'); } catch (e) { } gg.owned.splice(b.idx, 1); }
+    else { var l = (gg.listings || []).filter(function (x) { return x === b.prop; })[0]; if (l) l.closed = true; }
+    gg.cash += commission;
+    gg.commissions = (gg.commissions || 0) + commission;
+    gg.sales = (gg.sales || 0) + 1; gg.periodSales = (gg.periodSales || 0) + 1;
+    gg.rep = Math.min(100, (gg.rep || 0) + 3);
+    try { tx('عمولة وساطة — ' + (b.prop.title || 'وحدة'), commission, 'in'); } catch (e) { }
+    try { addXP(60 + Math.round(price / 40000) + (b.kind === 'hotel' ? 80 : 0)); } catch (e) { }
+    try { event('صفقة مقفولة: ' + (b.prop.title || 'وحدة') + ' بـ' + nf(price) + ' ج.م وعمولتك ' + nf(commission) + ' ج.م'); } catch (e) { }
+    try { save(); render(); } catch (e) { }
+    modal('<div class="eyebrow">صفقة مقفولة</div><h2 style="font-size:17px;margin:6px 0 10px">' + (b.prop.title || 'الوحدة') + '</h2>' +
+      '<div class="grid2">' +
+      '<div class="stat"><small>السعر</small><b dir="ltr">' + nf(price) + '</b></div>' +
+      '<div class="stat"><small>عمولتك (' + (b.rate * 100).toFixed(1) + '%)</small><b dir="ltr">' + nf(commission) + '</b></div></div>' +
+      '<p class="muted" style="font-size:12px;margin-top:8px">' + b.name + ' وافق بعد ' + (b.round + 1) + ' جولة، والقيد اتكتب في الخزينة.</p>' +
+      '<button class="btn green" style="height:46px;margin-top:10px" onclick="closeDialog()">تمام</button>');
+    S = null;
+  }
+
+  window.__negQuit = function (why) { walk(why); };
+  window.__negState = function () { return S ? { round: S.round, price: S.price, offer: S.lastOffer, ceiling: S.ceiling, floor: S.floor, rate: S.rate } : null; };
+
+  /* «قابل العميل» opens the brief instead of paying out on a tap */
+  var _meet = window.beginMeet;
+  window.beginMeet = function (id) {
+    var gg = G(); if (!gg) return;
+    var lead = (gg.leads || []).filter(function (x) { return x.id === id; })[0];
+    if (!lead) return;
+    if (window.inJail && window.inJail()) { try { toast('مش هتقدر تقابل عميل وإنت في الحبس'); } catch (e) { } return; }
+    if (lead.closed) { try { toast('العميل ده خلص خلاص'); } catch (e) { } return; }
+    if (gg.cash < 100) { try { toast('تحتاج 100 جنيه لمقابلة العميل'); } catch (e) { } return; }
+    gg.cash -= 100; try { tx('مقابلة عميل', 100); } catch (e) { }
+    S = sealBrief(buildBrief(lead));
+    showBrief(S);
+    try { save(); render(); } catch (e) { }
+  };
+})();
+</script>
 </body></html>
