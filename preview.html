@@ -279,7 +279,7 @@ header .brand{gap:8px}
   box-shadow:0 -14px 28px rgba(0,0,0,.65)}
 .app{padding-bottom:calc(var(--navh) + var(--sab) + 210px)}
 
-/* phase6: :root vars + .p6-* components always on; every override of an existing game element applies only under html.p6-theme */
+/* phase6: every rule of theirs is scoped to html.p6-theme; the classic skin below is ours */
 :root{--p6-ink:#172631;--p6-navy:#172631;--p6-ivory:#f3f0e8;--p6-teal:#327b70;--p6-gold:#b58b50;--p6-red:#b85c50}
 html.p6-theme body{background:radial-gradient(900px 420px at 50% -180px,#294353 0%,#101c27 68%) fixed,#101c27!important;color:#f3f0e8}
 html.p6-theme header{background:rgba(17,28,39,.96)!important;border-bottom:1px solid rgba(181,139,80,.22)!important;backdrop-filter:blur(16px)}
@@ -287,53 +287,78 @@ html.p6-theme .hero{background:linear-gradient(135deg,#203746 0%,#172631 68%,#1e
 html.p6-theme .hero h1{letter-spacing:-.025em;font-weight:800}
 html.p6-theme .card{background:linear-gradient(160deg,#1b2c38,#172631)!important;border:1px solid rgba(202,214,216,.12)!important;border-radius:18px!important;box-shadow:0 10px 28px rgba(0,0,0,.13)!important;padding:15px!important}
 html.p6-theme .card h2{color:#f3f0e8;font-size:15px;font-weight:750;letter-spacing:-.01em}
-html.p6-theme .btn,
-html.p6-theme .moreitem,
-html.p6-theme .tab,
+html.p6-theme .btn{border-radius:12px!important}
+html.p6-theme .moreitem{border-radius:12px!important}
+html.p6-theme .tab{border-radius:12px!important}
 html.p6-theme .seg{border-radius:12px!important}
-.p6-filter{border-radius:12px!important}
+html.p6-theme .p6-filter{border-radius:12px!important}
 html.p6-theme .btn{min-height:44px;border:1px solid rgba(181,139,80,.28)!important;background:#233845!important;color:#f3f0e8!important}
 html.p6-theme .btn.green{background:linear-gradient(135deg,#327b70,#285e59)!important;border-color:#438e80!important;color:#fff!important}
 html.p6-theme .btn:active{transform:translateY(1px)}
-.p6-filter:active{transform:translateY(1px)}
-html.p6-theme .tab.active,
+html.p6-theme .p6-filter:active{transform:translateY(1px)}
+html.p6-theme .tab.active{background:#274d4b!important;color:#b9e0d7!important;border-color:#438e80!important}
 html.p6-theme .seg.active{background:#274d4b!important;color:#b9e0d7!important;border-color:#438e80!important}
 html.p6-theme .moreitem{background:#1b303d!important;border:1px solid rgba(181,139,80,.18)!important;border-inline-start:3px solid #b58b50!important}
-html.p6-theme .stat,
+html.p6-theme .stat{background:#203541!important;border:1px solid rgba(202,214,216,.10)!important;border-radius:13px!important}
 html.p6-theme .item{background:#203541!important;border:1px solid rgba(202,214,216,.10)!important;border-radius:13px!important}
-.p6-overview{margin:12px 0 16px}
-.p6-market{padding:15px;border-radius:18px;background:linear-gradient(145deg,#f3f0e8,#e8e4d9);color:#172631;border:1px solid rgba(181,139,80,.55);box-shadow:0 12px 30px rgba(0,0,0,.14);margin-bottom:12px}
-.p6-market-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.p6-kicker{font-size:9px;letter-spacing:.14em;color:#6b776f;font-weight:800}
-.p6-market h3{font-size:16px;margin:3px 0 0;color:#172631;font-weight:800}
-.p6-live{font-size:9px;padding:5px 8px;border-radius:20px;background:#d8e8df;color:#285e50;font-weight:700;white-space:nowrap}
-.p6-market-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:13px}
-.p6-metric{min-width:0;background:#fffdf7;border:1px solid #e0dacb;border-radius:12px;padding:9px 7px;display:flex;flex-direction:column;gap:3px}
-.p6-metric small{font-size:9px;color:#65716c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.p6-metric b{font-size:17px;color:#172631;font-variant-numeric:tabular-nums;line-height:1.2}
-.p6-metric i{font-size:8px;color:#7b8178;font-style:normal}
-.p6-note{font-size:9px;color:#6d766f;line-height:1.7;margin:9px 1px 0}
-.p6-filter-wrap{padding:11px 12px;background:#192b37;border:1px solid rgba(202,214,216,.12);border-radius:15px;margin-bottom:12px}
-.p6-filter-wrap>span{display:block;font-size:10px;color:#b7c3c4;margin-bottom:8px;font-weight:700}
-.p6-filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:1px}
-.p6-filter{border:1px solid #3a5059;background:#203541;color:#dbe4df;padding:8px 12px;font:inherit;font-size:10px;white-space:nowrap}
-.p6-filter.active{background:#e9e3d5;color:#172631;border-color:#b58b50;font-weight:800}
+html.p6-theme .p6-overview{margin:12px 0 16px}
+html.p6-theme .p6-market{padding:15px;border-radius:18px;background:linear-gradient(145deg,#f3f0e8,#e8e4d9);color:#172631;border:1px solid rgba(181,139,80,.55);box-shadow:0 12px 30px rgba(0,0,0,.14);margin-bottom:12px}
+html.p6-theme .p6-market-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+html.p6-theme .p6-kicker{font-size:9px;letter-spacing:.14em;color:#6b776f;font-weight:800}
+html.p6-theme .p6-market h3{font-size:16px;margin:3px 0 0;color:#172631;font-weight:800}
+html.p6-theme .p6-live{font-size:9px;padding:5px 8px;border-radius:20px;background:#d8e8df;color:#285e50;font-weight:700;white-space:nowrap}
+html.p6-theme .p6-market-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:13px}
+html.p6-theme .p6-metric{min-width:0;background:#fffdf7;border:1px solid #e0dacb;border-radius:12px;padding:9px 7px;display:flex;flex-direction:column;gap:3px}
+html.p6-theme .p6-metric small{font-size:9px;color:#65716c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.p6-theme .p6-metric b{font-size:17px;color:#172631;font-variant-numeric:tabular-nums;line-height:1.2}
+html.p6-theme .p6-metric i{font-size:8px;color:#7b8178;font-style:normal}
+html.p6-theme .p6-note{font-size:9px;color:#6d766f;line-height:1.7;margin:9px 1px 0}
+html.p6-theme .p6-filter-wrap{padding:11px 12px;background:#192b37;border:1px solid rgba(202,214,216,.12);border-radius:15px;margin-bottom:12px}
+html.p6-theme .p6-filter-wrap>span{display:block;font-size:10px;color:#b7c3c4;margin-bottom:8px;font-weight:700}
+html.p6-theme .p6-filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:1px}
+html.p6-theme .p6-filter{border:1px solid #3a5059;background:#203541;color:#dbe4df;padding:8px 12px;font:inherit;font-size:10px;white-space:nowrap}
+html.p6-theme .p6-filter.active{background:#e9e3d5;color:#172631;border-color:#b58b50;font-weight:800}
 @media(max-width:390px){
-  .p6-market-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .p6-metric{padding:9px}
-  .p6-metric b{font-size:18px}
+  html.p6-theme .p6-market-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html.p6-theme .p6-metric{padding:9px}
+  html.p6-theme .p6-metric b{font-size:18px}
   html.p6-theme .hero{padding:15px!important}
 }
 @media(prefers-reduced-motion:reduce){
   html.p6-theme .btn{transition:none!important}
-  .p6-filter{transition:none!important}
+  html.p6-theme .p6-filter{transition:none!important}
 }
-.p6-legal-tools{margin-top:12px;padding:12px;border-radius:14px;background:#192b37;border:1px solid rgba(181,139,80,.2)}
-.p6-legal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px;color:#f3f0e8;font-size:11px}
-.p6-legal-head span{font-size:9px;color:#aebdc0}
+html.p6-theme .p6-legal-tools{margin-top:12px;padding:12px;border-radius:14px;background:#192b37;border:1px solid rgba(181,139,80,.2)}
+html.p6-theme .p6-legal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px;color:#f3f0e8;font-size:11px}
+html.p6-theme .p6-legal-head span{font-size:9px;color:#aebdc0}
+html.p6-theme .p6-legal-list{display:grid;gap:7px;margin-top:9px}
+html.p6-theme .p6-legal-list .item{padding:10px!important}
+html.p6-theme .p6-legal-list small{display:block;color:#aebdc0;margin:5px 0;font-size:9px}
+
+/* CLASSIC SKIN: the phase6 panels must belong to the dark game when the theme is off */
+.p6-market{padding:14px;border-radius:16px;background:linear-gradient(160deg,#1c1518,#150d0f);color:#F4EEE2;border:1px solid rgba(201,162,74,.34);box-shadow:none;margin-bottom:12px}
+.p6-market h3{color:#F4EEE2;font-size:15px;margin:3px 0 0;font-weight:800}
+.p6-kicker{font-size:9px;letter-spacing:.14em;color:#C9A24A;font-weight:800}
+.p6-live{font-size:9px;padding:5px 8px;border-radius:20px;background:rgba(201,162,74,.14);color:#E4C88F;font-weight:700;white-space:nowrap}
+.p6-market-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.p6-market-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:13px}
+.p6-metric{min-width:0;background:rgba(255,255,255,.045);border:1px solid rgba(201,162,74,.2);border-radius:12px;padding:9px 7px;display:flex;flex-direction:column;gap:3px}
+.p6-metric small{font-size:9px;color:#A5928F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p6-metric b{font-size:17px;color:#F4EEE2;font-variant-numeric:tabular-nums;line-height:1.2}
+.p6-metric i{font-size:8px;color:#8C7B78;font-style:normal}
+.p6-note{font-size:9px;color:#A5928F;line-height:1.7;margin:9px 1px 0}
+.p6-spark{display:block;margin-top:10px;opacity:.9}
+.p6-filter-wrap{padding:11px 12px;background:rgba(255,255,255,.03);border:1px solid rgba(201,162,74,.22);border-radius:15px;margin-bottom:12px}
+.p6-filter-wrap>span{display:block;font-size:10px;color:#C9B7A6;margin-bottom:8px;font-weight:700}
+.p6-filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:1px}
+.p6-filter{border:1px solid rgba(201,162,74,.3);background:#1b1517;color:#E7D9C6;padding:8px 12px;font:inherit;font-size:10px;white-space:nowrap;border-radius:12px}
+.p6-filter.active{background:#C9A24A;color:#140C08;border-color:#C9A24A;font-weight:800}
+.p6-legal-tools{margin-top:12px;padding:12px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(201,162,74,.22)}
+.p6-legal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px;color:#F4EEE2;font-size:11px}
+.p6-legal-head span{font-size:9px;color:#A5928F}
 .p6-legal-list{display:grid;gap:7px;margin-top:9px}
-.p6-legal-list .item{padding:10px!important}
-.p6-legal-list small{display:block;color:#aebdc0;margin:5px 0;font-size:9px}
+.p6-legal-list small{display:block;color:#A5928F;margin:5px 0;font-size:9px}
+@media(max-width:390px){.p6-market-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* header at wide-phone widths: the brand row must stay one line and the chips must not stack */
 header .brand{flex-wrap:nowrap;align-items:center;min-width:0}
@@ -346,6 +371,14 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
   header .brand .small{font-size:8.5px;line-height:1.3}
   header .daypill{font-size:8.5px;padding:5px 6px}
   header #feedBadge{font-size:9px;padding:5px 7px}
+}
+
+@media(max-width:430px){
+  header .brand{flex-wrap:wrap;row-gap:7px}
+  header .brand .brandtext{flex:1 0 100%;order:-1;min-width:0}
+  header .brand .logo{font-size:11px;letter-spacing:.02em;white-space:nowrap}
+  header .brand .logo .small{display:none}
+  header .brand .small{font-size:8.5px;white-space:nowrap}
 }
 </style></head>
 <body><div class="app">
@@ -6285,44 +6318,9 @@ refill();render();
     return m;
   };
   window.__movesLeft = function () { var m = M(); return m ? Math.max(0, m.left) : 0; };
-  window.__spendMove = function (n) {
-    var m = M(); if (!m) return true;
-    var cost = (n == null ? 1 : n);
-    if (m.left < cost) {
-      try {
-        var b = document.getElementById('dialogBody'), d = document.getElementById('dialog');
-        if (b && d) {
-          b.innerHTML = '<div class="eyebrow">حركة</div><h2 style="font-size:17px;margin:6px 0 10px">مفيش حركات فاضلة النهاردة</h2>' +
-            '<p class="muted" style="font-size:12.5px;line-height:1.85">معاك ' + m.left + ' من ' + window.__movesMax() + ' حركة. أنهِ الشهر (أو اليوم) وبعدها الحركات بترجع كاملة.</p>' +
-            '<button class="btn green" style="height:46px;margin-top:10px" onclick="closeDialog()">تمام</button>';
-          d.style.display = 'flex';
-        } else { toast('مفيش حركات فاضلة'); }
-      } catch (e) { }
-      return false;
-    }
-    m.left -= cost;
-    try { save(); } catch (e) { }
-    paint();
-    return true;
-  };
-  function paint() {
-    var gg = G(), m = M(); if (!gg || !m) return;
-    var max = window.__movesMax();
-    var bar = document.querySelector('header') || document.body;
-    var chip = document.getElementById('movesChip');
-    if (!chip) {
-      chip = document.createElement('div');
-      chip.id = 'movesChip';
-      chip.style.cssText = 'display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:10px;border:1px solid #33222A;background:#1B1417;font-size:11px;color:#E8DFD2';
-      var clock = null;
-      var els = bar.querySelectorAll('*');
-      for (var i = 0; i < els.length; i++) { if (els[i].children.length === 0 && /سنة/.test(els[i].textContent || '')) { clock = els[i]; break; } }
-      if (clock && clock.parentNode) clock.parentNode.insertBefore(chip, clock.nextSibling);
-      else bar.appendChild(chip);
-    }
-    chip.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#C9A24A" stroke-width="1.7"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>' +
-      '<span>حركة</span><b dir="ltr" style="letter-spacing:normal;color:' + (m.left <= 0 ? '#D97B6D' : '#F4EEE2') + '">' + Math.max(0, m.left) + '/' + max + '</b>';
-  }
+  /* MOVES REMOVED: nothing spends or refuses a move any more. Money and time are the only costs. */
+  window.__spendMove = function () { return true; };
+  function paint() { var c = document.getElementById('movesChip'); if (c && c.parentNode) c.parentNode.removeChild(c); }
   window.__paintMoves = paint;
   var hooks = window.__monthHooks || (window.__monthHooks = []);
   hooks.push(function (days) {
@@ -6332,17 +6330,15 @@ refill();render();
     try { save(); } catch (e) { }
     try { paint(); } catch (e) { }
   });
-  function wrap(fn, cost) {
+  function wrapDay(fn) {
     var orig = window[fn];
-    if (typeof orig !== 'function') return;
-    window[fn] = function () {
-      if (!window.__spendMove(cost || 1)) return;
-      return orig.apply(this, arguments);
-    };
+    if (typeof orig !== 'function' || orig.__dayWrapped) return;
+    window[fn] = function () { var r = orig.apply(this, arguments); try { if (typeof advanceDay === 'function') advanceDay(); } catch (e) { } return r; };
+    window[fn].__dayWrapped = true;
   }
-  wrap('beginMeet', 1);
+  wrapDay('beginMeet');   /* the visit takes the rest of the day */
   var _mktDo = window.__mktDo;
-  if (typeof _mktDo === 'function') window.__mktDo = function () { if (!window.__spendMove(1)) return; return _mktDo.apply(this, arguments); };
+  /* market browsing costs money, not a move: no wrapper */
   var _render = window.render;
   if (typeof _render === 'function') window.render = function () { var r = _render.apply(this, arguments); try { paint(); } catch (e) { } return r; };
   setTimeout(paint, 400); setTimeout(paint, 1200); setTimeout(paint, 2400);
@@ -6528,14 +6524,11 @@ refill();render();
     }
     /* always render it: a duplicate control is harmless, a missing one stops the game */
     host.style.display = 'block';
-    var left = (window.__movesLeft ? window.__movesLeft() : 0);
-    var max = (window.__movesMax ? window.__movesMax() : 3);
     var day = gg.day || 1, last = (day % 30 === 0);
     host.innerHTML = '<button class="btn green" style="width:100%;height:50px;font-size:14px;font-weight:700;background:#C9A24A;color:#0A0607" onclick="__advanceNow()">' +
       (last ? 'أنهِ الشهر (آخر يوم في الشهر)' : 'أنهِ اليوم وأنتقل لبكرة') + '</button>' +
       '<div style="text-align:center;font-size:10.5px;color:#A5928F;margin-top:4px">يوم ' + day +
-      ' • حركة ' + Math.max(0, left) + '/' + max + (left <= 0 ? ' — الحركات خلصت، أنهِ اليوم' : '') + '</div>';
-    if (host.lastElementChild && host.lastElementChild.tagName === 'DIV' && host.firstElementChild && host.firstElementChild.tagName === 'BUTTON') host.insertBefore(host.lastElementChild, host.firstElementChild);
+      '</div>';
   }
   window.__advanceNow = function () { try { advance(); } catch (e) { } try { paint(); } catch (e) { } };
   document.addEventListener('click', function (ev) {
@@ -6643,12 +6636,11 @@ refill();render();
   window.__travelGo = function (to, mode) {
     var gg = G(); if (!gg) return;
     var t = window.__travel(to); if (!t || t.same) return;
-    if (window.__movesLeft && window.__movesLeft() < 1) { if (window.__spendMove) window.__spendMove(1); return; }
     var cost = mode === 'air' ? t.airCost : t.roadCost;
     if ((gg.cash || 0) < cost) { try { toast('محتاج ' + nf(cost) + ' ج.م للسفر'); } catch (e) { } return; }
     gg.cash -= cost;
     try { tx('سفر ' + t.from + ' ← ' + t.to + ' (' + (mode === 'air' ? 'طيارة' : 'طريق') + ')', cost); } catch (e) { }
-    if (window.__spendMove) window.__spendMove(1);
+    try { if (typeof advanceDay === 'function') advanceDay(); } catch (e) { }   /* the trip takes the day */
     gg.emp.city = to;
     var days = mode === 'air' ? 0 : t.days;
     var travelled = 0;
@@ -6693,7 +6685,14 @@ function state(){
   var x=g.expansion;
   ['steel','cement','food','electronics'].forEach(k=>{if(!Number.isFinite(x.inventory[k]))x.inventory[k]=0});
   ['factories','funds','bonds','insurance','auctions','contracts','luxury','travel','cases','events','achievements','sectors'].forEach(k=>{if(!Array.isArray(x[k]))x[k]=[]});
-  x.family=x.family||{spouse:'',children:[]};x.family.children=x.family.children||[];x.stats=x.stats||{exports:0,imports:0,production:0,acquisitions:0};return x;
+  x.family=x.family||{spouse:'',children:[]};x.family.children=x.family.children||[];x.stats=x.stats||{exports:0,imports:0,production:0,acquisitions:0};
+  if(!Number.isFinite(x.influence))x.influence=0;
+  ['exports','imports','production','acquisitions'].forEach(function(k){if(!Number.isFinite(x.stats[k]))x.stats[k]=0});
+  x.legal=x.legal||{active:[],closed:[],record:0,lawyerLevel:0};
+  if(x.cases&&x.cases.length){
+    x.cases.forEach(function(t){x.legal.closed.unshift({id:'legacy-'+x.legal.closed.length,day:(g.day||1),type:String(t),status:'مغلقة',closedDay:(g.day||1)})});
+    x.legal.record=(x.legal.record||0)+x.cases.length;x.cases=[];}
+  return x;
 }
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function netWorth(){var x=state(),n=(g.cash||0);(g.owned||[]).forEach(function(p){n+=(p.value||0)});x.funds.forEach(function(f){n+=(f.value||0)});x.bonds.forEach(function(b){n+=(b.value||0)});x.sectors.forEach(function(a){n+=(a.cost||0)});x.factories.forEach(function(f){n+=45000});x.luxury.forEach(function(l){n+=(l.value||0)});return Math.round(n)}
@@ -6715,7 +6714,7 @@ function renderExpansionInner(){
  var comp=(g.competitors||[]).slice().sort((a,b)=>b.capital-a.capital).slice(0,8).map(c=>`<div class="item"><div class="row"><b>${esc(c.name)}</b><span class="pill">${esc(c.sector)}</span></div><div class="row"><span class="muted">${esc(c.city)} • قوة ${c.strength}</span><b class="money">${money(c.capital)}</b></div><button class="btn alt" onclick="expAcquire(${c.id})">التفاوض للاستحواذ</button></div>`).join('')||'<div class="empty">لا توجد شركات متاحة للاستحواذ.</div>';
  var events=x.events.slice(0,8).map(e=>`<div class="feed">${esc(e)}</div>`).join('')||'<div class="empty">لا توجد أحداث عالمية مسجلة.</div>';
  var family=`<div class="item"><div class="row"><span>الحالة الاجتماعية</span><b>${esc(x.family.spouse||'أعزب')}</b></div><div class="row"><span>الأبناء</span><b>${x.family.children.length}</b></div><div class="small">يتم ربط الميراث بنظام الأجيال الموجود في اللعبة.</div></div>`;
- root.innerHTML=`<div class="hero"><div class="eyebrow">EMPIRE MANAGEMENT SUITE</div><h1>إدارة الإمبراطورية</h1><p class="muted">توسّع في التجارة والصناعة والاستثمار والاستحواذ وإدارة المخاطر.</p><div class="stats"><div class="stat"><small>المخزون</small><b>${inv}</b></div><div class="stat"><small>المصانع</small><b>${x.factories.length}</b></div><div class="stat"><small>الاستحواذات</small><b>${x.stats.acquisitions}</b></div><div class="stat"><small>النفوذ</small><b>${x.influence}</b></div></div></div>
+ root.innerHTML=`<div class="hero"><div class="eyebrow">EMPIRE MANAGEMENT SUITE</div><h1>إدارة الإمبراطورية</h1><p class="muted">توسّع في التجارة والصناعة والاستثمار والاستحواذ وإدارة المخاطر.</p><div class="stats"><div class="stat"><small>المخزون</small><b>${inv}</b></div><div class="stat"><small>المصانع</small><b>${x.factories.length}</b></div><div class="stat"><small>الاستحواذات</small><b>${Number.isFinite(x.stats.acquisitions)?x.stats.acquisitions:0}</b></div><div class="stat"><small>النفوذ</small><b>${Number.isFinite(x.influence)?x.influence:0}</b></div></div></div>
  <div class="card"><h2>التجارة الدولية</h2><p class="muted">اشترِ البضائع من السوق المحلي وصدّرها عند ارتفاع الطلب. الأسعار محاكاة داخل اللعبة وليست أسعاراً حقيقية.</p><div class="row"><span>المخزون الحالي</span><b>${inv}</b></div><div class="grid2">${(window.p6TradeButtons?window.p6TradeButtons():'')}</div><p class="small muted">${(window.p6TradeLine?window.p6TradeLine():'')} — أسعار الاستيراد تتحرك مع تكلفة الطاقة، وأسعار التصدير مع طلب التجارة العالمي.</p><p class="small muted">كل أمر دفعة واحدة من 10 وحدات، والسعر اللي على الزرار هو اللي هيتخصم بالظبط.</p></div>
  <div class="card"><h2>المصانع وخطوط الإنتاج</h2><p class="muted">المصنع يستهلك مواد خام ويحقق دخلاً يومياً عند تقدم الوقت.</p>${fac}<button class="btn green" onclick="expBuildFactory()">إنشاء مصنع جديد — 45,000 ج.م</button></div>
  <div class="card"><h2>صناديق الاستثمار والسندات</h2><p class="muted">عوائد محاكاة تتغير مع أحداث السوق، ورأس المال معرض للمخاطر.</p>${funds}<div class="grid2"><button class="btn green" onclick="expInvestFund()">استثمار 10,000 في صندوق</button><button class="btn alt" onclick="expBuyBond()">شراء سند حكومي 20,000</button></div>${bonds}</div>
@@ -6723,10 +6722,10 @@ function renderExpansionInner(){
  <div class="card"><h2>المناقصات والمزادات</h2><p class="muted">فرص محاكاة للفوز بعقود توريد ومشروعات.</p><div class="grid2"><button class="btn alt" onclick="expBid()">دخول مناقصة — 5,000</button><button class="btn green" onclick="expAuction()">المشاركة في مزاد — 12,000</button></div>${x.contracts.slice(-3).map(c=>`<div class="feed">${esc(c)}</div>`).join('')}</div>
  <div class="card"><h2>التأمين وإدارة المخاطر</h2>${ins}<div class="grid2"><button class="btn alt" onclick="expInsure('العقارات')">تأمين المحفظة العقارية</button><button class="btn alt" onclick="expInsure('المصانع')">تأمين المصانع</button></div></div>
  <div class="card"><h2>الأسرة والأصول الفاخرة</h2>${family}<div class="grid2"><button class="btn alt" onclick="expMarry()">الزواج وتكوين أسرة</button><button class="btn alt" onclick="expChild()">إنجاب طفل</button><button class="btn alt" onclick="expLuxury('سيارة فاخرة',75000)">شراء سيارة فاخرة</button><button class="btn alt" onclick="expLuxury('يخت خاص',450000)">شراء يخت</button><button class="btn alt" onclick="expLuxury('طائرة خاصة',1800000)">شراء طائرة</button><button class="btn alt" onclick="expTravel()">السفر والترفيه</button></div></div>
- <div class="card"><h2>القانون والمحامون</h2><p class="muted">إدارة قضايا افتراضية مرتبطة بالنشاط التجاري والسجل القانوني.</p><button class="btn alt" onclick="expLawyer()">تعيين محامٍ ومراجعة موقفك القانوني</button>${x.cases.slice(-4).map(c=>`<div class="feed">${esc(c)}</div>`).join('')}</div>
+ <div class="card"><h2>القانون والمحامون</h2><p class="muted">سجل النزاعات التجارية: تفتح ملفاً برسم معلن، وتتابعه لحد ما يتقفل بنتيجة على السمعة.</p><button class="btn alt" onclick="expLawyer()">استشارة قانونية سريعة — 7,000</button></div>
  <div class="card"><h2>قطاعات استراتيجية جديدة</h2><p class="muted">استثمر في قطاعات الاقتصاد المختلفة؛ لكل نشاط تكلفة تأسيس ودخل تشغيلي يومي.</p><div class="grid2"><button class="btn alt" onclick="expSector('energy','الطاقة',90000,950)">محطة طاقة — 90,000</button><button class="btn alt" onclick="expSector('mining','التعدين',120000,1250)">شركة تعدين — 120,000</button><button class="btn alt" onclick="expSector('technology','التكنولوجيا',65000,850)">شركة تقنية — 65,000</button><button class="btn alt" onclick="expSector('media','الإعلام',55000,650)">شركة إعلام — 55,000</button><button class="btn alt" onclick="expSector('sports','الرياضة',80000,700)">شركة رياضية — 80,000</button><button class="btn alt" onclick="expSector('education','التعليم',75000,780)">مؤسسة تعليمية — 75,000</button><button class="btn alt" onclick="expSector('health','الصحة',110000,1100)">مركز طبي — 110,000</button></div>${x.sectors.map(a=>`<div class="feed">${esc(a.name)} • دخل يومي ${money(a.income)}</div>`).join('')}</div>
  <div class="card"><h2>النفوذ والعلاقات الحكومية</h2><p class="muted">علاقات مهنية ومشاركة في برامج تنمية ومشروعات عامة بصورة قانونية.</p><div class="row"><span>مؤشر النفوذ</span><b>${x.influence}/100</b></div><button class="btn alt" onclick="expInfluence()">تنمية العلاقات المؤسسية — 8,000</button></div>
- <div class="card"><h2>الأحداث العالمية</h2><p class="muted">الأزمات السياسية والاقتصادية تؤثر على تكلفة الإنتاج وقيمة الاستثمارات.</p>${events}<button class="btn alt" onclick="expWorldEvent()">متابعة موجز الأسواق</button></div>
+ <div class="card"><h2>الأحداث العالمية</h2><p class="muted">الأحداث بقت من محرك الاقتصاد العالمي: بتظهر في لوحة «مؤشرات الاقتصاد العالمي» وفي شريط الأحداث، وبتتحرك في أسعار الاستيراد والتصدير.</p>${events}<button class="btn alt" onclick="nav('empireExpansion')">لوحة الاقتصاد</button></div>
  <div class="card"><h2>خريطة مصر التفاعلية</h2><p class="muted">خريطة جغرافية فعلية من OpenStreetMap. تحتاج اتصالاً بالإنترنت.</p><div class="grid2">${[['القاهرة','31.2357','30.0444'],['الإسكندرية','29.9187','31.2001'],['الغردقة','33.8129','27.2579'],['شرم الشيخ','34.3299','27.9158'],['الأقصر','32.6396','25.6872'],['قنا','32.7181','26.1551']].map(c=>`<button class="btn alt" onclick="expMap('${c[0]}',${c[1]},${c[2]})">${c[0]}</button>`).join('')}</div><div id="expMapBox" style="margin-top:10px"><div class="empty">الخريطة بتفتح لما تدوس على مدينة — ومحتاجة إنترنت. اللعبة كلها شغالة من غيرها.</div></div></div>
  <div class="card"><h2>التصنيفات والإنجازات</h2><div class="row"><span>قيمة الإمبراطورية</span><b class="money">${money(netWorth())}</b></div><div class="row"><span>صادرات ناجحة</span><b>${x.stats.exports}</b></div><div class="row"><span>وحدات منتجة</span><b>${x.stats.production}</b></div><div class="row"><span>إنجازات</span><b>${x.achievements.length}</b></div>${x.achievements.map(a=>`<div class="feed">🏆 ${esc(a)}</div>`).join('')}</div>`;
 };
@@ -6757,10 +6756,11 @@ window.expMarry=function(){var x=state();if(x.family.spouse){toast('أنت مت�
 window.expChild=function(){var x=state();if(!x.family.spouse){toast('تحتاج إلى تكوين أسرة أولاً');return}if(x.family.children.length>=5){toast('وصلت للحد الأقصى للأبناء في هذه النسخة');return}x.family.children.push({name:'الابن '+(x.family.children.length+1),born:g.day});note('انضم فرد جديد إلى العائلة');persist()};
 window.expLuxury=function(name,cost){var x=state();if(!spend(cost,'شراء '+name,'asset'))return;x.luxury.push({name:name,value:cost});x.achievements.push('امتلاك '+name);note('أصبحت تمتلك '+name);persist()};
 window.expTravel=function(){var x=state();if(!spend(6000,'رحلة وسفر'))return;x.travel.push({day:g.day,destination:['دبي','باريس','إسطنبول','الرياض','لندن'][Math.floor(Math.random()*5)]});note('استمتعت برحلة خارجية وارتفعت سعادتك المعنوية');persist()};
-window.expLawyer=function(){var x=state();if(!spend(7000,'أتعاب محامٍ واستشارة قانونية'))return;var outcome=Math.random()<.8?'مراجعة قانونية ناجحة: لا توجد قضية نشطة ضدك.':'تم فتح نزاع تجاري افتراضي؛ يلزم متابعة المستندات والاستئناف.';x.cases.push(outcome);note(outcome);persist()};
+window.expLawyer=function(){var x=state();if(!spend(7000,'أتعاب محامٍ واستشارة قانونية'))return;var ok=Math.random()<.8;if(ok)g.rep=Math.min(100,(g.rep||0)+1);note(ok?'مراجعة قانونية ناجحة: موقفك سليم وسمعتك اتحسنت.':'المراجعة كشفت مخاطرة في مستند قديم — راجع ملفاتك.');persist()};
 window.expSector=function(id,name,cost,income){var x=state();if(x.sectors.some(s=>s.id===id)){toast('هذا القطاع مملوك بالفعل');return}if(!spend(cost,'تأسيس '+name,'asset'))return;x.sectors.push({id:id,name:name,income:income,cost:cost});x.achievements.push('دخول قطاع '+name);note('أسست نشاطاً جديداً في قطاع '+name);persist()};
 window.expInfluence=function(){var x=state();if(!spend(8000,'برامج مسؤولية مجتمعية وعلاقات مؤسسية'))return;x.influence=Math.min(100,x.influence+8);g.rep=Math.min(100,g.rep+2);note('تحسنت علاقاتك المؤسسية وسمعتك المجتمعية');persist()};
-window.expWorldEvent=function(){var x=state(),events=[['تباطؤ اقتصادي عالمي','انخفضت عوائد الصناديق مؤقتاً.'],['ارتفاع أسعار الطاقة','زادت تكاليف تشغيل المصانع.'],['انتعاش التجارة الدولية','تحسن هامش التصدير.'],['توتر سياسي إقليمي','ارتفعت تقلبات السوق.'],['ازدهار قطاع التكنولوجيا','تحسنت قيمة استثمارات النمو.']];var e=events[Math.floor(Math.random()*events.length)];x.events.unshift(e[0]+': '+e[1]);x.events=x.events.slice(0,20);x.eventTilt=(x.eventTilt||0)+(Math.random()<.5?-1:1);note(e[0]+' — '+e[1]);var b=document.getElementById('dialogBody'),d=document.getElementById('dialog');if(b&&d){b.innerHTML='<div class="eyebrow">موجز الأسواق</div><h2 style="font-size:16px;margin:6px 0 10px">'+esc(e[0])+'</h2>'+'<p class="muted" style="font-size:12.5px;line-height:1.85">'+esc(e[1])+'</p>'+'<div class="row"><span class="muted">عدد الموجزات المسجلة</span><b>'+x.events.length+'</b></div>'+'<div><button class="btn green" style="height:44px;margin-top:8px" onclick="closeDialog()">تمام</button></div><div style="height:2px"></div>';d.style.display='flex';}persist()};
+window.expWorldEvent=function(){note('أحداث السوق بقت في لوحة الاقتصاد العالمي وشريط الأحداث.');try{nav('empireExpansion')}catch(e){}};
+
 window.expMap=function(name,lon,lat){
  var box=document.getElementById('expMapBox'); if(!box){toast('الخريطة مش متاحة دلوقتي');return;}
  var url='https://www.openstreetmap.org/export/embed.html?bbox='+(lon-.18)+'%2C'+(lat-.13)+'%2C'+(lon+.18)+'%2C'+(lat+.13)+'&layer=mapnik&marker='+lat+'%2C'+lon;
@@ -6853,11 +6853,17 @@ setTimeout(install,100);setTimeout(install,700);setTimeout(install,1700);setTime
       window.advanceDay.__phase6Wrapped=true;
     }
   }
+function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<2)return '';
+    var vals=h.map(function(r){return r.index}),mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals),span=(mx-mn)||1,W=280,H=34;
+    var pts=vals.map(function(v,i){return (i/(vals.length-1)*W).toFixed(1)+','+(H-2-((v-mn)/span)*(H-4)).toFixed(1)}).join(' ');
+    return '<svg class="p6-spark" viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" preserveAspectRatio="none" aria-label="سجل مؤشر الاقتصاد">'+
+      '<polyline fill="none" stroke="#b58b50" stroke-width="1.6" points="'+pts+'"/></svg>'+
+      '<div class="p6-note" style="margin-top:2px">سجل آخر '+h.length+' قراءة أسبوعية · من '+mn.toFixed(1)+' إلى '+mx.toFixed(1)+'</div>';}
   function marketPanel(x){
     var m=x.globalMarket;
     return '<div class="p6-market"><div class="p6-market-head"><div><span class="p6-kicker">GLOBAL ECONOMY</span><h3>مؤشرات الاقتصاد العالمي</h3></div><span class="p6-live">محاكاة مباشرة</span></div><div class="p6-market-grid">'+
       [['مؤشر الاقتصاد',m.worldIndex.toFixed(1),'نقطة'],['طلب التجارة',(m.tradeDemand*100).toFixed(0),'%'],['تكلفة الطاقة',(m.energyCost*100).toFixed(0),'%'],['مخاطر السوق',(m.risk*100).toFixed(0),'%']].map(function(a){return '<div class="p6-metric"><small>'+a[0]+'</small><b>'+a[1]+'</b><i>'+a[2]+'</i></div>';}).join('')+
-      '</div><p class="p6-note">المؤشرات دي بتتحسب في الفلوس: '+((window.p6TradeLine&&window.p6TradeLine())||'')+' — كل ما الطاقة تغلى الاستيراد يغلى، وكل ما الطلب العالمي يزيد التصدير يدفع أكتر. مش أسعار مالية حقيقية.</p></div>';
+      '</div><p class="p6-note">المؤشرات دي بتتحسب في الفلوس: '+((window.p6TradeLine&&window.p6TradeLine())||'')+' — كل ما الطاقة تغلى الاستيراد يغلى، وكل ما الطلب العالمي يزيد التصدير يدفع أكتر. مش أسعار مالية حقيقية.</p>'+spark(x)+'</div>';
   }
   function installDashboard(){
     var root=document.getElementById('empireExpansion'); if(!root||!root.querySelector('.hero')||root.dataset.phase6==='1')return;
@@ -6934,6 +6940,7 @@ setTimeout(install,100);setTimeout(install,700);setTimeout(install,1700);setTime
   var CSS='#feedBadge{display:none;align-items:center;gap:5px;border:1px solid rgba(181,139,80,.55);background:#231a12;color:#f3e6cf;font:inherit;font-size:10.5px;font-weight:700;padding:7px 10px;border-radius:20px;white-space:nowrap}'+
   '#feedBadge b{display:inline-block;min-width:16px;height:16px;line-height:16px;text-align:center;border-radius:9px;background:#b58b50;color:#1a1208;font-size:10px}'+
   '#feedBadge.on{display:inline-flex}'+
+  '@media(max-width:430px){#feedBadge .feedlbl{display:none}#feedBadge{padding:6px 8px}}'+
   '.feedrow{background:rgba(255,255,255,.04);border:1px solid rgba(181,139,80,.22);border-radius:13px;padding:11px;margin:9px 0}'+
   '.feedrow h3{margin:0 0 4px;font-size:13.5px}'+
   '.feedrow p{margin:0 0 8px;font-size:11.5px;line-height:1.7;opacity:.85}'+
@@ -6945,7 +6952,7 @@ setTimeout(install,100);setTimeout(install,700);setTimeout(install,1700);setTime
     style();
     var b=document.getElementById('feedBadge');if(!b)return;
     var n=count();b.classList.toggle('on',n>0);
-    b.innerHTML='أحداث <b>'+n+'</b>';
+    b.innerHTML='<span class="feedlbl">أحداث</span> <b>'+n+'</b>';
   }
   function badge(){
     if(document.getElementById('feedBadge'))return;
