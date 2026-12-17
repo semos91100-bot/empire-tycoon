@@ -1786,7 +1786,7 @@ refill();render();
 
     /* block 1: the number that matters */
     h += '<div style="text-align:center;margin-bottom:14px">' +
-      '<div style="font-size:10px;letter-spacing:1.6px;color:#C9A24A">صافي الثروة</div>' +
+      '<div style="font-size:10px;letter-spacing:1.6px;color:#C9A24A">صافي الثروة (كاش + أصول)</div>' +
       '<div dir="ltr" style="font-size:30px;font-weight:700;color:#C9A24A;font-variant-numeric:tabular-nums;line-height:1.2">' + compact(b.net) + ' ج.م</div>' +
       '<div style="display:inline-block;margin-top:4px;padding:3px 8px;border-radius:8px;font-size:11px;background:rgba(255,255,255,.05);color:' + pillCol + ';font-variant-numeric:tabular-nums" dir="ltr">' + (netD >= 0 ? '▲ +' : '▼ ') + compact(Math.abs(netD)) + '</div></div>';
 
@@ -1801,6 +1801,7 @@ refill();render();
       cell2('دخل الشهر', '+' + compact(inSum), '#7EC089') +
       cell2('مصروفات الشهر', '-' + compact(outSum), '#D97B6D') +
       cell2('صافي الحركة', (netMove >= 0 ? '+' : '') + compact(netMove), netMove >= 0 ? '#7EC089' : '#D97B6D') +
+      cell2('تغير الأصول (شراء/استحقاق)', ((netD - netMove) >= 0 ? '+' : '') + compact(Math.round(netD - netMove)), '#C9A24A') +
       cell2('النقد الآن', compact(b.cash)) +
       cell2('صفقات الشهر', b.dealsMonth) +
       cell2('السمعة', b.rep + ' / 100', b.rep >= a.rep ? '#7EC089' : '#D97B6D') +
@@ -6606,7 +6607,7 @@ function netWorth(){var x=state(),n=(g.cash||0);(g.owned||[]).forEach(function(p
 window.__expNetWorth=netWorth;
 function money(n){return typeof fmt==='function'?fmt(Math.round(n)):Math.round(n).toLocaleString('en-US')+' ج.م'}
 function note(s){event('الإمبراطورية: '+s)}
-function spend(n,label){if(g.cash<n){toast('السيولة غير كافية. تحتاج '+money(n));return false}g.cash-=n;if(typeof tx==='function')tx(label,n);return true}
+function spend(n,label,type){if(g.cash<n){toast('السيولة غير كافية. تحتاج '+money(n));return false}g.cash-=n;if(typeof tx==='function')tx(label,n,type||'out');return true}
 function earn(n,label){g.cash+=n;if(typeof tx==='function')tx(label,n,'in')}
 function persist(){save();renderExpansion()}
 window.expState=state;
@@ -6637,8 +6638,8 @@ function renderExpansionInner(){
  <div class="card"><h2>التصنيفات والإنجازات</h2><div class="row"><span>قيمة الإمبراطورية</span><b class="money">${money(netWorth())}</b></div><div class="row"><span>صادرات ناجحة</span><b>${x.stats.exports}</b></div><div class="row"><span>وحدات منتجة</span><b>${x.stats.production}</b></div><div class="row"><span>إنجازات</span><b>${x.achievements.length}</b></div>${x.achievements.map(a=>`<div class="feed">🏆 ${esc(a)}</div>`).join('')}</div>`;
 };
 window.expTrade=function(kind,side){var x=state(),names={steel:'حديد',cement:'أسمنت',food:'أغذية',electronics:'إلكترونيات'},buy={steel:1200,cement:500,food:800,electronics:2500},sell={steel:1500,cement:650,food:1050,electronics:3100};var price=(side==='buy'?buy[kind]:sell[kind]),qty=10;   /* the button shows this exact total; no hidden jitter */if(side==='buy'){if(!spend(price*qty,'استيراد '+names[kind]))return;x.inventory[kind]+=qty;x.stats.imports+=qty;note('تم استيراد '+qty+' وحدات من '+names[kind]);}else{if(x.inventory[kind]<qty){toast('المخزون لا يكفي للتصدير');return}x.inventory[kind]-=qty;earn(price*qty,'تصدير '+names[kind]);x.stats.exports+=qty;note('تم تصدير '+qty+' وحدات من '+names[kind]);}persist()};
-window.expBuildFactory=function(){var x=state();if(!spend(45000,'إنشاء مصنع إنتاج'))return;x.factories.push({name:'مصنع '+(x.factories.length+1),kind:'مواد بناء',output:4,level:1});note('بدأ مصنع جديد الإنتاج بعد التجهيز');persist()};
-window.expInvestFund=function(){var x=state(),amount=10000;if(!spend(amount,'شراء وحدات صندوق استثمار'))return;x.funds.push({name:'صندوق النمو المتوازن',value:amount,rate:.00035});note('استثمار في صندوق نمو متوازن');persist()};
+window.expBuildFactory=function(){var x=state();if(!spend(45000,'إنشاء مصنع إنتاج','asset'))return;x.factories.push({name:'مصنع '+(x.factories.length+1),kind:'مواد بناء',output:4,level:1});note('بدأ مصنع جديد الإنتاج بعد التجهيز');persist()};
+window.expInvestFund=function(){var x=state(),amount=10000;if(!spend(amount,'شراء وحدات صندوق استثمار','asset'))return;x.funds.push({name:'صندوق النمو المتوازن',value:amount,rate:.00035});note('استثمار في صندوق نمو متوازن');persist()};
 window.expBuyBond=function(){var x=state(),amount=20000;if(!spend(amount,'شراء سند حكومي'))return;x.bonds.push({name:'سند تنمية حكومي',value:amount,rate:.12,days:360});note('تم شراء سند تنمية حكومي افتراضي');persist()};
 window.__expPending=0;
 window.expAcquire=function(id){var x=state(),c=(g.competitors||[]).find(v=>v.id===id);if(!c){toast('الشركة لم تعد متاحة');return}var price=Math.round(c.capital*1.35);
@@ -6661,10 +6662,10 @@ window.expInsure=function(kind){var x=state();if(x.insurance.some(a=>a.name===ki
  if(kind==='المصانع'&&!x.factories.length){toast('مفيش مصانع تتأمن — ابني مصنع الأول');return}var premium=kind==='العقارات'?Math.max(100,Math.round(g.owned.reduce((s,p)=>s+p.value,0)*.00004)):Math.max(150,x.factories.length*250);if(!spend(premium*30,'قسط تأمين مقدم لمدة 30 يوماً'))return;x.insurance.push({name:kind,cover:kind==='العقارات'?g.owned.reduce((s,p)=>s+p.value,0)*.65:x.factories.length*50000,premium:Math.ceil(premium/30)});note('تم تفعيل تغطية تأمينية لـ'+kind);persist()};
 window.expMarry=function(){var x=state();if(x.family.spouse){toast('أنت متزوج بالفعل');return}if(!spend(12000,'مصاريف زواج ومناسبة عائلية'))return;x.family.spouse='شريك الحياة';note('تكوين أسرة جديدة');persist()};
 window.expChild=function(){var x=state();if(!x.family.spouse){toast('تحتاج إلى تكوين أسرة أولاً');return}if(x.family.children.length>=5){toast('وصلت للحد الأقصى للأبناء في هذه النسخة');return}x.family.children.push({name:'الابن '+(x.family.children.length+1),born:g.day});note('انضم فرد جديد إلى العائلة');persist()};
-window.expLuxury=function(name,cost){var x=state();if(!spend(cost,'شراء '+name))return;x.luxury.push({name:name,value:cost});x.achievements.push('امتلاك '+name);note('أصبحت تمتلك '+name);persist()};
+window.expLuxury=function(name,cost){var x=state();if(!spend(cost,'شراء '+name,'asset'))return;x.luxury.push({name:name,value:cost});x.achievements.push('امتلاك '+name);note('أصبحت تمتلك '+name);persist()};
 window.expTravel=function(){var x=state();if(!spend(6000,'رحلة وسفر'))return;x.travel.push({day:g.day,destination:['دبي','باريس','إسطنبول','الرياض','لندن'][Math.floor(Math.random()*5)]});note('استمتعت برحلة خارجية وارتفعت سعادتك المعنوية');persist()};
 window.expLawyer=function(){var x=state();if(!spend(7000,'أتعاب محامٍ واستشارة قانونية'))return;var outcome=Math.random()<.8?'مراجعة قانونية ناجحة: لا توجد قضية نشطة ضدك.':'تم فتح نزاع تجاري افتراضي؛ يلزم متابعة المستندات والاستئناف.';x.cases.push(outcome);note(outcome);persist()};
-window.expSector=function(id,name,cost,income){var x=state();if(x.sectors.some(s=>s.id===id)){toast('هذا القطاع مملوك بالفعل');return}if(!spend(cost,'تأسيس '+name))return;x.sectors.push({id:id,name:name,income:income,cost:cost});x.achievements.push('دخول قطاع '+name);note('أسست نشاطاً جديداً في قطاع '+name);persist()};
+window.expSector=function(id,name,cost,income){var x=state();if(x.sectors.some(s=>s.id===id)){toast('هذا القطاع مملوك بالفعل');return}if(!spend(cost,'تأسيس '+name,'asset'))return;x.sectors.push({id:id,name:name,income:income,cost:cost});x.achievements.push('دخول قطاع '+name);note('أسست نشاطاً جديداً في قطاع '+name);persist()};
 window.expInfluence=function(){var x=state();if(!spend(8000,'برامج مسؤولية مجتمعية وعلاقات مؤسسية'))return;x.influence=Math.min(100,x.influence+8);g.rep=Math.min(100,g.rep+2);note('تحسنت علاقاتك المؤسسية وسمعتك المجتمعية');persist()};
 window.expWorldEvent=function(){var x=state(),events=[['تباطؤ اقتصادي عالمي','انخفضت عوائد الصناديق مؤقتاً.'],['ارتفاع أسعار الطاقة','زادت تكاليف تشغيل المصانع.'],['انتعاش التجارة الدولية','تحسن هامش التصدير.'],['توتر سياسي إقليمي','ارتفعت تقلبات السوق.'],['ازدهار قطاع التكنولوجيا','تحسنت قيمة استثمارات النمو.']];var e=events[Math.floor(Math.random()*events.length)];x.events.unshift(e[0]+': '+e[1]);x.events=x.events.slice(0,20);x.eventTilt=(x.eventTilt||0)+(Math.random()<.5?-1:1);note(e[0]+' — '+e[1]);var b=document.getElementById('dialogBody'),d=document.getElementById('dialog');if(b&&d){b.innerHTML='<div class="eyebrow">موجز الأسواق</div><h2 style="font-size:16px;margin:6px 0 10px">'+esc(e[0])+'</h2>'+'<p class="muted" style="font-size:12.5px;line-height:1.85">'+esc(e[1])+'</p>'+'<div class="row"><span class="muted">عدد الموجزات المسجلة</span><b>'+x.events.length+'</b></div>'+'<div><button class="btn green" style="height:44px;margin-top:8px" onclick="closeDialog()">تمام</button></div><div style="height:2px"></div>';d.style.display='flex';}persist()};
 window.expMap=function(name,lon,lat){
