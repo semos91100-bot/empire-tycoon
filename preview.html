@@ -3995,7 +3995,8 @@ refill();render();
     if (!s.items.length) { box.innerHTML = '<div class="row"><h2>شهرك</h2><span class="pill">هادئ</span></div><p class="muted">مفيش حاجة مستنية ردّك الشهر ده.</p>'; return; }
     var pp = Math.round((gg.rivalPressure || 0) * 10) / 10;
     var h = '<div class="row"><h2>شهرك</h2><span class="pill">' + s.items.length + ' قرار</span></div>' +
-      '<div class="row"><span class="muted">ضغط المنافسين</span><b class="' + (pp >= 3 ? 'bad' : 'good') + '">' + pp + ' من 10' + (pp ? ' • فرص الإتمام -' + (4 * Math.min(5, pp)) + ' نقطة' + (pp > 5 ? ' (السقف)' : '') : '') + '</b></div>';
+      '<div class="row"><span class="muted">ضغط المنافسين</span><b class="' + (pp >= 3 ? 'bad' : 'good') + '">' + pp + ' من 10</b></div>' +
+      '<div style="font-size:10.5px;color:#A5928F;margin:-2px 0 8px;line-height:1.7">كل نقطة ضغط بتقلل احتمال إتمام أي صفقة 4 نقاط من 100 (لحد 20 نقطة). بينزل لما تكسب منافس وبيزيد لما ياخد منك عميل.</div>';
     s.items.forEach(function (it) {
       if (it.kind === 'closing') {
         var cl0 = lead(gg, it.leadId), cp0 = listing(gg, it.listingId);
@@ -4195,32 +4196,50 @@ refill();render();
     hard: { ar: 'مفاوض صعب', note: 'بيعدّل كل جنيه، وبيمشي لو حس إنك بتضغط عليه.' },
     first: { ar: 'أول مرة يشتري', note: 'محتاج طمأنة، وبيتحرك بالسعر أكتر من المنطقة.' }
   };
-  var TYPE_AR = { flat: 'شقة', villa: 'فيلا', land: 'أرض', hotel: 'فندق', shop: 'محل' };
+  var TYPE_AR = { flat: 'شقة', villa: 'فيلا', land: 'أرض', hotel: 'فندق', shop: 'محل', store: 'مخزن' };
 
+  /* a warehouse is not a flat: the title decides before any default does */
   function typeOf(p) {
-    if (p.type && TYPE_AR[p.type]) return p.type;
-    var t = (p.title || '') + ' ' + (p.kind || '');
+    var t = (p.title || '') + ' ' + (p.kind || '') + ' ' + (p.type || '');
     if (/فندق|hotel|منتجع/.test(t)) return 'hotel';
+    if (/مخزن|مستودع|هناجر|مصنع|معرض|ورشة/.test(t)) return 'store';
     if (/فيلا|توين/.test(t)) return 'villa';
-    if (/أرض|قطعة/.test(t)) return 'land';
+    if (/أرض|قطعة|أراضي/.test(t)) return 'land';
     if (/محل|تجاري|مكتب/.test(t)) return 'shop';
+    if (p.type && TYPE_AR[p.type]) return p.type;
     return 'flat';
   }
 
   function buildBrief(lead) {
     var gg = G();
-    /* most clients want something that actually exists on the market: take the brief from a real unit */
+    /* ONE CLIENT, ONE BUDGET: the lead already carries the unit it came from and the budget the
+       leads list shows. The brief reads those, so both screens cannot disagree. */
+    var own = lead && lead.listingId ? (gg.listings || []).filter(function (x) { return x.id === lead.listingId; })[0] : null;
+    if (own && !own.closed && lead.budget) {
+      var k2 = typeOf(own);
+      return {
+        id: lead.id, name: lead.name || 'عميل', kind: k2,
+        area: cityOf(own.area || own.city || '') || String(own.area || own.city || '').split('–').pop().trim(),
+        budget: Math.round((lead.budget || 0) / 1000) * 1000,
+        temp: lead.temp || (lead.temp = pick(['cash', 'hard', 'first'])),
+        urgent: lead.urgent || (lead.urgent = pick(['خلال الشهر', 'خلال أسبوعين', 'مش مستعجل'])),
+        ceiling: 0, rounds: k2 === 'hotel' ? 5 : 4, hotel: k2 === 'hotel', unitId: own.id, unitTitle: own.title
+      };
+    }
+    /* fallback: take the brief from a real unit on the market */
     var pool = (gg.listings || []).filter(function (x) { return !x.closed; }).concat(gg.owned || []);
     if (pool.length) {
       var t = pick(pool);
-      var kind2 = typeOf(t), area2 = (t.area || t.city || '').split('–').pop().trim() || pick(AREAS);
+      var kind2 = typeOf(t), area2 = cityOf(t.area || t.city || '') || (t.area || t.city || '').split('–').pop().trim() || pick(AREAS);
       var price2 = Math.round(t.price || t.value || 0);
       if (price2 > 0) {
+        var bd = Math.round((lead.budget || price2 * (0.9 + Math.random() * 0.2)) / 1000) * 1000;   /* 90% to 110% of a unit that exists */
         return {
           id: lead.id, name: lead.name || 'عميل', kind: kind2, area: area2,
-          budget: Math.round(price2 * (0.9 + Math.random() * 0.2) / 1000) * 1000,   /* 90% to 110% of a unit that exists */
-          temp: pick(['cash', 'hard', 'first']), urgent: pick(['خلال الشهر', 'خلال أسبوعين', 'مش مستعجل']),
-          ceiling: 0, rounds: kind2 === 'hotel' ? 5 : 4, hotel: kind2 === 'hotel'
+          budget: bd,
+          temp: lead.temp || (lead.temp = pick(['cash', 'hard', 'first'])),
+          urgent: lead.urgent || (lead.urgent = pick(['خلال الشهر', 'خلال أسبوعين', 'مش مستعجل'])),
+          ceiling: 0, rounds: kind2 === 'hotel' ? 5 : 4, hotel: kind2 === 'hotel', unitId: t.id, unitTitle: t.title
         };
       }
     }
@@ -4257,10 +4276,29 @@ refill();render();
     return lines.join(' ');
   }
 
-  /* «مدينة نصر – القاهرة» is in القاهرة: match on the words, not the whole string */
+  /* Every district belongs to one city. «مدينة نصر – القاهرة» and «القاهرة» are the same city;
+     «المنطقة الصناعية – القاهرة» is too, but the unit there is a warehouse, not a flat. */
+  var CITY_OF = [
+    [/التجمع|مدينة نصر|المعادي|مصر الجديدة|الرحاب|مدينتي|الشيخ زايد|الزمالك|المقطم|شبرا|حلمية|عباس|عين شمس|وسط البلد|الدقي|المهندسين|الهرم|حدائق|القاهرة/, 'القاهرة'],
+    [/الجيزة|أكتوبر/, 'الجيزة'],
+    [/الإسكندرية|سموحة|المعمورة|العجمي|سيدي جابر|المنتزه|سيدي بشر|بكوس/, 'الإسكندرية'],
+    [/الغردقة|السقالة|الممشى|الظهر|الجونة|سفاجا|مرسى علم|البحر الأحمر/, 'الغردقة'],
+    [/شرم الشيخ|نبق|خليج نعمة/, 'شرم الشيخ'],
+    [/العلمين/, 'العلمين الجديدة'],
+    [/الفيوم/, 'الفيوم'],
+    [/المنصورة|طلخا|المشاية/, 'المنصورة'],
+    [/قنا|الأقصر|المنيا|أسيوط/, 'قنا']
+  ];
+  function cityOf(s) {
+    s = String(s || ''); if (!s) return '';
+    for (var i = 0; i < CITY_OF.length; i++) if (CITY_OF[i][0].test(s)) return CITY_OF[i][1];
+    return '';
+  }
   function areaMatch(have, want) {
     have = String(have || ''); want = String(want || '');
     if (!have || !want) return false;
+    var ch = cityOf(have), cw = cityOf(want);
+    if (ch && cw) return ch === cw;                 /* the honest test: same city */
     if (have.indexOf(want) >= 0 || want.indexOf(have) >= 0) return true;
     var words = want.split(/[\s–\-]+/).filter(function (w) { return w.length > 3; });
     for (var i = 0; i < words.length; i++) { if (have.indexOf(words[i]) >= 0) return true; }
@@ -4335,19 +4373,32 @@ refill();render();
       rate: 0.025,                                                  /* the commission the seller will bear */
       rateCap: 0.025 + (b.temp === 'hard' ? 0.004 : 0.008) + (window.__lifeFx ? window.__lifeFx().rateCap : 0),
       round: 0, lastOffer: Math.round(Math.min(b.ceiling, f.price) * (b.temp === 'hard' ? 0.82 : 0.88)),
-      dd: null
+      dd: null, fitLine: f.ok ? 'الوحدة مطابقة للطلب: ' + TYPE_AR[f.type] + ' في ' + b.area + ' وداخل ميزانيته' : f.why.join(' و')
     });
+    /* PATIENCE: every counter and every commission push costs the client patience, and the
+       temperament decides how much he can bear. */
+    S.pat = S.patMax = b.temp === 'cash' ? 2 : b.temp === 'hard' ? 4 : 3;
     round();
   };
 
   function money(n) { return nf(n) + ' ج.م'; }
+
+  var TEMP_PAT = {
+    cash: 'كاش جاهز — صبره قصير: مقابلتين وبيمشي، ومش بيرفع رقمه كتير.',
+    hard: 'مفاوض صعب — كل مقابلة بتاخد نقطتين من صبره، وكل مرة بيشد سقفه لفوق أقل.',
+    first: 'أول مرة يشتري — لو طلبت فوق عرضه بأكتر من 8% مرة واحدة بيتفزع وبيمشي.'
+  };
 
   function round() {
     var b = S; if (!b) return;
     var h = '<div class="eyebrow">جولة ' + (b.round + 1) + ' من ' + b.rounds + '</div>' +
       '<h2 style="font-size:17px;margin:4px 0 8px">' + (b.prop.title || 'الوحدة') + '</h2>' +
       '<div style="font-size:12px;color:#A5928F;line-height:1.8">' + b.name + ' بيدور على ' + TYPE_AR[b.kind] + ' في ' + b.area +
-      ' • ميزانيته ' + money(b.budget) + ' • عمولتك المعلنة ' + (b.rate * 100).toFixed(1) + '%</div>';
+      ' • ميزانيته ' + money(b.budget) + ' • عمولتك المعلنة ' + (b.rate * 100).toFixed(1) + '%</div>' +
+      '<div class="notice" style="margin:8px 0;font-size:11.5px">' + (b.fitLine || '') + '</div>' +
+      '<div class="row" style="margin:0 0 8px"><span class="muted" style="font-size:11.5px">صبره</span>' +
+      '<b style="font-size:12.5px" class="' + (b.pat <= 1 ? 'bad' : 'good') + '">' + b.pat + ' من ' + b.patMax + '</b></div>' +
+      '<div style="font-size:11px;color:#A5928F;line-height:1.7;margin-bottom:8px">' + (TEMP_PAT[b.temp] || '') + ' كل مقابلة أو طلب عمولة أعلى بياخد من صبره. لو خلص، بيسيب الاجتماع.</div>';
     if (b.dd) h += '<div class="notice" style="margin:8px 0;font-size:11.5px">' + b.dd + '</div>';
     h += '<div class="marketblock" style="margin:10px 0"><div style="font-size:12.5px;line-height:1.9">' +
       'عرض العميل الحالي: <b dir="ltr" class="money">' + money(b.lastOffer) + '</b><br>' +
@@ -4384,8 +4435,19 @@ refill();render();
     var ask = Math.round(b.lastOffer + (b.price - b.lastOffer) * 0.5);
     if (b.round + 1 >= b.rounds) { return walk('الجولات خلصت ومفيش اتفاق على السعر'); }
     if (ask > b.ceiling) { return walk(b.name + ' سمع رقمك وقال «ده فوق اللي معايا» ومشي'); }
+    /* the temperament bites: a first-timer spooks at a big jump */
+    if (b.temp === 'first' && ask > b.lastOffer * 1.08) {
+      return walk(b.name + ' اتفزع من القفزة في السعر (' + money(ask) + ' مرة واحدة) وحس إنك بتلعب عليه ومشي');
+    }
+    var cost = b.temp === 'hard' ? 2 : 1;
+    if (b.pat - cost < 0) {
+      return walk('صبر ' + b.name + ' خلص — ' + (b.temp === 'hard' ? 'المفاوض الصعب مش بيرجع يفاوض تاني بعد ما يزهق' : 'مبقاش عنده استعداد يسمع رقم جديد') + ' ومشي');
+    }
+    b.pat -= cost;
+    /* a hard negotiator answers pressure by pulling his own ceiling down */
+    if (b.temp === 'hard') b.ceiling = Math.round(b.ceiling * 0.995);
     b.round++;
-    var concession = Math.round((ask - b.lastOffer) * (b.temp === 'hard' ? 0.35 : 0.6));
+    var concession = Math.round((ask - b.lastOffer) * (b.temp === 'hard' ? 0.35 : b.temp === 'cash' ? 0.45 : 0.6));
     b.lastOffer = Math.min(b.ceiling, b.lastOffer + concession);
     round();
   };
@@ -4396,8 +4458,10 @@ refill();render();
     if (next > b.rateCap + 1e-9) {
       return walk('البايع رفض يتحمل عمولة ' + (next * 100).toFixed(1) + '% — «أنا مش هدقع أكتر من كده» — والصفقة اتلغت');
     }
-    b.rate = Math.round(next * 10000) / 10000;
     if (b.round + 1 >= b.rounds) { return walk('الجولات خلصت ومفيش اتفاق'); }
+    if (b.pat - 1 < 0) { return walk('صبر ' + b.name + ' خلص وإنت بتفاوض على عمولتك، ومشي'); }
+    b.pat -= 1;
+    b.rate = Math.round(next * 10000) / 10000;
     b.round++;
     round();
   };
@@ -4436,11 +4500,26 @@ refill();render();
   window.__negQuit = function (why) { walk(why); };
   window.__negState = function () { return S ? { round: S.round, price: S.price, offer: S.lastOffer, ceiling: S.ceiling, floor: S.floor, rate: S.rate } : null; };
 
-  /* «قابل العميل» opens the brief instead of paying out on a tap */
+  /* «قابل العميل» opens the brief instead of paying out on a tap.
+     The client book lives in g.monthlife.clients, so the id is looked up there too. */
+  window.__negOpen = function (lead) {
+    var gg = G(); if (!gg || !lead) return false;
+    if (window.inJail && window.inJail()) { try { toast('مش هتقدر تقابل عميل وإنت في الحبس'); } catch (e) { } return false; }
+    if (lead.closed) { try { toast('العميل ده خلص خلاص'); } catch (e) { } return false; }
+    if (gg.cash < 100) { try { toast('تحتاج 100 جنيه لمقابلة العميل'); } catch (e) { } return false; }
+    gg.cash -= 100; try { tx('مقابلة عميل', 100); } catch (e) { }
+    S = sealBrief(buildBrief(lead));
+    showBrief(S);
+    try { save(); render(); } catch (e) { }
+    return true;
+  };
   var _meet = window.beginMeet;
   window.beginMeet = function (id) {
     var gg = G(); if (!gg) return;
     var lead = (gg.leads || []).filter(function (x) { return x.id === id; })[0];
+    if (!lead && gg.monthlife && Array.isArray(gg.monthlife.clients)) {
+      lead = gg.monthlife.clients.filter(function (x) { return x.id === id; })[0];
+    }
     if (!lead) return;
     if (window.inJail && window.inJail()) { try { toast('مش هتقدر تقابل عميل وإنت في الحبس'); } catch (e) { } return; }
     if (lead.closed) { try { toast('العميل ده خلص خلاص'); } catch (e) { } return; }
@@ -5115,6 +5194,220 @@ refill();render();
   if (typeof _ep === 'function') window.__empPaint = function () { var r = _ep.apply(this, arguments); try { paintPolice(); } catch (e) { } return r; };
   setTimeout(function () { ensureLife(); paintLife(); paintPolice(); }, 700);
   setTimeout(function () { try { paintPolice(); } catch (e) { } }, 1800);
+})();
+</script>
+<script>/* THE CLIENT PIPELINE, AND PROPERTY NUMBERS THAT ADD UP.
+   1. The dashboard's main action is the client book: every client, what he wants, one budget,
+      and a button that opens the real negotiation.
+   2. The month cards no longer pay out on a tap: «رد عليه» and «عاين» open the meeting.
+   3. Every property shows rent, maintenance and net per day, and rent always beats maintenance.
+   4. The wealth path says what it measures and shows its components. */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  function nf(n) { return Math.round(n || 0).toLocaleString('en-US'); }
+  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+  function ML() { var gg = G(); if (!gg) return null; var s = gg.monthlife; if (!s || typeof s !== 'object') return null; if (!Array.isArray(s.clients)) s.clients = []; if (!Array.isArray(s.items)) s.items = []; return s; }
+  function typeAr(t) { return ({ flat: 'شقة', villa: 'فيلا', land: 'أرض', hotel: 'فندق', shop: 'محل', store: 'مخزن' })[t] || 'وحدة'; }
+  function typeOf(p) {
+    var t = (p.title || '') + ' ' + (p.kind || '') + ' ' + (p.type || '');
+    if (/فندق|hotel|منتجع/.test(t)) return 'hotel';
+    if (/مخزن|مستودع|هناجر|مصنع|معرض|ورشة/.test(t)) return 'store';
+    if (/فيلا|توين/.test(t)) return 'villa';
+    if (/أرض|قطعة|أراضي/.test(t)) return 'land';
+    if (/محل|تجاري|مكتب/.test(t)) return 'shop';
+    return 'flat';
+  }
+  var CITY_OF = [
+    [/التجمع|مدينة نصر|المعادي|مصر الجديدة|الرحاب|مدينتي|الشيخ زايد|الزمالك|المقطم|شبرا|حلمية|عباس|عين شمس|وسط البلد|الدقي|المهندسين|الهرم|حدائق|القاهرة/, 'القاهرة'],
+    [/الجيزة|أكتوبر/, 'الجيزة'],
+    [/الإسكندرية|سموحة|المعمورة|العجمي|سيدي جابر|المنتزه|سيدي بشر|بكوس/, 'الإسكندرية'],
+    [/الغردقة|السقالة|الممشى|الظهر|الجونة|سفاجا|مرسى علم|البحر الأحمر/, 'الغردقة'],
+    [/شرم الشيخ|نبق|خليج نعمة/, 'شرم الشيخ'],
+    [/العلمين/, 'العلمين الجديدة'],
+    [/الفيوم/, 'الفيوم'],
+    [/المنصورة|طلخا|المشاية/, 'المنصورة'],
+    [/قنا|الأقصر|المنيا|أسيوط/, 'قنا']
+  ];
+  function cityOf(s) {
+    s = String(s || ''); if (!s) return '';
+    for (var i = 0; i < CITY_OF.length; i++) if (CITY_OF[i][0].test(s)) return CITY_OF[i][1];
+    return '';
+  }
+
+  /* ---------- 1. the client book on the dashboard ---------- */
+  function paintPipe() {
+    var gg = G(), s = ML(); if (!gg || !s) return;
+    var dash = document.getElementById('dash'); if (!dash) return;
+    var box = document.getElementById('pipeBox');
+    if (!box) {
+      box = document.createElement('div'); box.id = 'pipeBox'; box.className = 'card';
+      var ml = document.getElementById('monthLife');
+      if (ml && ml.parentNode) ml.parentNode.insertBefore(box, ml);
+      else if (dash.firstChild) dash.insertBefore(box, dash.firstChild);
+      else dash.appendChild(box);
+    }
+    var cl = (s.clients || []).filter(function (c) { return !c.closed; });
+    var h = '<div class="row"><h2>خط العملاء</h2><span class="pill">' + cl.length + ' عميل</span></div>';
+    if (!cl.length) {
+      h += '<p class="muted">مفيش عملاء في الدفتر دلوقتي — الجداد بيوصلوا مع الشهر الجديد، واللي بيسيب كارت من غير رد بيروح لمنافس.</p>';
+      box.innerHTML = h; return;
+    }
+    cl.slice(0, 6).forEach(function (c) {
+      var p = (gg.listings || []).filter(function (x) { return x.id === c.listingId; })[0];
+      var t = p ? typeOf(p) : 'flat';
+      var area = p ? (cityOf(p.area || p.city || '') || String(p.area || p.city || '')) : '—';
+      h += '<div class="citem"><div class="crow"><b style="font-size:12.5px">' + esc(c.name) + '</b>' +
+        '<span style="font-size:11px;color:#A5928F">ثقة ' + Math.round(c.trust || 0) + ' / 100</span></div>' +
+        '<div class="csmall">بيدور على ' + typeAr(t) + ' في ' + esc(area) + (p ? ' • ' + esc(p.title) : '') +
+        ' • ميزانيته <b dir="ltr" style="color:#F4EEE2">' + nf(c.budget) + '</b> ج.م</div>' +
+        '<button class="btn green smallbtn" style="width:100%;margin-top:6px" onclick="__pipeMeet(\'' + c.id + '\')">قابل العميل</button></div>';
+    });
+    h += '<p class="muted" style="margin:8px 0 0">ميزانية العميل رقم واحد: نفس الرقم هنا وفي البريف وفي التفاوض.</p>';
+    box.innerHTML = h;
+  }
+  window.__pipeMeet = function (id) {
+    try { window.beginMeet(id); } catch (e) { try { toast('مش قادر يفتح الاجتماع'); } catch (e2) { } }
+  };
+
+  /* ---------- 2. the month cards open the meeting instead of paying a tap ---------- */
+  var _mlAct = window.mlAct;
+  window.mlAct = function (id, action) {
+    var gg = G(), s = ML();
+    if (!gg || !s || typeof _mlAct !== 'function') return _mlAct ? _mlAct.apply(this, arguments) : 0;
+    var it = (s.items || []).filter(function (x) { return x.id === id; })[0];
+    if (it && (it.kind === 'lead' || it.kind === 'viewing') && action !== 'skip') {
+      var l = (s.clients || []).filter(function (x) { return x.id === it.leadId; })[0];
+      s.items = (s.items || []).filter(function (x) { return x.id !== id; });
+      try { save(); } catch (e) { }
+      if (!l) { try { toast('العميل مش في الدفتر — الكارت اتشال'); } catch (e) { } }
+      else { try { window.beginMeet(l.id); } catch (e) { } }
+      try { render(); } catch (e) { }
+      return;
+    }
+    return _mlAct.apply(this, arguments);
+  };
+
+  /* ---------- 3. property numbers: rent beats maintenance, and it appreciates ---------- */
+  /* rent floor 0.030% of value per day (about 0.9% a month, 11% a year gross);
+     maintenance ceiling 0.009% of value per day plus 2 pounds (about 3% a year) */
+  function normalize(gg) {
+    (gg.owned || []).forEach(function (p) {
+      var v = Math.round(p.value || 0); if (!v) return;
+      var floor = Math.max(25, Math.round(v * 0.00030)), cap = Math.max(2, Math.round(v * 0.00009) + 2);
+      if (!(p.rent >= floor)) p.rent = floor;
+      if (!(p.maintenance <= cap)) p.maintenance = cap;
+      if (!(p.maintenance >= 1)) p.maintenance = 1;
+      if (!p.__vPrev) p.__vPrev = v;   /* the value before the next month's drift, for the floor */
+    });
+  }
+  window.__propNormalize = function () { var gg = G(); if (gg) { normalize(gg); try { save(); } catch (e) { } } };
+
+  function paintPL() {
+    var gg = G(); if (!gg) return;
+    var host = document.getElementById('properties') || document.getElementById('ownedList');
+    if (!host) return;
+    var owned = (gg.owned || []);
+    var box = document.getElementById('plCard');
+    if (!box) {
+      box = document.createElement('div'); box.id = 'plCard'; box.className = 'card';
+      var ol = document.getElementById('ownedList');
+      if (ol && ol.parentNode) ol.parentNode.insertBefore(box, ol);
+      else host.insertBefore(box, host.firstChild);
+    }
+    var net = 0, rent = 0, maint = 0;
+    owned.forEach(function (p) { rent += (p.rent || 0); maint += (p.maintenance || 0); });
+    net = rent - maint;
+    var h = '<div class="row"><h2>الأصول: الإيجار مقابل الصيانة</h2><span class="pill ' + (net >= 0 ? 'good' : 'bad') + '">' + (net >= 0 ? '+' : '') + nf(net) + ' ج.م/يوم</span></div>';
+    if (!owned.length) {
+      h += '<p class="muted">مفيش أصول في المحفظة. الإيجار بيغطي الصيانة وبيزيد، والمكتب والرواتب بند منفصل في المصاريف.</p>';
+      box.innerHTML = h; return;
+    }
+    owned.slice(0, 6).forEach(function (p) {
+      var r = Math.round(p.rent || 0), m = Math.round(p.maintenance || 0), n = r - m;
+      h += '<div class="citem"><div class="crow"><b style="font-size:12.5px">' + esc(p.title || 'وحدة') + '</b>' +
+        '<span style="font-size:12px;font-weight:600" class="' + (n >= 0 ? 'good' : 'bad') + '">' + (n >= 0 ? '+' : '') + nf(n) + '/يوم</span></div>' +
+        '<div class="csmall">إيجار ' + nf(r) + ' − صيانة ' + nf(m) + ' = صافي ' + nf(n) + ' ج.م/يوم (' + nf(n * 30) + ' في الشهر) • قيمة الوحدة ' + nf(p.value) + ' وبتزيد 0.35% كل شهر بصيانة دورية</div></div>';
+    });
+    h += '<p class="muted" style="margin:8px 0 0">الإيجار هنا بعد الصيانة بس. إيجار المكتب ورواتب الفريق مصاريف تشغيل المكتب، مش مصاريف العقار — مكانها في المصاريف اليومية.</p>';
+    box.innerHTML = h;
+  }
+
+  /* ---------- 4. the wealth path explains itself ---------- */
+  function patchNet() {
+    var gg = G(); if (!gg) return;
+    var nt = document.getElementById('netTrend'); if (!nt) return;
+    var props = 0; (gg.owned || []).forEach(function (p) { props += Math.round(p.value || 0); });
+    var vents = 0; (gg.ventures || []).forEach(function (v) { vents += Math.round(v.value || v.cost || 0); });
+    var debt = Math.round(gg.loan || 0);
+    (gg.owned || []).forEach(function (p) { if (p.mortgage) debt += Math.round(p.mortgage.balance || 0); });
+    var net = Math.round(gg.cash || 0) + props + vents - debt;
+    var old = document.getElementById('netWhy');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var d = document.createElement('div');
+    d.id = 'netWhy';
+    d.style.cssText = 'font-size:10.5px;color:#A5928F;line-height:1.85;margin-top:6px';
+    d.textContent = 'مسار الثروة = الكاش ' + nf(gg.cash || 0) + ' + قيمة العقارات ' + nf(props) +
+      ' + المشاريع ' + nf(vents) + ' − الديون ' + nf(debt) + ' = ' + nf(net) + ' ج.م. ' +
+      'بينزل لما بتشتري أصل بالكاش (فلوس اتحولت لعقار) أو بتدفع فوايد، وبيطلع لما الإيجار والقيمة يزيدوا أو تقفل صفقة.';
+    nt.appendChild(d);
+  }
+
+  /* ---------- 5. the honest daily-income line ---------- */
+  function patchIncome() {
+    var gg = G(); if (!gg) return;
+    var els = document.querySelectorAll('#dash *');
+    for (var i = 0; i < els.length; i++) {
+      var e = els[i];
+      if (e.children.length === 0 && /دخل يومي من الأصول/.test(e.textContent || '')) {
+        var net = 0;
+        (gg.owned || []).forEach(function (p) { net += (p.rent || 0) - (p.maintenance || 0); });
+        var d = e.parentNode.querySelector('.netAfter');
+        if (!d) {
+          d = document.createElement('div'); d.className = 'netAfter';
+          d.style.cssText = 'font-size:10px;color:#A5928F;margin-top:2px';
+          e.parentNode.appendChild(d);
+        }
+        d.textContent = 'صافي بعد الصيانة ' + (net >= 0 ? '+' : '') + nf(net) + ' ج.م/يوم';
+      }
+    }
+  }
+
+  function paintAll() {
+    var gg = G(); if (!gg) return;
+    try { normalize(gg); } catch (e) { }
+    try { paintPipe(); } catch (e) { }
+    try { paintPL(); } catch (e) { }
+    try { patchNet(); } catch (e) { }
+    try { patchIncome(); } catch (e) { }
+  }
+  window.__paintPipeline = paintAll;
+
+  ['render', 'renderProperties', 'renderLeads', 'nav', 'renderMarket'].forEach(function (fn) {
+    var orig = window[fn];
+    if (typeof orig !== 'function') return;
+    window[fn] = function () { var r = orig.apply(this, arguments); try { paintAll(); } catch (e) { } return r; };
+  });
+
+  /* appreciation: a maintained property gains 0.35% a month, and the rents are kept above the
+     maintenance floor before every month roll */
+  var _hooks = window.__monthHooks || (window.__monthHooks = []);
+  _hooks.push(function (days) {
+    if (!(days >= 25)) return;
+    var gg = G(); if (!gg) return;
+    /* a maintained property appreciates: the market phase can move it, but never below
+       +0.35% a month on a property the player keeps up */
+    (gg.owned || []).forEach(function (p) {
+      if (!p.value) return;
+      var prev = p.__vPrev || p.value;
+      var floorV = Math.round(prev * 1.0035);
+      if (p.value < floorV) p.value = floorV;
+      p.__vPrev = p.value;
+    });
+    normalize(gg);
+    try { save(); } catch (e) { }
+  });
+
+  setTimeout(paintAll, 350); setTimeout(paintAll, 1400); setTimeout(paintAll, 2600);
 })();
 </script>
 </body></html>
