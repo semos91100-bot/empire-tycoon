@@ -382,7 +382,7 @@ function addCompetitor(log=true){
  return true;
 }
 function fresh(){return JSON.parse(JSON.stringify(base))}
-function load(){try{let d=JSON.parse(localStorage.getItem('empire_tycoon_v2'));g=validSave(d)?{...fresh(),...d}:fresh();if(g&&typeof g.age==='number'&&typeof g.birthDay==='number'&&g.__cal!=='y360'){g.birthDay=g.day-(g.age-25)*360;g.__cal='y360'}}catch(e){g=fresh()}initGameData()}
+function load(){let raw=null;try{raw=localStorage.getItem('empire_tycoon_v2')}catch(e){}let bad=false;try{let d=JSON.parse(raw);if(validSave(d)){g={...fresh(),...d}}else{if(raw){try{localStorage.setItem('empire_tycoon_unreadable_'+Date.now(),raw)}catch(e){}}bad=!!raw;g=fresh()}}catch(e){if(raw){try{localStorage.setItem('empire_tycoon_unreadable_'+Date.now(),raw)}catch(_){}}bad=!!raw;g=fresh()}initGameData();if(bad){setTimeout(function(){try{var b=document.getElementById('dialogBody'),d2=document.getElementById('dialog');if(b&&d2){b.innerHTML='<div class="eyebrow">ملف محفوظ</div><h2 style="font-size:17px;margin:6px 0 10px">الملف القديم مش مقروء</h2><p class="muted" style="font-size:12.5px;line-height:1.85">فيه ملف محفوظ على الجهاز بس اللعبة مش قادرة تقراه، فبدأت من الأول. الملف القديم محفوظ زي ما هو في التخزين باسم empire_tycoon_unreadable — مش اتمسح.</p><button class="btn green" style="height:46px;margin-top:10px" onclick="closeDialog()">تمام</button>';d2.style.display='flex'}}catch(e){}},900)}}
 function save(){try{localStorage.setItem('empire_tycoon_v2',JSON.stringify(g));return true}catch(e){toast('تعذر الحفظ: مساحة التخزين ممتلئة');return false}}
 function esc(v){return String(v??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]))}
 function validSave(d){
@@ -390,7 +390,7 @@ function validSave(d){
  const str=(v,n)=>typeof v==='string'&&v.length<=n;
  const num=v=>typeof v==='number'&&Number.isFinite(v);
  return str(d.name,24)&&str(d.office,32)&&num(d.cash)&&d.cash>=0&&num(d.day)&&d.day>=1&&d.day<=100000&&num(d.rep)&&d.rep>=0&&d.rep<=100&&num(d.level)&&d.level>=1&&d.level<=10&&num(d.sales)&&d.sales>=0&&num(d.commissions)&&d.commissions>=0&&
- Array.isArray(d.listings)&&d.listings.length<=5000&&d.listings.every(x=>x&&num(x.id)&&str(x.title,100)&&str(x.area,120)&&num(x.price)&&x.price>0&&num(x.commission)&&str(x.kind,40)&&str(x.owner,100))&&
+ Array.isArray(d.listings)&&d.listings.length<=5000&&d.listings.every(x=>x&&num(x.id)&&str(x.title,100)&&str(x.area,120)&&num(x.price)&&x.price>0&&(x.commission==null||num(x.commission))&&(x.kind==null||str(x.kind,40))&&(x.owner==null||str(x.owner,100)))&&
  Array.isArray(d.leads)&&d.leads.length<=5000&&d.leads.every(x=>x&&num(x.id)&&str(x.name,80)&&str(x.job,80)&&str(x.need,80)&&str(x.desc,300)&&num(x.budget)&&num(x.match)&&num(x.trust||0))&&
  Array.isArray(d.owned)&&d.owned.length<=50000&&d.owned.every(x=>x&&num(x.source)&&str(x.title,100)&&str(x.area,120)&&num(x.value)&&num(x.rent)&&num(x.maintenance)&&num(x.condition))&&
  Array.isArray(d.staff)&&d.staff.length<=20&&d.staff.every(x=>str(x,100))&&Array.isArray(d.ledger)&&d.ledger.length<=500&&d.ledger.every(x=>x&&str(x.label,160)&&num(x.amount)&&num(x.day)&&['in','out'].includes(x.type))&&Array.isArray(d.events)&&d.events.length<=100&&d.events.every(x=>str(x,500))&&(d.stocks===undefined||(d.stocks&&typeof d.stocks==='object'&&!Array.isArray(d.stocks)))&&(d.shares===undefined||(d.shares&&typeof d.shares==='object'&&!Array.isArray(d.shares)))&&(d.competitors===undefined||(Array.isArray(d.competitors)&&d.competitors.length<=100));
