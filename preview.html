@@ -1793,6 +1793,10 @@ refill();render();
     var alive = false; try { alive = !!g; } catch (e) { }
     if (!alive || window.__monthBusy) return;
     window.__monthBusy = true;
+    var __t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+    var __T = { start: 0 };
+    function __mark(k) { var n = (window.performance && performance.now) ? performance.now() : Date.now(); __T[k] = Math.round(n - __t0); }
+    __mark('start');
     try {
       var a = snap();
       var ledgerAtStart = (g.ledger || []).length;   /* the window this month's cells are summed over */
@@ -1800,8 +1804,14 @@ refill();render();
       var days = 0, inSum = 0, outSum = 0, stuck = 0, stopReason = '';
       var prevEvents = (g.events || []).slice(0, 80);
       var tToast = window.toast, tTrig = window.triggerMarketEvent;
+      /* THE TICK MUST NOT PAINT OR SAVE 30 TIMES: the month is one state change, so the DOM and the
+         save are held still inside the loop and happen once at the end. Measured before this:
+         121 renders (527ms) and 192 saves (181ms) inside a single tick. */
+      var tRender = window.render, tSave = window.save;
       window.toast = function () { };
       window.triggerMarketEvent = function () { };
+      window.render = function () { };
+      window.save = function () { };
       try {
         var __rollN = Math.max(1, MD - (((g.day || 1) - 1) % MD)); for (var i = 0; i < __rollN; i++) {
           var d0 = g.day, c0 = g.cash;
@@ -1826,11 +1836,14 @@ refill();render();
         }
       } finally {
         window.toast = tToast; window.triggerMarketEvent = tTrig;
+        window.render = tRender; window.save = tSave;
       }
+      __mark('days');
       window.__monthLedger = (g.ledger || []).slice(0, Math.max(0, (g.ledger || []).length - ledgerAtStart));
       var cHook = g.cash;
       if (window.__monthHooks) { for (var hI = 0; hI < window.__monthHooks.length; hI++) { try { window.__monthHooks[hI](days); } catch (eH) { } } }
       var hd = g.cash - cHook; if (hd < 0) outSum += -hd; else inSum += hd;
+      __mark('hooks');
       var b = snap();
       g.__salesAtRoll = g.sales || 0; g.__commAtRoll = g.commissions || 0;
       b.dealsMonth = (g.sales || 0) - salesBase; b.commMonth = (g.commissions || 0) - commBase;
@@ -1857,6 +1870,7 @@ refill();render();
           }
         } catch (e) { evHTML = ''; }
       }
+      __mark('events');
       if (!died && !window.__fastMonth) {
         try {
           var q = window.__evQueue || [];
@@ -1871,6 +1885,7 @@ refill();render();
           else showSummary(a, b, days, inSum, outSum, evs, stopReason, evHTML);
         } catch (e) { }
       }
+      __mark('report');
       try {
         g.ledgerBook = g.ledgerBook || {};
         var mk = 'm' + String((g.monthlife && g.monthlife.mcount) || 0);
@@ -1884,7 +1899,7 @@ refill();render();
         g.ledger = [];
         g.monthIn = 0; g.monthOut = 0;
       } catch (e) { }
-    } finally { window.__monthBusy = false; }
+    } finally { try { if (typeof save === 'function') save(); } catch (eS) { } __mark('end'); window.__tickT = __T; window.__monthBusy = false; }
   }
   function buildSummary(a, b, days, inSum, outSum, evs, stop, evHTML) {
     /* the month's money comes from the ledger, so every payment the cards take is inside the P&L */
