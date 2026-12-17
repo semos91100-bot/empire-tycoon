@@ -246,8 +246,10 @@ header .brand{gap:8px}
 #dash .card{min-width:0;max-width:100%}
 
 /* the month summary must never trap the player: the body scrolls and the way out stays on screen */
-#dialogBody{max-height:calc(100vh - 130px);overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:70px}
-#dialogBody > .btn:last-child{position:sticky;bottom:0;background:#191310;z-index:5;box-shadow:0 -10px 16px rgba(0,0,0,.6);border-top:1px solid #33222A;margin:10px -14px -6px;width:calc(100% + 28px);border-radius:0 0 14px 14px}
+#dialogBody{max-height:calc(100vh - 130px);overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:0}
+#dialogBody > .btn:last-child{position:sticky;bottom:0;background:#191310;z-index:5;box-shadow:0 -10px 16px rgba(0,0,0,.6);border-top:1px solid #33222A;margin:10px -14px 0;width:calc(100% + 28px);border-radius:0 0 14px 14px}
+/* the sticky footer backing used to eat the green button's fill: the label came out dark on dark */
+#dialogBody > .btn.green:last-child{background:#C9A24A;color:#0A0607}
 
 /* ---- global design tokens: one radius scale, one eyebrow, aligned figures, two buttons ---- */
 :root{--r:12px;--r-s:8px;--gold:#C9A24A;--ink:#0A0607;--line:#33222A;--txt:#F4EEE2;--mut:#A5928F;--up:#7EC089;--down:#D97B6D}
@@ -4433,7 +4435,8 @@ refill();render();
       return {
         id: lead.id, name: lead.name || 'عميل', kind: k2,
         area: cityOf(own.area || own.city || '') || String(own.area || own.city || '').split('–').pop().trim(),
-        budget: Math.round((inPool(own.id) ? (lead.budget || own.price) : own.price) * (0.98 + Math.random() * 0.12) / 1000) * 1000,
+        /* the client's budget is the one the leads list shows: no jitter, or the two screens disagree */
+        budget: Math.round((lead.budget || own.price) / 1000) * 1000,
         temp: lead.temp || (lead.temp = pick(['cash', 'hard', 'first'])),
         urgent: lead.urgent || (lead.urgent = pick(['خلال الشهر', 'خلال أسبوعين', 'مش مستعجل'])),
         ceiling: 0, rounds: k2 === 'hotel' ? 5 : 4, hotel: k2 === 'hotel', unitId: own.id, unitTitle: own.title
@@ -4525,7 +4528,17 @@ refill();render();
     if (!fits.type) why.push('النوع غلط (' + TYPE_AR[t] + ' مش ' + TYPE_AR[b.kind] + ')');
     if (!fits.area) why.push('المنطقة غلط (' + (area || 'غير محددة') + ' مش ' + b.area + ')');
     if (!fits.budget) why.push('فوق الميزانية بـ' + nf(price - b.budget) + ' ج.م');
-    return { ok: fits.type && fits.area && fits.budget, why: why, price: price, type: t };
+    /* three states, and the line always says what it is looking at: the player may pitch a near-miss,
+       that is a real broker's move, but the screen never calls it a match when it is not */
+    var state = (fits.type && fits.area && fits.budget) ? 'match' : ((fits.type || fits.area) ? 'close' : 'bad');
+    var want = TYPE_AR[b.kind] + ' في ' + b.area, have = TYPE_AR[t] + ' في ' + (area || 'منطقة غير محددة');
+    var line;
+    if (state === 'match') line = 'مطابقة لطلبه: ' + want + ' وداخل ميزانيته.';
+    else if (state === 'close') line = 'قريب من طلبه: هو عايز ' + want + '، والوحدة ' + have +
+      (fits.type ? ' — النوع مظبوط والمنطقة لأ' : ' — المنطقة مظبوطة والنوع لأ') +
+      (fits.budget ? '.' : '، وكمان فوق ميزانيته بـ' + nf(price - b.budget) + ' ج.م.');
+    else line = 'مش طلبه: هو عايز ' + want + '، والوحدة ' + have + (fits.budget ? '.' : '، وفوق ميزانيته بـ' + nf(price - b.budget) + ' ج.م.');
+    return { ok: state === 'match', state: state, line: line, why: why, price: price, type: t };
   }
 
   /* WHAT THE PLAYER CAN ACTUALLY SELL: his own units, plus the listings he holds a mandate on. */
@@ -4561,7 +4574,10 @@ refill();render();
     if (!list.length) { h += '<div class="empty">محفظتك فاضية ومفيش معروض في السوق.</div>'; }
     list.slice(0, 24).forEach(function (it, k) {
       var f = fitOf(b, it.p);
-      var badge = f.ok ? '<span class="mvchg up">مناسبة</span>' : '<span class="mvchg dn">' + f.why[0] + '</span>';
+      /* the list tells the same truth as the round screen: three states, not a pass/fail */
+      var badge = f.state === 'match' ? '<span class="mvchg up">مطابقة</span>'
+        : f.state === 'close' ? '<span class="mvchg" style="color:#D9B36A">قريبة — ' + (f.why[0] || 'فرق بسيط') + '</span>'
+        : '<span class="mvchg dn">مش طلبه — ' + (f.why[0] || 'نوع ومنطقة') + '</span>';
       h += '<div class="citem" style="' + (f.ok ? '' : 'opacity:.55') + '"><div class="crow"><b style="font-size:13px">' + (it.p.title || 'وحدة') + '</b>' +
         '<span style="font-size:12px;font-variant-numeric:tabular-nums"><span dir="ltr">' + nf(f.price) + '</span></span></div>' +
         '<div class="csmall">' + (it.p.area || it.p.city || '') + ' • ' + TYPE_AR[f.type] + ' ' + badge + '</div>' +
@@ -4575,24 +4591,18 @@ refill();render();
   window.__negChoose = function (k) {
     var b = S, it = (window.__negList || [])[k]; if (!b || !it) return;
     var f = fitOf(b, it.p);
-    if (!f.ok) {
-      /* showing the wrong property costs the meeting, not the game */
-      var gg = G();
-      gg.rep = Math.max(0, (gg.rep || 0) - 1);
-      try { save(); } catch (e) { }
-      modal('<div class="eyebrow">الاجتماع خلص</div><h2 style="font-size:17px;margin:6px 0 10px">' + b.name + ' مشي</h2>' +
-        '<p class="muted" style="font-size:12.5px;line-height:1.8">' + b.name + ' شاف العرض وقال: «' + f.why.join(' و') + '». الاجتماع اتكلف وقتك ونقطة سمعة.</p>' +
-        '<button class="btn green" style="height:46px;margin-top:10px" onclick="closeDialog()">تمام</button>');
-      S = null;
-      return;
-    }
+    /* a near-miss is allowed to be pitched: the client does not walk out on the spot, he pays less for it.
+       The price is where a broker feels it, and the round screen already shows the price. */
+    var missFactor = f.state === 'match' ? 1 : (f.state === 'close' ? 0.94 : 0.88);
     S = Object.assign({}, b, {
+      fitState: f.state, missFactor: missFactor,
+      ceiling: Math.round((b.ceiling || b.budget) * missFactor),
       prop: it.p, src: it.src, idx: it.i, price: f.price,
       floor: Math.round(f.price * (0.88 + Math.random() * 0.08)),   /* hidden: the seller's floor */
       rate: 0.025,                                                  /* the commission the seller will bear */
       rateCap: 0.025 + (b.temp === 'hard' ? 0.004 : 0.008) + (window.__lifeFx ? window.__lifeFx().rateCap : 0),
       round: 0, lastOffer: Math.round(Math.min(b.ceiling, f.price) * (b.temp === 'hard' ? 0.82 : 0.88)),
-      dd: null, fitLine: f.ok ? 'الوحدة مطابقة للطلب: ' + TYPE_AR[f.type] + ' في ' + b.area + ' وداخل ميزانيته' : f.why.join(' و')
+      dd: null, fitLine: f.line, unitType: f.type, unitArea: (it.p.area || it.p.city || '')
     });
     /* PATIENCE: every counter and every commission push costs the client patience, and the
        temperament decides how much he can bear. */
@@ -4619,10 +4629,13 @@ refill();render();
       '<b style="font-size:12.5px" class="' + (b.pat <= 1 ? 'bad' : 'good') + '">' + b.pat + ' من ' + b.patMax + '</b></div>' +
       '<div style="font-size:11px;color:#A5928F;line-height:1.7;margin-bottom:8px">' + (TEMP_PAT[b.temp] || '') + ' كل مقابلة أو طلب عمولة أعلى بياخد من صبره. لو خلص، بيسيب الاجتماع.</div>';
     if (b.dd) h += '<div class="notice" style="margin:8px 0;font-size:11.5px">' + b.dd + '</div>';
+    if (b.floorKnown) h += '<div class="notice" style="margin:6px 0;font-size:11.5px">أرضية البايع: <b dir="ltr">' + money(b.floor) + '</b> — أقل من كده مش هيبيع.</div>';
     h += '<div class="marketblock" style="margin:10px 0"><div style="font-size:12.5px;line-height:1.9">' +
       'عرض العميل الحالي: <b dir="ltr" class="money">' + money(b.lastOffer) + '</b><br>' +
-      'سعرك المطلوب: <b dir="ltr">' + money(b.price) + '</b> — ' +
-      (b.lastOffer >= b.price ? 'عرضه فوق سعرك' : 'ناقص ' + money(b.price - b.lastOffer)) + '</div></div>';
+      'سعرك المطلوب للوحدة: <b dir="ltr">' + money(b.price) + '</b> — ' +
+      (b.lastOffer >= b.price ? 'عرضه فوق سعرك' : 'ناقص ' + money(b.price - b.lastOffer)) + '<br>' +
+      '<span style="font-size:11px;color:#A5928F">عرضه مبني على سعر الوحدة اللي شافها، مش على ميزانيته القصوى — ' +
+      'ميزانيته سقفه المخفي، والسعر اللي قدامه هو اللي بيبدأ منه.</span></div></div>';
     if (b.hotel && !b.dd) h += '<button class="btn alt" style="height:44px;margin-bottom:8px" onclick="__negDD()">اطلب فحص الإشغال والترخيص</button>';
     h += '<button class="btn green" style="height:46px" onclick="__negAccept()">اقبل ' + money(b.lastOffer) + '</button>' +
       '<button class="btn alt" style="height:44px;margin-top:6px" onclick="__negCounter()">قابل بسعر أعلى</button>' +
@@ -4645,6 +4658,19 @@ refill();render();
   window.__negAccept = function () {
     var b = S, gg = G(); if (!b || !gg) return;
     if (b.lastOffer > b.ceiling) { return walk('عرضك فوق سقفه — ' + b.name + ' حس إنك بتضغط عليه ومشي'); }
+    /* the CLIENT agreeing is not the deal: the seller still has to take it, and he will not go under
+       his floor. Without this the player could sell a 1.15M flat for 655k and the screen would call it a win. */
+    if (b.lastOffer < b.floor) {
+      b.floorKnown = true;
+      try { save(); } catch (e) { }
+      modal('<div class="eyebrow">البايع رفض</div><h2 style="font-size:17px;margin:6px 0 10px">' + (b.prop.title || 'الوحدة') + '</h2>' +
+        '<p class="muted" style="font-size:12.5px;line-height:1.85">' + b.name + ' موافق على ' + money(b.lastOffer) + '، بس البايع مش هيبيع بأقل من ' +
+        '<b dir="ltr" style="color:#F4EEE2">' + money(b.floor) + '</b>. الفارق ' + money(b.floor - b.lastOffer) + '.<br>' +
+        'قرّب الاتنين: قابل العميل بسعر أعلى، أو اطلب من البايع ينزل.</p>' +
+        '<button class="btn green" style="height:46px;margin-top:10px" onclick="__negRound()">ارجع للجولة</button>' +
+        '<button class="btn alt" style="height:42px;margin-top:6px" onclick="__negQuit(\'مفيش اتفاق بين سعر البايع وسعر العميل\')">امشي من الصفقة</button>');
+      return;
+    }
     close_deal(b.lastOffer);
   };
 
@@ -4716,11 +4742,19 @@ refill();render();
       '<div class="grid2">' +
       '<div class="stat"><small>السعر</small><b dir="ltr">' + nf(price) + '</b></div>' +
       '<div class="stat"><small>عمولتك (' + (b.rate * 100).toFixed(1) + '%)</small><b dir="ltr">' + nf(commission) + '</b></div></div>' +
-      '<p class="muted" style="font-size:12px;margin-top:8px">' + b.name + ' وافق بعد ' + (b.round + 1) + ' جولة، والقيد اتكتب في الخزينة.</p>' +
+      '<p class="muted" style="font-size:12px;margin-top:8px">' + b.name + ' وافق بعد ' +
+        ((function(n){return n===1?'جولة واحدة':n===2?'جولتين':n+' جولات'})(b.round + 1)) + '، والقيد اتكتب في الخزينة.</p>' +
+      /* what the deal did to the month and to the client, on the screen that announces it */
+      '<div class="muted" style="font-size:11.5px;line-height:1.8;margin-top:6px;border-top:1px solid #33222A;padding-top:8px">' +
+        'أثرها على الشهر: العمولة <b dir="ltr" style="color:#7EC089">+' + nf(commission) + '</b> في الدخل، ' +
+        'والسمعة <b dir="ltr" style="color:#7EC089">+3</b> بقت ' + Math.round(gg.rep || 0) + ' / 100. ' +
+        'ملف ' + b.name + ' اتقفل صفقة مقفولة في دفتر العملاء.' +
+      '</div>' +
       '<button class="btn green" style="height:46px;margin-top:10px" onclick="closeDialog()">تمام</button>');
     S = null;
   }
 
+  window.__negRound = function () { round(); };
   window.__negQuit = function (why) { walk(why); };
   window.__negState = function () { return S ? { round: S.round, price: S.price, offer: S.lastOffer, ceiling: S.ceiling, floor: S.floor, rate: S.rate } : null; };
 
