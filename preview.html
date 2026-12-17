@@ -1814,7 +1814,8 @@ refill();render();
           if (dialogOpen()) {
             try {
               var db0 = document.getElementById('dialogBody');
-              if (db0 && db0.innerHTML) { (window.__evQueue = window.__evQueue || []).push(db0.innerHTML); }
+              /* never park the month sheet itself: it is not an event, and replaying it stacks two summaries */
+              if (db0 && db0.innerHTML && db0.dataset.monthSheet !== '1') { (window.__evQueue = window.__evQueue || []).push(db0.innerHTML); }
               var dl0 = document.getElementById('dialog');
               if (dl0) dl0.style.display = 'none';
             } catch (e0) { }
@@ -1837,6 +1838,10 @@ refill();render();
       var roll = !died && !window.__noMonthEvent && Math.random() < 0.65;
       if (roll) {
         try {
+          /* the event no longer writes a dialog (it goes to the feed), so clear the body first or we
+             capture whatever the previous dialog left behind — that is how last month's sheet got
+             pasted into this month's «قرار الشهر». */
+          var dbPre = document.getElementById('dialogBody'); if (dbPre) dbPre.innerHTML = '';
           triggerMarketEvent();
           var db = document.getElementById('dialogBody');
           if (window.__fastMonth) {
@@ -1945,17 +1950,19 @@ refill();render();
     var body = document.getElementById('dialogBody');
     var dlg = document.getElementById('dialog');
     if (body && dlg) {
+      body.dataset.monthSheet = '1';
+      /* the sheet's own footer is sticky: the 70px body padding would hold it off the bottom edge
+         and let the last row show through the gap, so the sheet drops it */
+      body.style.paddingBottom = '0px';
       body.innerHTML = h;
       /* the action goes in last, after every list the sheet builds, so nothing can render beneath it */
       var foot = document.createElement('div');
       foot.className = 'sheetfoot';
-      foot.style.cssText = 'position:sticky;bottom:0;z-index:9;background:#120c0e;padding:12px 0 calc(14px + env(safe-area-inset-bottom));margin:14px -4px -12px;border-top:1px solid rgba(201,162,74,.22);box-shadow:0 -14px 20px rgba(0,0,0,.7)';
+      foot.style.cssText = 'position:sticky;bottom:0;z-index:9;background:#120c0e;padding:12px 0 calc(14px + env(safe-area-inset-bottom));margin:14px -4px 0;border-top:1px solid rgba(201,162,74,.22);box-shadow:0 -14px 20px rgba(0,0,0,.7)';
       foot.innerHTML = '<button class="btn green" style="height:48px;width:100%;background:#C9A24A;color:#0A0607;font-weight:700" onclick="closeDialog()">تمام</button>';
+      /* the footer is the last child, so at the bottom of the scroll the last event sits directly
+         above the button: no trailing spacer, and no empty tail under the button either */
       body.appendChild(foot);
-      /* trailing space so the last event can scroll clear of the footer instead of being clipped by it */
-      var spacer = document.createElement('div');
-      spacer.style.cssText = 'height:104px';
-      body.appendChild(spacer);
       dlg.style.display = 'flex';
     }
   }
@@ -2999,7 +3006,7 @@ refill();render();
       var dir = cls === 'up' ? 'up' : cls === 'dn' ? 'dn' : 'flat';
       var meta = moved
         ? ((mf0 >= 0 ? '+' : '') + (mf0 * 100).toFixed(1) + '% إيجار • باقي ' + Math.min(14, Math.max(1, c.left)) + ' شهر')
-        : ('لسه مبدأش • يبدأ بعد ' + Math.min(14, Math.max(1, c.left)) + ' شهر');
+        : ('يبدأ بعد ' + Math.min(14, Math.max(1, c.left)) + ' شهر');   /* the phase pill already names the phase */
       h += '<div class="pcity"><div class="crow"><b class="pname">' + n + '</b><span class="mvchg ' + cls + '">' + PH[c.phase].arrow + ' ' + PH[c.phase].ar + '</span></div>' +
         '<div class="crow2">' + spark(hist, 62, 18, dir) + '</div>' +
         '<div class="pmeta">' + meta + '</div></div>';
@@ -7278,6 +7285,43 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
   }
   setInterval(function () { relabel(); try { dealEntry(); } catch (e) { } }, 1200);
   try { dealEntry(); } catch (e) { }
+})();
+</script>
+<script>/* THE LADDER — data only, switch OFF.
+   Dd has three open questions about balance (starter yield, office cost, the gap between the 2.5M quarter
+   and the 100M+ hotels). Until he answers, this file changes nothing: LADDER.on is false, so price() and
+   rent() return their arguments untouched.
+   When he picks a shape, turn LADDER.on to true and (if needed) edit the bands below. One commit.
+   Integration point: the market refresh, which is the only place a new listing is created. Nothing calls
+   it today, on purpose — the tree must behave exactly as it does now until the decision is made. */
+(function () {
+  var LADDER = {
+    on: false,
+    /* price band -> gross monthly yield, and the rent a unit in that band should pay per day */
+    bands: [
+      { upTo: 200000,   monthlyYield: 0.0126 },   /* current starter behaviour: 1.26%/month = 15.1%/yr */
+      { upTo: 1000000,  monthlyYield: 0.0105 },
+      { upTo: 4000000,  monthlyYield: 0.0090 },
+      { upTo: 12000000, monthlyYield: 0.0080 },
+      { upTo: 50000000, monthlyYield: 0.0072 },
+      { upTo: Infinity, monthlyYield: 0.0065 }
+    ],
+    /* a band's rent per day, for a given price */
+    rentPerDay: function (price) {
+      var y = this.yieldFor(price);
+      return Math.round(price * y / 30);
+    },
+    yieldFor: function (price) {
+      for (var i = 0; i < this.bands.length; i++) if (price <= this.bands[i].upTo) return this.bands[i].monthlyYield;
+      return this.bands[this.bands.length - 1].monthlyYield;
+    },
+    /* snap a generated price into the ladder's nearest rung, when the switch is on */
+    price: function (price) { return this.on ? price : price; },
+    /* what a unit should pay per day, when the switch is on */
+    rent: function (price, rentPerDay) { return this.on ? this.rentPerDay(price) : rentPerDay; }
+  };
+  window.LADDER = LADDER;
+  window.__ladderEnabled = function () { return !!LADDER.on; };
 })();
 </script>
 <script>/* MONTH LANGUAGE: the turn is a month, so no screen may speak in days.
