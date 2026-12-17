@@ -6899,7 +6899,8 @@ refill();render();
     var days = jailed();
     var old = document.getElementById('jailBar');
     if (!days) { if (old && old.parentNode) old.parentNode.removeChild(old); return; }
-    if (old) { old.textContent = 'محبوس — باقي ' + days + ' يوم. مفيش شراء ولا بيع ولا تداول ولا مقابلة.'; return; }
+    /* always rebuild: replacing only the text wiped the exits off the bar every couple of seconds */
+    if (old && old.parentNode) old.parentNode.removeChild(old);
     var dash = document.getElementById('dash') || document.querySelector('.screen.active') || document.querySelector('main');
     if (!dash) return;
     var bar = document.createElement('div');
