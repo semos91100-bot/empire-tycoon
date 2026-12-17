@@ -4146,4 +4146,20 @@ refill();render();
   };
 })();
 </script>
+<script>/* Every confirm-guarded action must hand the sheet its own closure. This runs last, after every
+   script has defined its functions, so an action defined late cannot miss its wrapper. */
+(function () {
+  ['buyProperty', 'sellProperty', 'acquire', 'openVenture'].forEach(function (n) {
+    var f = window[n];
+    if (typeof f !== 'function' || f.__q) return;
+    var w = function () {
+      var self = this, args = arguments, fn = f;
+      if (window.__queueAction) window.__queueAction(function () { return fn.apply(self, args); });
+      return fn.apply(self, args);
+    };
+    w.__q = 1;
+    window[n] = w;
+  });
+})();
+</script>
 </body></html>
