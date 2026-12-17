@@ -5562,6 +5562,214 @@ refill();render();
   setTimeout(function () { try { window.__paintHeat(); } catch (e) { } }, 1600);
 })();
 </script>
+<script>/* TWO DECISIONS THAT COME TO THE PLAYER:
+   7. IDLE CASH COSTS. There is a cash ceiling that rises with the company's level, and anything
+      above it is taxed 2.5% a month, so the question becomes «أصرف امتى» instead of «أجمع أكتر».
+   8. DEALS WITH A DEADLINE. A seller in a hurry, a developer who needs his project marketed, and
+      a broker offering a split. Each arrives with a clock measured in days and expires if ignored.
+      An expired deal is the lesson, not a bug. */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  function nf(n) { return Math.round(n || 0).toLocaleString('en-US'); }
+  function money(n) { return nf(n) + ' ج.م'; }
+  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+
+  function D() {
+    var gg = G(); if (!gg) return null;
+    if (!Array.isArray(gg.deals)) gg.deals = [];
+    return gg.deals;
+  }
+  function S() {
+    var gg = G(); if (!gg) return null;
+    if (!gg.monthlife || typeof gg.monthlife !== 'object') gg.monthlife = { items: [], clients: [], threads: [], init: 1, mcount: 0 };
+    return gg.monthlife;
+  }
+
+  /* ---------- 7. the cash ceiling ---------- */
+  window.__cashCap = function () {
+    var gg = G(); if (!gg) return 0;
+    var L = Math.max(1, gg.level || 1);
+    return Math.round(400000 * Math.pow(L, 1.8));
+  };
+  function idleTax(gg) {
+    var cap = window.__cashCap(), over = Math.max(0, (gg.cash || 0) - cap);
+    return Math.round(over * 0.025);
+  }
+
+  /* ---------- 8. incoming deals ---------- */
+  function uid() { return 'dl' + Math.floor(Math.random() * 1e9); }
+  function openUnits(gg) {
+    var s = S();
+    return (gg.listings || []).filter(function (l) {
+      return !l.closed && !(gg.owned || []).some(function (o) { return o.source === l.id; })
+        && !(s && (s.clients || []).some(function (c) { return c.listingId === l.id; }));
+    });
+  }
+  function addDeal(gg, d) {
+    var list = D(); if (!list) return;
+    d.id = uid(); d.arrivedDay = gg.day || 1;
+    d.expiresDay = (gg.day || 1) + d.days;
+    list.push(d);
+    if (list.length > 4) list.splice(0, list.length - 4);
+    try { event('عرض جديد: ' + d.title + ' — باقي ' + d.days + ' يوم.'); } catch (e) { }
+  }
+  function gen(gg) {
+    var list = D(); if (!list) return;
+    var units = openUnits(gg);
+    if (!units.length) return;
+    var roll = Math.random();
+    if (roll < 0.45) {
+      /* a seller in a hurry: a unit below market, cash today, the clock is short */
+      var u = units[Math.floor(Math.random() * units.length)];
+      var cut = 0.07 + Math.random() * 0.09;
+      var price = Math.round((u.price || u.value || 0) * (1 - cut));
+      addDeal(gg, {
+        kind: 'flash', title: 'بايع مستعجل', who: u.owner || 'مالك', unitId: u.id, price: price,
+        value: Math.round(u.price || u.value || 0), days: 1 + Math.floor(Math.random() * 6),
+        note: u.title + ' • السوق ' + money(u.price || u.value) + ' وهو عايز ' + money(price) + ' كاش النهاردة (-' + Math.round(cut * 100) + '%)'
+      });
+    } else if (roll < 0.78) {
+      /* a developer who needs his project marketed: a deposit now, a fee later, a risk */
+      var fee = 60000 + Math.floor(Math.random() * 90000);
+      addDeal(gg, {
+        kind: 'mandate', title: 'مطوّر عايز تسويق', who: 'شركة تطوير', fee: fee,
+        deposit: Math.round(fee * 0.2), days: 2 + Math.floor(Math.random() * 5),
+        note: 'عايزك تسوّق مشروعه: بتدفع ' + money(Math.round(fee * 0.2)) + ' مواد تسويق دلوقتي، وتقبض ' + money(fee) + ' بعد شهرين لو المشروع مشي (واحتمال إنه يتأجل)'
+      });
+    } else {
+      /* a broker offering half a commission: it becomes a real client in your book */
+      var u2 = units[Math.floor(Math.random() * units.length)];
+      addDeal(gg, {
+        kind: 'split', title: 'وسيط بيعرض مناصفة', who: 'وسيط', unitId: u2.id,
+        days: 1 + Math.floor(Math.random() * 4),
+        note: u2.title + ' • عنده عميل جاهز وعايز نص العمولة — العميل بيدخل دفترك بثقة عالية'
+      });
+    }
+  }
+
+  window.__dealTake = function (id) {
+    var gg = G(), list = D(); if (!gg || !list) return;
+    var d = list.filter(function (x) { return x.id === id; })[0];
+    if (!d) return;
+    if (d.kind === 'flash') {
+      if (gg.cash < d.price) { try { toast('محتاج ' + money(d.price)); } catch (e) { } return; }
+      var u = (gg.listings || []).filter(function (x) { return x.id === d.unitId; })[0];
+      if (!u || u.closed) { try { toast('الوحدة اتباعت خلاص'); } catch (e) { } list.splice(list.indexOf(d), 1); render(); return; }
+      gg.cash -= d.price; u.closed = true;
+      gg.owned = gg.owned || [];
+      gg.owned.push({ source: u.id, title: u.title, value: d.value, rent: u.rent || Math.round(d.value * 0.00042), condition: 100, area: u.area, type: u.type });
+      try { tx('شراء مستعجل — ' + u.title, d.price); } catch (e) { }
+      try { event('اشتريت ' + u.title + ' من بايع مستعجل بـ' + money(d.price) + ' وقيمته السوقية ' + money(d.value) + '.'); } catch (e) { }
+    } else if (d.kind === 'mandate') {
+      if (gg.cash < d.deposit) { try { toast('محتاج ' + money(d.deposit)); } catch (e) { } return; }
+      gg.cash -= d.deposit;
+      try { tx('مواد تسويق — ' + d.who, d.deposit); } catch (e) { }
+      var s = S();
+      if (s) {
+        s.threads = s.threads || [];
+        s.threads.push({ dealId: d.id, due: (s.mcount || 0) + 2, fee: d.fee, kind: 'mandate' });
+      }
+      try { event('اتفقت مع ' + d.who + ': دفعت ' + money(d.deposit) + ' وتسويق المشروع بدأ — القبض بعد شهرين.'); } catch (e) { }
+    } else if (d.kind === 'split') {
+      var s2 = S(), u3 = (gg.listings || []).filter(function (x) { return x.id === d.unitId; })[0];
+      if (!s2 || !u3) { try { toast('الفرصة اتأجلت'); } catch (e) { } list.splice(list.indexOf(d), 1); render(); return; }
+      s2.clients = s2.clients || [];
+      s2.clients.push({ id: 'c' + Math.floor(Math.random() * 1e9), name: 'عميل ' + d.who, listingId: u3.id, budget: Math.round((u3.price || 0) * 1.05), trust: 55, met: false, split: 0.5 });
+      try { event('قبلت مناصفة الوسيط: العميل دخل دفترك على ' + u3.title + ' — عمولتك هتتقسم نصين.'); } catch (e) { }
+    }
+    list.splice(list.indexOf(d), 1);
+    try { save(); render(); } catch (e) { }
+  };
+  window.__dealSkip = function (id) {
+    var list = D(); if (!list) return;
+    var d = list.filter(function (x) { return x.id === id; })[0];
+    if (!d) return;
+    list.splice(list.indexOf(d), 1);
+    try { event('فوّتت عرض ' + d.title + ' (' + d.who + ').'); } catch (e) { }
+    try { save(); render(); } catch (e) { }
+  };
+
+  /* ---------- the card ---------- */
+  function paint() {
+    var gg = G(), list = D(); if (!gg || !list) return;
+    var dash = document.getElementById('dash'); if (!dash) return;
+    var box = document.getElementById('dealBox');
+    if (!box) {
+      box = document.createElement('div'); box.id = 'dealBox'; box.className = 'card';
+      /* at the top of the dashboard: something is waiting for him the moment he opens the app */
+      var top = document.getElementById('lvlBox') || dash.firstChild;
+      if (top && top.parentNode) top.parentNode.insertBefore(box, top);
+      else dash.appendChild(box);
+    }
+    var cap = window.__cashCap(), over = Math.max(0, (gg.cash || 0) - cap), tax = Math.round(over * 0.025);
+    var pct = cap ? Math.min(100, Math.round((gg.cash || 0) / cap * 100)) : 0;
+    var h = '<div class="row"><h2>الكاش الراكد</h2><span class="pill ' + (over > 0 ? 'bad' : 'good') + '">سقفك ' + nf(cap) + '</span></div>' +
+      '<div style="height:9px;border-radius:5px;background:#33222A;overflow:hidden;margin:4px 0 6px"><div style="height:9px;width:' + pct + '%;background:' + (over > 0 ? '#B5372C' : '#C9A24A') + '"></div></div>' +
+      '<div style="font-size:11px;color:#A5928F;line-height:1.75">' +
+      (over > 0
+        ? 'فوق السقف <b style="color:#D97B6D">' + money(over) + '</b> وبتدفع عليه <b>' + money(tax) + '</b> كل شهر. السقف بيزيد مع مستواك: حوّل الكاش لأصول أو صفقات قبل آخر الشهر.'
+        : 'الكاش تحت سقفك. فوق السقف بيتحاسب 2.5% شهرياً، والسقف بيزيد مع مستواك.') +
+      '</div>';
+
+    h += '<div class="row" style="margin-top:10px"><h2>عروض بوقت</h2><span class="pill">' + list.length + '</span></div>';
+    if (!list.length) h += '<p class="muted">مفيش عروض مستنية. العروض بتيجي من ملاك مستعجلين ومن مطورين ووسطاء، وكل واحد ليه ميعاد.</p>';
+    list.forEach(function (d) {
+      var left = Math.max(0, (d.expiresDay || 0) - (gg.day || 1));
+      h += '<div class="citem"><div class="crow"><b style="font-size:12.5px">' + esc(d.title) + '</b>' +
+        '<span class="mvchg ' + (left <= 2 ? 'dn' : 'flat') + '">باقي ' + left + ' يوم</span></div>' +
+        '<div class="csmall">' + esc(d.who) + ' • ' + esc(d.note) + '</div>' +
+        '<div class="grid2"><button class="btn green smallbtn" onclick="__dealTake(\'' + d.id + '\')">' +
+        (d.kind === 'flash' ? 'اشتري • ' + nf(d.price) : d.kind === 'mandate' ? 'اتفق • ' + nf(d.deposit) : 'خد النص') + '</button>' +
+        '<button class="btn alt smallbtn" onclick="__dealSkip(\'' + d.id + '\')">فوّت</button></div></div>';
+    });
+    box.innerHTML = h;
+  }
+  window.__paintDeals = paint;
+
+  /* ---------- month: expire, tax, and maybe a new deal ---------- */
+  var _hooks = window.__monthHooks || (window.__monthHooks = []);
+  _hooks.push(function (days) {
+    if (!(days >= 25)) return;
+    var gg = G(), list = D(), s = S();
+    if (!gg || !list) return;
+    /* the tax on idle cash */
+    var tax = idleTax(gg);
+    if (tax > 0) {
+      gg.cash -= tax;
+      try { tx('ضريبة كاش راكد — فوق السقف', tax); } catch (e) { }
+      try { event('دفعت ' + money(tax) + ' ضريبة على كاش فوق سقفك (' + money(window.__cashCap()) + ').'); } catch (e) { }
+    }
+    /* expired offers */
+    list.slice().forEach(function (d) {
+      if ((gg.day || 1) >= (d.expiresDay || 0)) {
+        list.splice(list.indexOf(d), 1);
+        try { event('فاتت الفرصة: ' + d.title + ' من ' + d.who + ' — الميعاد خلص.'); } catch (e) { }
+      }
+    });
+    /* a mandate that came due */
+    if (s && Array.isArray(s.threads)) {
+      s.threads.slice().forEach(function (t) {
+        if (t.kind !== 'mandate' || t.due > (s.mcount || 0)) return;
+        s.threads.splice(s.threads.indexOf(t), 1);
+        if (Math.random() < 0.8) {
+          gg.cash += t.fee;
+          try { tx('أتعاب تسويق مشروع', t.fee, 'in'); } catch (e) { }
+          try { event('المطوّر حوّل أتعاب التسويق: ' + money(t.fee) + '.'); } catch (e) { }
+        } else {
+          try { event('المطوّر أجّل المشروع — أتعاب التسويق ضاعت.'); } catch (e) { }
+        }
+      });
+    }
+    gen(gg);
+    try { save(); } catch (e) { }
+    try { paint(); } catch (e) { }
+  });
+
+  var _render = window.render;
+  if (typeof _render === 'function') window.render = function () { var r = _render.apply(this, arguments); try { paint(); } catch (e) { } return r; };
+  setTimeout(paint, 450); setTimeout(paint, 1500);
+})();
+</script>
 <script>/* STARTING CASH: a new game always starts at 150,000 pounds, and no old save can leak a bigger
    number into it. The base build starts at 15,000 and a loaded save merges over it, so both
    paths are pinned here. */
