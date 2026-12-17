@@ -529,7 +529,7 @@ function validSave(d){
 }
 function toast(t){$('toast').textContent=t;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2300)}
 function event(t){g.events.unshift(t);g.events=g.events.slice(0,12)}
-function tx(label,amount,type='out'){if(!Number.isFinite(amount))throw new Error('tx: non-finite amount for '+label);if(!Number.isFinite(g.cash))throw new Error('tx: cash is not a number');if(!amount)return;g.ledger.unshift({day:g.day,m:(g.monthlife?g.monthlife.mcount:0),label,amount,type});if(g.ledger.length>400)g.ledger.length=400;if(type==='in')g.monthIn=(g.monthIn||0)+amount;else if(type==='out')g.monthOut=(g.monthOut||0)+amount;g.cash=Math.round((g.cash||0)*100)/100}
+function tx(label,amount,type='out'){if(!Number.isFinite(amount))throw new Error('tx: non-finite amount for '+label);if(!Number.isFinite(g.cash))throw new Error('tx: cash is not a number');if(!amount)return;g.ledger.unshift({day:g.day,m:(g.monthlife?g.monthlife.mcount:0),label,amount,type,nc:(arguments[3]?1:0)});if(g.ledger.length>400)g.ledger.length=400;if(type==='in')g.monthIn=(g.monthIn||0)+amount;else if(type==='out')g.monthOut=(g.monthOut||0)+amount;g.cash=Math.round((g.cash||0)*100)/100}
 function begin(){let n=$('name').value.trim();if(!n){toast('اكتب اسمك أولاً');return}g.name=n;g.office=$('office').value.trim()||base.office;if(!g.leads.length){g.leads=base.leadPool.slice(0,3).map(x=>({...JSON.parse(JSON.stringify(x)),id:g.nextId++,met:false,trust:0,closed:false}));}save();$('intro').style.display='none';render();toast('أهلاً يا '+n+'! عندك 3 عملاء محتملين في أول يوم.')}
 function nav(id){document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.id===id));if(id==='market')renderMarket();else if(id==='properties')renderProperties();else if(id==='business')renderBusiness();else if(id==='ledger')renderLedger();else if(id==='leads')renderLeads();else render()}
 function netWorth(){return Math.round(g.cash+g.owned.reduce((a,p)=>a+p.value,0)+stockPortfolioValue()-(g.loan||0)-g.owned.reduce((a,p)=>a+(p.mortgage&&p.mortgage.balance>0?p.mortgage.balance/1.12:0),0))}
@@ -561,7 +561,7 @@ function upgrade(){let ot=(g.officeTier||1);let cost=ot===1?8000:25000;if(ot>=3)
 function openVenture(type){let configs={hotel:{name:'إدارة فندق صغير',cost:120000,desc:'ادخل قطاع الضيافة وحقق دخلاً شهرياً أعلى.'},factory:{name:'ورشة تجهيز أثاث',cost:80000,desc:'نشاط إنتاجي صغير يجهز وحدات العقارات.'},trade:{name:'شركة تجارة مواد بناء',cost:60000,desc:'شراء مواد بالجملة وبيعها بهامش ربح.'}};
 let c=configs[type];if(g.ventures?.includes(type)){toast('هذا المشروع مملوك بالفعل');return}if(netWorth()<100000||g.cash<c.cost){toast('تحتاج صافي ثروة 100 ألف وسيولة '+fmt(c.cost));return}
 if(!confirm('تأسيس '+c.name+' بتكلفة '+fmt(c.cost)+'؟'))return;g.cash-=c.cost;g.ventures=g.ventures||[];g.ventures.push(type);g.businessIncome=(g.businessIncome||0)+(type==='hotel'?850:type==='factory'?550:450);tx('تأسيس '+c.name,c.cost);event('أسست '+c.name+'. بدأت إمبراطوريتك تتوسع خارج الوساطة العقارية.');save();render();toast('تم تأسيس المشروع')}
-function advanceDay(){let cost=dailyCost(),inc=dailyIncome()+(g.businessIncome||0);let d0=g.cash;let real=0,paid=0;if(g.cash+inc<cost){event('عجز سيولة: مصاريف اليوم اتأجلت');g.cash=0;}else{g.cash+=inc-cost;}real=Math.round((g.cash-d0)*100)/100;paid=Math.round((inc-real)*100)/100;tx('دخل الإيجارات والمشاريع',inc,'in');tx('مصاريف تشغيل ورواتب',paid);g.day++;updateMarket();if(g.cash>7000&&Math.random()<.06&&typeof window.feedPush==='function'){window.feedPush({cat:'market',title:'عرض استثماري مشبوه',desc:'وسيط مجهول بيعرض عائد كبير في وقت قصير. لو دخلت، الخسارة ممكنة — القرار قرارك.',opts:[{label:'ادخل بـ 5,000 ج.م',key:'scamRisk'},{label:'ارفض العرض',key:'refuse'}]});}if(false){let loss=0;event('تعرضت للاحتيال في صفقة استثمارية وخسرت '+fmt(loss)+'. يمكنك الإبلاغ ومحاولة استرداد جزء من المبلغ.');}if(g.loan>0){let interest=Math.ceil(g.loan*(g.loanRate||.003));g.loan+=interest;tx('فوائد القرض اليومية (على المديونية)',interest,'debt');event('أضيفت فوائد يومية للقرض بقيمة '+fmt(interest)+'.')}if(g.day%7===0){let bonus=g.rep*35;g.cash+=bonus;tx('مكافأة السمعة الأسبوعية',bonus,'in');event('سمعتك في السوق جلبت لك إحالات وعملاء جدد بقيمة '+fmt(bonus)+'.')}
+function advanceDay(){let cost=dailyCost(),inc=dailyIncome()+(g.businessIncome||0);let d0=g.cash;let real=0,paid=0;if(g.cash+inc<cost){event('عجز سيولة: مصاريف اليوم اتأجلت');g.cash=0;}else{g.cash+=inc-cost;}real=Math.round((g.cash-d0)*100)/100;paid=Math.round((inc-real)*100)/100;tx('دخل الإيجارات والمشاريع',inc,'in');tx('مصاريف تشغيل ورواتب',paid);g.day++;updateMarket();if(g.cash>7000&&Math.random()<.06&&typeof window.feedPush==='function'){window.feedPush({cat:'market',title:'عرض استثماري مشبوه',desc:'وسيط مجهول بيعرض عائد كبير في وقت قصير. لو دخلت، الخسارة ممكنة — القرار قرارك.',opts:[{label:'ادخل بـ 5,000 ج.م',key:'scamRisk'},{label:'ارفض العرض',key:'refuse'}]});}if(false){let loss=0;event('تعرضت للاحتيال في صفقة استثمارية وخسرت '+fmt(loss)+'. يمكنك الإبلاغ ومحاولة استرداد جزء من المبلغ.');}if(g.loan>0){let interest=Math.ceil(g.loan*(g.loanRate||.003));g.loan+=interest;tx('فوائد القرض اليومية',interest,'out',1);event('أضيفت فوائد يومية للقرض بقيمة '+fmt(interest)+'.')}if(g.day%7===0){let bonus=g.rep*35;g.cash+=bonus;tx('مكافأة السمعة الأسبوعية',bonus,'in');event('سمعتك في السوق جلبت لك إحالات وعملاء جدد بقيمة '+fmt(bonus)+'.')}
 if(Math.random()<.28){let e=['ارتفع الطلب على الوحدات السكنية في القاهرة هذا الأسبوع.','أعلنت شركة تطوير عن مشروع جديد في الساحل الشمالي.','زيادة تكاليف الصيانة أثرت على بعض الملاك.','موسم السياحة يرفع الاهتمام بالعقارات الساحلية.'][Math.floor(Math.random()*4)];event('خبر السوق: '+e)}
 save();render();toast('السنة '+Math.floor((Math.floor(((g.day-1)/30))/12)+1)+' • شهر '+((Math.floor((g.day-1)/30))%12+1)+' • صافي حركة الشهر '+fmt((inc-cost)*30));if(Math.random()<.65)triggerMarketEvent()}
 function triggerMarketEvent(){
@@ -1925,7 +1925,9 @@ refill();render();
         var fin = /رأس المال|تمويل بنكي/.test(e.label || '');
         /* the opening capital opened the account before month 1 and lives in its own «قبل أول شهر»
            block: counting it here would make the month's net disagree with the block that draws it */
-        if (!/رأس المال/.test(e.label || '')) ledgerCash += (e.type === 'in' ? amt : -amt);
+        /* a line can record a movement the account did not make (loan interest goes onto the debt, not
+           out of cash): it is information for the player and must not enter the month's cash sum */
+        if (!e.nc && !/رأس المال/.test(e.label || '')) ledgerCash += (e.type === 'in' ? amt : -amt);
         if (fin) return;   /* capital and bank financing are cash, not income */
         if (e.type === 'in') lin += amt; else lout += amt;
       });
@@ -2903,11 +2905,21 @@ refill();render();
       var oldD = document.getElementById('accNums'); if (oldD) oldD.remove();
       if (card) {
         var mn = null, mnLab = '', cur = (gg.monthlife && gg.monthlife.mcount) || 0;
-        var kk = Object.keys(book).sort(function (a, b) { return (parseInt(String(b).replace(/\D/g, ''), 10) || 0) - (parseInt(String(a).replace(/\D/g, ''), 10) || 0); });
-        if (kk.length) {
-          mn = 0; (book[kk[0]] || []).forEach(function (e) { mn += (e.type === 'in' ? (e.amount || 0) : -(e.amount || 0)); });
-          var nn = String(kk[0]).replace(/\D/g, '');
-          mnLab = nn === '0' ? 'قبل أول شهر' : ('آخر شهر مسجّل — ' + monLabel(nn));
+        /* the header must name the month whose rows are under it. The current month is drawn first,
+           so when it has lines the header is the current month; only when it is empty does the newest
+           archived month get the header. */
+        var curRows = (gg.ledger || []).filter(function (e) { return (e.amount || 0) !== 0; });
+        if (curRows.length) {
+          mn = 0; curRows.forEach(function (e) { mn += (e.type === 'in' ? (e.amount || 0) : -(e.amount || 0)); });
+          var curMonth = Math.floor(((gg.day || 1) - 1) / 30) + 1;
+          mnLab = 'الشهر الحالي — ' + monLabel(curMonth);
+        } else {
+          var kk = Object.keys(book).sort(function (a, b) { return (parseInt(String(b).replace(/\D/g, ''), 10) || 0) - (parseInt(String(a).replace(/\D/g, ''), 10) || 0); });
+          if (kk.length) {
+            mn = 0; (book[kk[0]] || []).forEach(function (e) { mn += (e.type === 'in' ? (e.amount || 0) : -(e.amount || 0)); });
+            var nn = String(kk[0]).replace(/\D/g, '');
+            mnLab = nn === '0' ? 'قبل أول شهر' : ('آخر شهر مسجّل — ' + monLabel(nn));
+          }
         }
         var d = document.createElement('details'); d.id = 'accNums';
         d.style.cssText = 'margin:0 0 8px';
@@ -6389,7 +6401,19 @@ refill();render();
       e.path = (e.path || 0) + 1;
       if (e.path >= 100 && e.rank < 5) { e.rank++; e.path = 0; try { event('ترقّيت لرتبة ' + ((['تاجر مبتدئ', 'وسيط معروف', 'رجل أعمال', 'صاحب إمبراطورية', 'قطب المدينة'])[e.rank - 1])); } catch (x) { } }
     } else if (it.kind === 'contra') {
-      try { contraOpen(it.code); var el2 = document.getElementById('cqty'); if (el2) { el2.value = q; contraCalc(); contraDo(mode === 'buy' ? 'buy' : 'sell'); } } catch (x) { }
+      /* a contraband trade goes through its own screen, which needs a quantity and a reputation the
+         player may not have. If that screen did not open, say so and stay put: closing the dialog here
+         is what made the button look dead. */
+      var did = false;
+      try {
+        contraOpen(it.code);
+        var el2 = document.getElementById('cqty');
+        if (el2) { el2.value = Math.max(1, q || 1); contraCalc(); contraDo(mode === 'buy' ? 'buy' : 'sell'); did = true; }
+      } catch (x) { }
+      if (!did) {
+        try { toast('مش هتقدر تتاجر في البضاعة دي دلوقتي — محتاجة سمعة أعلى أو السوق قافل'); } catch (x) { }
+        return;
+      }
       try { closeDialog(); } catch (x) { }
       try { save(); render(); } catch (x) { }
       return;
@@ -6821,6 +6845,8 @@ refill();render();
     return until > day ? Math.max(0, until - day) : 0;
   }
   window.__jailDays = jailed;
+  /* the rest of the game (and any guard written against window.inJail) needs the flag, not a private function */
+  try { Object.defineProperty(window, 'inJail', { get: function () { return jailed() > 0; }, configurable: true }); } catch (e0) { window.inJail = function () { return jailed() > 0; }; }
   function refuse() {
     var days = jailed();
     try {
@@ -6835,7 +6861,8 @@ refill();render();
     return false;
   }
   window.__jailRefuse = refuse;
-  ['__empBuyProp', '__empSellProp', '__mktDo', 'contraDo', 'beginMeet', 'buyProperty', 'sellProperty', '__empTrade', '__stkTrade'].forEach(function (fn) {
+  /* __pipeMeet is what the client button actually calls; beginMeet is only the base path */
+  ['__empBuyProp', '__empSellProp', '__mktDo', 'contraDo', 'beginMeet', '__pipeMeet', 'buyProperty', 'sellProperty', '__empTrade', '__stkTrade'].forEach(function (fn) {
     var orig = window[fn];
     if (typeof orig !== 'function') return;
     window[fn] = function () {
