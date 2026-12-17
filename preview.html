@@ -2705,7 +2705,7 @@ refill();render();
         own = '<div style="font-size:11px;color:#A5928F;margin:2px 0 6px" dir="ltr">تملك ' + q + ' • متوسط ' + nf2(avg || price) +
           ' • <span style="color:' + (pl >= 0 ? '#7EC089' : '#D97B6D') + '">' + (pl >= 0 ? '+' : '') + money(pl) + '</span></div>';
       } else {
-        own = '<div style="font-size:11px;color:#A5928F;margin:2px 0 6px">مش شاري منها حاجة</div>';
+        own = '<div style="font-size:11px;color:#A5928F;margin:2px 0 6px">مفيش أسهم هنا لسه — تقدر تشتري من تحت</div>';
       }
       var qq = qtyOf(code);
       h += '<div style="border-top:1px solid #33222A;padding-top:10px;margin-top:10px">' +
@@ -2727,7 +2727,7 @@ refill();render();
         (function () {
           /* SELL: the path existed in the trade handler and had no button, which is the same as not
              existing for the player. One row: sell the chosen quantity, or empty the position. */
-          if (!q) return '<div style="font-size:11px;color:#A5928F;margin-top:6px">مفيش أسهم في السهم ده تتباع</div>';
+          if (!q) return '<div style="font-size:11px;color:#A5928F;margin-top:6px">البيع بيتفتح لما يكون معاك أسهم هنا</div>';
           var over = qq > q;
           var sellBtn = over
             ? '<button class="btn alt" disabled style="flex:1;height:36px;font-size:11.5px;opacity:.4">بيع ' + qq + ' — عندك ' + q + ' بس</button>'
@@ -4274,7 +4274,7 @@ refill();render();
     var pp = Math.round((gg.rivalPressure || 0) * 10) / 10;
     var h = '<div class="row"><h2>شهرك</h2><span class="pill">' + s.items.length + ' قرار</span></div>' +
       '<div class="row"><span class="muted">ضغط المنافسين</span><b class="' + (pp >= 3 ? 'bad' : 'good') + '">' + pp + ' من 10</b></div>' +
-      '<div style="font-size:10.5px;color:#A5928F;margin:-2px 0 8px;line-height:1.7">كل نقطة ضغط بتقلل احتمال إتمام أي صفقة 4 نقاط من 100 (لحد 20 نقطة). بينزل لما تكسب منافس وبيزيد لما ياخد منك عميل.</div>';
+      '<div style="font-size:10.5px;color:#A5928F;margin:-2px 0 8px;line-height:1.7">كل نقطة ضغط بتنقّص احتمال إتمام أي صفقة 4 نقاط من 100، بحد أقصى 20 نقطة. بتنزل لما تكسب منافس، وبتزيد لما ياخد منك عميل.</div>';
     s.items.forEach(function (it) {
       if (it.kind === 'closing') {
         var cl0 = lead(gg, it.leadId), cp0 = listing(gg, it.listingId);
@@ -5535,7 +5535,7 @@ refill();render();
     if (more && !document.getElementById('lifeEntry')) {
       var b = document.createElement('button');
       b.id = 'lifeEntry'; b.className = 'moreitem';
-      b.innerHTML = '<span style="font-size:16px;color:#C9A24A">◆</span><span><b style="font-size:13px">حياتي</b><div style="font-size:11px;color:#A5928F">حاجات لنفسك، ولكل واحدة تأثير</div></span><span>›</span>';
+      b.innerHTML = '<span style="font-size:16px;color:#C9A24A">◆</span><span><b style="font-size:13px">حياتي</b><div style="font-size:11px;color:#A5928F">حاجات لنفسك، وكل واحدة ليها تأثير</div></span><span>›</span>';
       b.onclick = function () { nav('life'); };
       more.insertBefore(b, more.firstChild);
     }
@@ -5634,7 +5634,7 @@ refill();render();
       var area = p ? (cityOf(p.area || p.city || '') || String(p.area || p.city || '')) : '—';
       h += '<div class="citem"><div class="crow"><b style="font-size:12.5px">' + esc(c.name) + '</b>' +
         '<span style="font-size:11px;color:#A5928F">ثقة ' + Math.round(c.trust || 0) + ' / 100</span></div>' +
-        '<div class="csmall">بيدور على ' + typeAr(t) + ' في ' + esc(area) + (p ? ' • ' + esc(p.title) : '') +
+        '<div class="csmall">بيدور على ' + typeAr(t) + ' في ' + esc(area) + (p ? ' • العقار: ' + esc(p.title) : '') +
         ' • ميزانيته <b dir="ltr" style="color:#F4EEE2">' + nf(c.budget) + '</b> ج.م</div>' +
         '<button class="btn green smallbtn" style="width:100%;margin-top:6px" onclick="__pipeMeet(\'' + c.id + '\')">قابل العميل</button></div>';
     });
