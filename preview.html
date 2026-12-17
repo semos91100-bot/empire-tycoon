@@ -5981,7 +5981,8 @@ refill();render();
     var mode = e.mode || 'buy', list = rows(cat);
     var open = list.filter(function (r) { return !r.locked; });
     var locked = list.filter(function (r) { return r.locked; });
-    var h = '<div style="display:flex;border-bottom:1px solid #33222A">' +
+    var h = (window.__mktEvBanner ? window.__mktEvBanner() : '') +
+      '<div style="display:flex;border-bottom:1px solid #33222A">' +
       '<button onclick="__mktMode(\'buy\')" style="flex:1;height:42px;background:' + (mode === 'buy' ? '#2A1D24' : 'transparent') + ';border:0;color:' + (mode === 'buy' ? '#C9A24A' : '#A5928F') + ';font-family:inherit;font-size:13px;font-weight:600">شراء</button>' +
       '<button onclick="__mktMode(\'sell\')" style="flex:1;height:42px;background:' + (mode === 'sell' ? '#2A1D24' : 'transparent') + ';border:0;color:' + (mode === 'sell' ? '#C9A24A' : '#A5928F') + ';font-family:inherit;font-size:13px;font-weight:600">بيع</button></div>' +
       '<div style="display:grid;grid-template-columns:1.5fr .9fr .55fr .9fr;gap:4px;padding:7px 10px;font-size:9.5px;color:#A5928F;border-bottom:1px solid #241820">' +
@@ -6169,6 +6170,84 @@ refill();render();
   var _render = window.render;
   if (typeof _render === 'function') window.render = function () { var r = _render.apply(this, arguments); try { paint(); } catch (e) { } return r; };
   setTimeout(paint, 400); setTimeout(paint, 1200); setTimeout(paint, 2400);
+})();
+</script>
+<script>/* MARKET EVENTS WITH A COUNTDOWN: a disruption in one city for a few days moves the price of one
+   good, and the market says so on screen with the days left. */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  var GOODS = [['steel', 'حديد تسليح'], ['cement', 'أسمنت'], ['tiles', 'سيراميك'], ['wood', 'خشب موسكي'], ['marble', 'رخام']];
+  var CITIES = ['القاهرة', 'الإسكندرية', 'الغردقة', 'المنصورة'];
+  var KINDS = [
+    { ar: 'تعطل لوجستي', mult: 1.28, up: true },
+    { ar: 'نقص في المخزون', mult: 1.38, up: true },
+    { ar: 'غرق السوق', mult: 0.78, up: false }
+  ];
+  function E() {
+    var gg = G(); if (!gg) return null;
+    if (!gg.mktEv || typeof gg.mktEv !== 'object') gg.mktEv = null;
+    return gg.mktEv;
+  }
+  window.__mktEv = function () { var e = E(); return (e && e.daysLeft > 0) ? e : null; };
+  var _priceIn = window.__empPriceIn;
+  if (typeof _priceIn === 'function') {
+    window.__empPriceIn = function (city, k) {
+      var p = _priceIn.apply(this, arguments);
+      var e = window.__mktEv();
+      if (e && e.code === k && e.city === city) p = Math.round(p * e.mult);
+      return p;
+    };
+  }
+  window.__mktEvBanner = function () {
+    var e = window.__mktEv(); if (!e) return '';
+    return '<div style="margin:0;padding:9px 11px;border-bottom:1px solid #33222A;background:' + (e.up ? '#2A1815' : '#152018') + ';font-size:11.5px;line-height:1.7;color:#E8DFD2">' +
+      '<b style="color:' + (e.up ? '#D9803A' : '#7EC089') + '">حدث سوق:</b> ' + e.kindAr + ' في ' + e.city +
+      ' • باقي <b dir="ltr">' + e.daysLeft + '</b> يوم • ' + e.name + ' <b dir="ltr">×' + e.mult.toFixed(2) + '</b>' +
+      '<div style="color:#A5928F;font-size:10.5px;margin-top:2px">السعر في المدينة دي اتغير للمدة دي — اشتري من مدينة تانية أو استغل الفرق.</div></div>';
+  };
+  function paintBanner() {
+    var host = document.getElementById('empire'); if (!host) return;
+    var old = document.getElementById('mktEvBar'); if (old && old.parentNode) old.parentNode.removeChild(old);
+    var e = window.__mktEv(); if (!e) return;
+    var table = host.querySelector('.card');
+    var bar = document.createElement('div');
+    bar.id = 'mktEvBar';
+    bar.style.cssText = 'margin:8px 0;padding:9px 11px;border-radius:12px;border:1px solid ' + (e.up ? '#7A3B2E' : '#2F5B3A') + ';background:' + (e.up ? '#2A1815' : '#152018') + ';font-size:11.5px;line-height:1.7;color:#E8DFD2';
+    bar.innerHTML = '<b style="color:' + (e.up ? '#D9803A' : '#7EC089') + '">حدث سوق:</b> ' + e.kindAr + ' في ' + e.city +
+      ' • باقي <b dir="ltr">' + e.daysLeft + '</b> يوم • ' + e.name + ' <b dir="ltr">×' + e.mult.toFixed(2) + '</b>' +
+      '<div style="color:#A5928F;font-size:10.5px;margin-top:2px">السعر في المدينة دي اتغير للمدة دي — اشتري من مدينة تانية أو استغل الفرق.</div>';
+    if (table && table.parentNode) table.parentNode.insertBefore(bar, table);
+    else host.appendChild(bar);
+  }
+  window.__paintMktEv = paintBanner;
+  var hooks = window.__monthHooks || (window.__monthHooks = []);
+  hooks.push(function (days) {
+    if (!(days >= 25)) return;
+    var gg = G(); if (!gg) return;
+    var e = E();
+    if (e && e.daysLeft > 0) {
+      e.daysLeft = Math.max(0, e.daysLeft - days);
+      if (e.daysLeft === 0) {
+        try { event('حدث السوق خلص: ' + e.name + ' في ' + e.city + ' رجع لسعره الطبيعي.'); } catch (x) { }
+        gg.mktEv = null;
+      }
+    }
+    if (!window.__mktEv() && Math.random() < 0.6) {
+      var gd = GOODS[Math.floor(Math.random() * GOODS.length)], ct = CITIES[Math.floor(Math.random() * CITIES.length)], kd = KINDS[Math.floor(Math.random() * KINDS.length)];
+      gg.mktEv = { code: gd[0], name: gd[1], city: ct, kindAr: kd.ar, mult: kd.mult, up: kd.up, daysLeft: 20 + Math.floor(Math.random() * 25) };
+      try { event('حدث سوق: ' + kd.ar + ' في ' + ct + ' على ' + gd[1] + ' — ×' + kd.mult.toFixed(2) + ' لمدة ' + gg.mktEv.daysLeft + ' يوم.'); } catch (x) { }
+    }
+    try { save(); } catch (x) { }
+    try { paintBanner(); } catch (x) { }
+  });
+  ['render', 'nav'].forEach(function (fn) {
+    var orig = window[fn];
+    if (typeof orig !== 'function') return;
+    window[fn] = function () { var r = orig.apply(this, arguments); try { paintBanner(); } catch (e) { } return r; };
+  });
+  var _paint = window.__empPaint;
+  if (typeof _paint === 'function') window.__empPaint = function () { var r = _paint.apply(this, arguments); try { paintBanner(); } catch (e) { } return r; };
+  setTimeout(paintBanner, 600); setTimeout(paintBanner, 1800);
 })();
 </script>
 <script>/* STARTING CASH: a new game always starts at 150,000 pounds, and no old save can leak a bigger
