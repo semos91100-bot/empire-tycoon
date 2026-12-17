@@ -6120,7 +6120,15 @@ refill();render();
     var m = M(); if (!m) return true;
     var cost = (n == null ? 1 : n);
     if (m.left < cost) {
-      try { toast('مفيش حركات كفاية النهاردة (' + m.left + ' من ' + window.__movesMax() + ') — خلّص الشهر'); } catch (e) { }
+      try {
+        var b = document.getElementById('dialogBody'), d = document.getElementById('dialog');
+        if (b && d) {
+          b.innerHTML = '<div class="eyebrow">حركة</div><h2 style="font-size:17px;margin:6px 0 10px">مفيش حركات فاضلة النهاردة</h2>' +
+            '<p class="muted" style="font-size:12.5px;line-height:1.85">معاك ' + m.left + ' من ' + window.__movesMax() + ' حركة. أنهِ الشهر (أو اليوم) وبعدها الحركات بترجع كاملة.</p>' +
+            '<button class="btn green" style="height:46px;margin-top:10px" onclick="closeDialog()">تمام</button>';
+          d.style.display = 'flex';
+        } else { toast('مفيش حركات فاضلة'); }
+      } catch (e) { }
       return false;
     }
     m.left -= cost;
@@ -6164,7 +6172,6 @@ refill();render();
     };
   }
   wrap('beginMeet', 1);
-  wrap('contraDo', 1);
   var _mktDo = window.__mktDo;
   if (typeof _mktDo === 'function') window.__mktDo = function () { if (!window.__spendMove(1)) return; return _mktDo.apply(this, arguments); };
   var _render = window.render;
@@ -6248,6 +6255,21 @@ refill();render();
   var _paint = window.__empPaint;
   if (typeof _paint === 'function') window.__empPaint = function () { var r = _paint.apply(this, arguments); try { paintBanner(); } catch (e) { } return r; };
   setTimeout(paintBanner, 600); setTimeout(paintBanner, 1800);
+})();
+</script>
+<script>/* THE MONTH SUMMARY MUST BE REACHABLE FROM THE DAY BUTTON. */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+    if (!b) return;
+    if (!/إنهاء اليوم/.test(b.textContent || '')) return;
+    var gg = G(); if (!gg) return;
+    if ((gg.day || 1) % 30 !== 0) return;
+    if (typeof window.advanceMonth !== 'function') return;
+    ev.preventDefault(); ev.stopPropagation();
+    window.advanceMonth();
+  }, true);
 })();
 </script>
 <script>/* STARTING CASH: a new game always starts at 150,000 pounds, and no old save can leak a bigger
