@@ -2398,11 +2398,13 @@ refill();render();
     if (side === 'buy') {
       if (gg.cash < price * q) { try { toast('السيولة لا تكفي لشراء ' + q + ' سهم'); } catch (e) { } return; }
       gg.cash -= price * q; gg.shares[code] = owned + q;
-      try { tx('شراء ' + q + ' سهم ' + code, price * q); } catch (e) { }
+      var _cost = Math.round(price * q * 100) / 100;
+      try { tx('شراء ' + q + ' سهم ' + code, _cost); } catch (e) { }
     } else {
       if (owned < q) { try { toast('لا تملك ' + q + ' سهم للبيع'); } catch (e) { } return; }
       gg.cash += price * q; gg.shares[code] = owned - q;
-      try { tx('بيع ' + q + ' سهم ' + code, price * q, 'in'); } catch (e) { }
+      var _gross = Math.round(price * q * 100) / 100;
+      try { tx('بيع ' + q + ' سهم ' + code, _gross, 'in'); } catch (e) { }
     }
     try { save(); render(); } catch (e) { }
     try { toast(side === 'buy' ? 'تم شراء ' + q + ' سهم' : 'تم بيع ' + q + ' سهم'); } catch (e) { }
@@ -4237,13 +4239,16 @@ refill();render();
     var gg = G();
     /* ONE CLIENT, ONE BUDGET: the lead already carries the unit it came from and the budget the
        leads list shows. The brief reads those, so both screens cannot disagree. */
+    var pool0 = sellable(gg);
+    var inPool = function (id) { return pool0.filter(function (x) { return x.p.id === id; })[0]; };
     var own = lead && lead.listingId ? (gg.listings || []).filter(function (x) { return x.id === lead.listingId; })[0] : null;
-    if (own && !own.closed && lead.budget) {
+    if (!(own && inPool(own.id)) && pool0.length) { own = pool0[Math.floor(Math.random() * pool0.length)].p; }
+    if (own && !own.closed && (lead.budget || own.price)) {
       var k2 = typeOf(own);
       return {
         id: lead.id, name: lead.name || 'عميل', kind: k2,
         area: cityOf(own.area || own.city || '') || String(own.area || own.city || '').split('–').pop().trim(),
-        budget: Math.round((lead.budget || 0) / 1000) * 1000,
+        budget: Math.round((inPool(own.id) ? (lead.budget || own.price) : own.price) * (0.98 + Math.random() * 0.12) / 1000) * 1000,
         temp: lead.temp || (lead.temp = pick(['cash', 'hard', 'first'])),
         urgent: lead.urgent || (lead.urgent = pick(['خلال الشهر', 'خلال أسبوعين', 'مش مستعجل'])),
         ceiling: 0, rounds: k2 === 'hotel' ? 5 : 4, hotel: k2 === 'hotel', unitId: own.id, unitTitle: own.title
@@ -4338,12 +4343,14 @@ refill();render();
     return { ok: fits.type && fits.area && fits.budget, why: why, price: price, type: t };
   }
 
-  function portfolio() {
-    var gg = G(), out = [];
+  /* WHAT THE PLAYER CAN ACTUALLY SELL: his own units, plus the listings he holds a mandate on. */
+  function sellable(gg) {
+    var out = [];
     (gg.owned || []).forEach(function (p, i) { out.push({ src: 'own', i: i, p: p }); });
-    (gg.listings || []).filter(function (p) { return !p.closed; }).forEach(function (p, i) { out.push({ src: 'market', i: i, p: p }); });
+    (gg.listings || []).forEach(function (p, i) { if (!p.closed && p.mandate) out.push({ src: 'market', i: i, p: p }); });
     return out;
   }
+  function portfolio() { var gg = G(); return sellable(gg); }
 
   var S = null;   /* the live negotiation */
 
@@ -6099,9 +6106,17 @@ refill();render();
     }
   }
 
+  function ensureMandates(gg) {
+    if (!gg || !Array.isArray(gg.listings)) return;
+    if (gg.listings.some(function (l) { return l.mandate; })) return;
+    var open = gg.listings.filter(function (l) { return !l.closed && l.type !== 'land'; });
+    open.slice(0, 3).forEach(function (l) { l.mandate = true; l.mandateFrom = l.owner || 'مالك'; });
+    try { save(); } catch (e) { }
+  }
   function boot() {
     var gg = G(); if (!gg) return;
     ensureStarter(gg);
+    ensureMandates(gg);
     markClosed();
   }
   ['renderProperties', 'render', 'nav'].forEach(function (fn) {
@@ -6337,6 +6352,58 @@ refill();render();
   });
   setTimeout(paint, 500); setTimeout(paint, 1500); setTimeout(paint, 2600);
   window.__paintAdvance = paint;
+})();
+</script>
+<script>/* JAIL MUST BLOCK THE WORK, NOT JUST THE MORNING. */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  function jailed() {
+    var gg = G(); if (!gg || !gg.jail) return 0;
+    var until = gg.jail.until || 0, day = gg.day || 1;
+    return until > day ? Math.ceil(until - day) : 0;
+  }
+  window.__jailDays = jailed;
+  function refuse() {
+    var days = jailed();
+    try {
+      var b = document.getElementById('dialogBody'), d = document.getElementById('dialog');
+      if (b && d) {
+        b.innerHTML = '<div class="eyebrow">الحبس</div><h2 style="font-size:17px;margin:6px 0 10px">إنت محبوس</h2>' +
+          '<p class="muted" style="font-size:12.5px;line-height:1.85">باقي <b dir="ltr">' + days + '</b> يوم. مفيش شراء ولا بيع ولا تداول ولا مقابلة عميل وإنت جوه.</p>' +
+          '<button class="btn green" style="height:46px;margin-top:10px" onclick="closeDialog()">تمام</button>';
+        d.style.display = 'flex';
+      } else { toast('إنت محبوس — باقي ' + days + ' يوم'); }
+    } catch (e) { }
+    return false;
+  }
+  window.__jailRefuse = refuse;
+  ['__empBuyProp', '__empSellProp', '__mktDo', 'contraDo', 'beginMeet', 'buyProperty', 'sellProperty', '__empTrade'].forEach(function (fn) {
+    var orig = window[fn];
+    if (typeof orig !== 'function') return;
+    window[fn] = function () {
+      if (jailed()) { refuse(); return; }
+      return orig.apply(this, arguments);
+    };
+  });
+  function paint() {
+    var gg = G(); if (!gg) return;
+    var days = jailed();
+    var old = document.getElementById('jailBar');
+    if (!days) { if (old && old.parentNode) old.parentNode.removeChild(old); return; }
+    if (old) { old.textContent = 'محبوس — باقي ' + days + ' يوم. مفيش شراء ولا بيع ولا تداول ولا مقابلة.'; return; }
+    var dash = document.getElementById('dash'); if (!dash) return;
+    var bar = document.createElement('div');
+    bar.id = 'jailBar';
+    bar.style.cssText = 'margin:8px 0;padding:10px 12px;border-radius:12px;border:1px solid #7A3B2E;background:#2A1815;font-size:12px;color:#F4EEE2';
+    bar.textContent = 'محبوس — باقي ' + days + ' يوم. مفيش شراء ولا بيع ولا تداول ولا مقابلة.';
+    dash.insertBefore(bar, dash.firstChild);
+  }
+  ['render', 'nav'].forEach(function (fn) {
+    var orig = window[fn];
+    if (typeof orig !== 'function') return;
+    window[fn] = function () { var r = orig.apply(this, arguments); try { paint(); } catch (e) { } return r; };
+  });
+  setTimeout(paint, 600); setTimeout(paint, 1600);
 })();
 </script>
 <script>/* STARTING CASH: a new game always starts at 150,000 pounds, and no old save can leak a bigger
