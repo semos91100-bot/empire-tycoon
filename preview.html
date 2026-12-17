@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · 7261c530aae2</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · 251c7ac74399</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -1366,7 +1366,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="7261c530aae2";</script>
+<script>window.__DIR="A";window.__BUILD="251c7ac74399";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -3448,7 +3448,8 @@ refill();render();
     if (gg.cash < down) { try { toast('محتاج مقدم ' + Math.round(down).toLocaleString('en-US') + ' ج.م'); } catch (e) { } return; }
     /* THE RATIO BEFORE HE SIGNS: a unit whose rent cannot cover its instalment is a slow bleed, and the
        contract used to show only the deposit and the instalment. */
-    var rentM = Math.round((l.price || 0) * 0.00035) * 30;
+    var rentD = window.__rentOf ? window.__rentOf(l.price, l.type, l.area) : Math.round((l.price || 0) * 0.00035);
+    var rentM = rentD * 30;
     var msg = 'شراء ' + l.title + ' بتمويل: مقدم ' + down.toLocaleString('en-US') + ' ج.م وقسط شهري ' + inst.toLocaleString('en-US') + ' ج.م لمدة 10 سنوات'
       + ' — إيجار الوحدة عند الشراء ' + rentM.toLocaleString('en-US') + ' ج.م في الشهر ('
       + (rentM >= inst ? 'بيغطي القسط وزيادة ' + (rentM - inst).toLocaleString('en-US') : 'أقل من القسط بـ ' + (inst - rentM).toLocaleString('en-US'))
@@ -3613,6 +3614,14 @@ refill();render();
       card.appendChild(box3); card.appendChild(sell);
     });
   }
+  /* ONE RENT NUMBER. The contract, the property card and the month's income must be the same figure.
+     The purchase writes p.rent = value * type yield * place multiplier, so that is what the contract
+     quotes — quoting buyProperty's flat 0.035% was the number that made the card look 690 light. */
+  window.__rentOf = function (price, type, area) {
+    var t = TYPES[type] || TYPES.apartment;
+    var pmx = placeMult(cityOf(area || ''));
+    return Math.round((price || 0) * t.yield * pmx[2]);
+  };
   window.__paintVariety = paint;
   var _rp = window.renderProperties;
   if (typeof _rp === 'function') window.renderProperties = function () { var r = _rp.apply(this, arguments); try { paint(); } catch (e) { } return r; };
@@ -5957,7 +5966,7 @@ refill();render();
       var r = Math.round(p.rent || 0), m = Math.round(p.maintenance || 0), n = r - m;
       h += '<div class="citem"><div class="crow"><b style="font-size:12.5px">' + esc(p.title || 'وحدة') + '</b>' +
         '<span style="font-size:12px;font-weight:600" class="' + (n >= 0 ? 'good' : 'bad') + '">' + (n >= 0 ? '+' : '') + nf(n*30) + '/شهر</span></div>' +
-        '<div class="csmall">إيجار ' + nf(r) + ' − صيانة ' + nf(m) + ' = صافي ' + nf(n*30) + ' ج.م/شهر (' + nf(n) + ' في اليوم) • قيمة الوحدة ' + nf(p.value) + ' وبتزيد 0.35% كل شهر بصيانة دورية</div></div>';
+        '<div class="csmall">إيجار ' + nf(r*30) + ' − صيانة ' + nf(m*30) + ' = صافي ' + nf(n*30) + ' ج.م/شهر • قيمة الوحدة ' + nf(p.value) + ' وبتزيد 0.35% كل شهر بصيانة دورية</div></div>';
     });
     h += '<p class="muted" style="margin:8px 0 0">الإيجار هنا بعد الصيانة بس. إيجار المكتب ورواتب الفريق مصاريف تشغيل المكتب، مش مصاريف العقار — مكانها في المصاريف اليومية.</p>';
     box.innerHTML = h;
