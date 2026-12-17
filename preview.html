@@ -6257,9 +6257,51 @@ refill();render();
   setTimeout(paintBanner, 600); setTimeout(paintBanner, 1800);
 })();
 </script>
-<script>/* THE MONTH SUMMARY MUST BE REACHABLE FROM THE DAY BUTTON. */
+<script>/* A DAY CONTROL THAT IS ALWAYS THERE. */
 (function () {
   function G() { try { return g; } catch (e) { return null; } }
+  function visible(el) {
+    if (!el) return false;
+    var r = el.getBoundingClientRect();
+    if (!r || r.width < 8 || r.height < 8) return false;
+    var st = window.getComputedStyle(el);
+    return st.display !== 'none' && st.visibility !== 'hidden' && +st.opacity > 0.05;
+  }
+  function baseAdvanceVisible() {
+    var els = document.querySelectorAll('[onclick]');
+    for (var i = 0; i < els.length; i++) {
+      var oc = els[i].getAttribute('onclick') || '';
+      if (/advanceDay\(|advanceMonth\(/.test(oc) && visible(els[i])) return els[i];
+    }
+    return null;
+  }
+  function advance() {
+    var gg = G(); if (!gg) return;
+    if ((gg.day || 1) % 30 === 0 && typeof window.advanceMonth === 'function') return window.advanceMonth();
+    if (typeof window.advanceDay === 'function') return window.advanceDay();
+  }
+  function paint() {
+    var gg = G(); if (!gg) return;
+    var dash = document.getElementById('dash') || document.querySelector('.screen.active') || document.querySelector('main');
+    if (!dash) return;
+    var host = document.getElementById('advBar');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'advBar';
+      host.style.cssText = 'position:sticky;bottom:8px;z-index:40;margin:10px 0 4px';
+      dash.appendChild(host);
+    }
+    /* always render it: a duplicate control is harmless, a missing one stops the game */
+    host.style.display = 'block';
+    var left = (window.__movesLeft ? window.__movesLeft() : 0);
+    var max = (window.__movesMax ? window.__movesMax() : 3);
+    var day = gg.day || 1, last = (day % 30 === 0);
+    host.innerHTML = '<button class="btn green" style="width:100%;height:50px;font-size:14px;font-weight:700;background:#C9A24A;color:#0A0607" onclick="__advanceNow()">' +
+      (last ? 'أنهِ الشهر (آخر يوم في الشهر)' : 'أنهِ اليوم وأنتقل لبكرة') + '</button>' +
+      '<div style="text-align:center;font-size:10.5px;color:#A5928F;margin-top:4px">يوم ' + day +
+      ' • حركة ' + Math.max(0, left) + '/' + max + (left <= 0 ? ' — الحركات خلصت، أنهِ اليوم' : '') + '</div>';
+  }
+  window.__advanceNow = function () { try { advance(); } catch (e) { } try { paint(); } catch (e) { } };
   document.addEventListener('click', function (ev) {
     var b = ev.target && ev.target.closest ? ev.target.closest('button') : null;
     if (!b) return;
@@ -6270,6 +6312,13 @@ refill();render();
     ev.preventDefault(); ev.stopPropagation();
     window.advanceMonth();
   }, true);
+  ['render', 'nav'].forEach(function (fn) {
+    var orig = window[fn];
+    if (typeof orig !== 'function') return;
+    window[fn] = function () { var r = orig.apply(this, arguments); try { paint(); } catch (e) { } return r; };
+  });
+  setTimeout(paint, 500); setTimeout(paint, 1500); setTimeout(paint, 2600);
+  window.__paintAdvance = paint;
 })();
 </script>
 <script>/* STARTING CASH: a new game always starts at 150,000 pounds, and no old save can leak a bigger
