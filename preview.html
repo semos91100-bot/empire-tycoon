@@ -1456,9 +1456,15 @@ refill();render();
     var tm = document.querySelector('meta[name="theme-color"]'); if (tm) tm.setAttribute('content', '#0a0607');
   } catch (e) { }
   var last = null, armed = false;
-  ['buyProperty', 'sellProperty', 'acquire'].forEach(function (n) {
+  /* the sheet must confirm the action that asked, with its own arguments: each guarded action
+     queues a closure over itself, so nothing is ever replayed from a global "last action" */
+  ['buyProperty', 'sellProperty', 'acquire', 'openVenture'].forEach(function (n) {
     var f = window[n]; if (typeof f !== 'function') return;
-    window[n] = function () { last = [n, arguments]; return f.apply(this, arguments); };
+    window[n] = function () {
+      var self = this, args = arguments, fn = f;
+      last = function () { return fn.apply(self, args); };
+      return f.apply(self, args);
+    };
   });
   function ask(msg, onYes) {
     var o = document.createElement('div'); o.className = 'overlay'; o.style.zIndex = 40;
@@ -1497,7 +1503,6 @@ refill();render();
       armed = true;
       try {
         if (typeof act === 'function') act();
-        else if (act && window[act[0]]) window[act[0]].apply(null, act[1]);
       } finally { armed = false; }   /* the guard never survives the replay, even if it throws */
     });
     return false;
