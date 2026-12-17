@@ -42,12 +42,13 @@ h3{font-size:12.5px;font-weight:600;margin:0 0 3px;color:#eadfd1}
 .stat{background:none;border:0;border-bottom:1px solid var(--line2);border-radius:0;padding:9px 0 10px}
 .stat:nth-child(even){border-inline-start:1px solid var(--line2);padding-inline-start:12px}
 .stat small{display:block;font-size:9px;letter-spacing:.1em;color:var(--muted)}
-.stat b{display:block;font-size:14.5px;font-weight:600;color:var(--cream);margin-top:3px;font-variant-numeric:tabular-nums}
+.stat b{display:block;font-size:14.5px;font-weight:600;color:var(--cream);margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #dash .stats .stat:nth-child(2){grid-column:1/-1;order:-1;border-inline-start:0;padding:1px 0 12px;border-bottom:1px solid #3f2e19}
 #dash .stats .stat:nth-child(2) small{color:var(--gold2);letter-spacing:.14em}
 #dash .stats .stat:nth-child(2) b{font-family:'Amiri',serif;font-size:33px;font-weight:700;color:var(--gold);line-height:1.12;margin-top:1px}
 .amt{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-.unit{font-size:.64em;color:var(--muted);margin-inline-start:4px;letter-spacing:.05em;font-weight:500}
+.unit{font-size:.64em;color:var(--muted);margin-inline-start:4px;letter-spacing:.05em;font-weight:500;white-space:nowrap}
+.stat .amt,.stat b,.money,.stat .money{white-space:nowrap}
 .exact{display:block;font-size:8.5px;color:#8a7570;letter-spacing:.03em;margin-top:2px;font-variant-numeric:tabular-nums}
 #dash .stats .stat:nth-child(2) .exact{color:#8a7452;font-size:9px}
 .row{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
@@ -247,7 +248,7 @@ header .brand{gap:8px}
 
 /* the month summary must never trap the player: the body scrolls and the way out stays on screen */
 #dialogBody{max-height:calc(100vh - 130px);overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:0}
-#dialogBody > .btn:last-child{position:sticky;bottom:0;background:#191310;z-index:5;box-shadow:0 -10px 16px rgba(0,0,0,.6);border-top:1px solid #33222A;margin:10px -14px 0;width:calc(100% + 28px);border-radius:0 0 14px 14px}
+#dialogBody > .btn:last-child{position:sticky;bottom:0;background:#191310;z-index:5;box-shadow:0 -12px 18px rgba(0,0,0,.65);margin:12px 0 2px;width:100%;border-radius:12px}
 /* the sticky footer backing used to eat the green button's fill: the label came out dark on dark */
 #dialogBody > .btn.green:last-child{background:#C9A24A;color:#0A0607}
 
@@ -1454,7 +1455,7 @@ refill();render();
   var HEADS = { 'عائلة بهجت': ['فؤاد بهجت', false], 'عائلة شكري': ['منى شكري', true], 'عائلة الألفي': ['طارق الألفي', false] };
   var FEMN = /(سلمى|منى|هدى|نور|ليلى|مريم|سارة|ياسمين|دينا|هبة|رنا|سميرة|أمينة|نادية)/;
   function wrap(n, s, f, cls) { var e = document.createElement('span'); e.className = 'facewrap ' + (cls || ''); e.innerHTML = window.__FACE(n, s, D, { female: f }); return e; }
-  function compact(n) { var a = Math.abs(n); if (a >= 1e9) return { v: (n / 1e9).toFixed(2), u: 'مليار' }; if (a >= 1e6) return { v: (n / 1e6).toFixed(1), u: 'مليون' }; if (a >= 1e5) return { v: Math.round(n / 1000) + '', u: 'ألف' }; return null; }
+  function compact(n) { var a = Math.abs(n); if (a >= 1e9) return { v: (n / 1e9).toFixed(2).replace(/\.?0+$/,''), u: 'مليار' }; if (a >= 1e6) return { v: (n / 1e6).toFixed(1).replace(/\.0$/,''), u: 'مليون' }; if (a >= 1e5) return { v: Math.round(n / 1000) + '', u: 'ألف' }; return null; }
   function fmtMoney(el) {
     if (!el || el.nodeType !== 1 || el.querySelector('.amt')) return;
     var t = (el.textContent || '').trim();
@@ -3021,7 +3022,7 @@ refill();render();
       var dir = cls === 'up' ? 'up' : cls === 'dn' ? 'dn' : 'flat';
       var meta = moved
         ? ((mf0 >= 0 ? '+' : '') + (mf0 * 100).toFixed(1) + '% إيجار • باقي ' + Math.min(14, Math.max(1, c.left)) + ' شهر')
-        : ('يبدأ بعد ' + Math.min(14, Math.max(1, c.left)) + ' شهر');   /* the phase pill already names the phase */
+        : ('يبدأ بعد ' + Math.min(14, Math.max(1, c.left)) + (c.left >= 3 && c.left <= 10 ? ' شهور' : ' شهر'));   /* the phase pill already names the phase */
       h += '<div class="pcity"><div class="crow"><b class="pname">' + n + '</b><span class="mvchg ' + cls + '">' + PH[c.phase].arrow + ' ' + PH[c.phase].ar + '</span></div>' +
         '<div class="crow2">' + spark(hist, 62, 18, dir) + '</div>' +
         '<div class="pmeta">' + meta + '</div></div>';
@@ -3340,7 +3341,7 @@ refill();render();
       rows += '<div class="citem"><div class="crow"><b>' + t.ar + '</b>' + chip('عائد سنوي \u2066' + ann + '%\u2069', 'up') + '</div>' +
         '<div class="csmall">إيجار شهري ' + (t.yield * 30 * 100).toFixed(2) + '% من القيمة • صيانة شهرية ' + upM + '% • صافي شهري ' + ((t.yield * 30 - t.upkeep) * 100).toFixed(2) + '% • سيولة ' + t.liq + '/5 • حساسية ×' + t.sens + '</div></div>';
     }
-    box.innerHTML = '<div class="row"><h2>أنواع العقارات</h2><span class="pill">' + Object.keys(T).length + ' نوع</span></div>' +
+    box.innerHTML = '<div class="row"><h2>أنواع العقارات</h2><span class="pill">' + Object.keys(T).length + ' أنواع</span></div>' +
       '<p class="muted">كل نوع بيختلف في العائد والصيانة وسرعة البيع وحساسيته لدورة السوق.</p>' + rows;
 
     /* listing cards: type, deal, what it pays, what it costs to hold */
@@ -3906,12 +3907,12 @@ refill();render();
   /* ---- levels: XP from the work, one unlock per level, everything visible ---- */
   var LV = [0, 0, 500, 1400, 3000, 5000, 8000, 12000, 17000, 23000, 30000];
   var UN = {
-    2: 'ميزانية عملاء أكبر 25% + ليد إضافي في الشهر',
-    3: 'ليد إضافي كمان (4 في الشهر)',
+    2: 'ميزانية عملاء أكبر 25% + عميل محتمل إضافي في الشهر',
+    3: 'عميل محتمل إضافي كمان (4 في الشهر)',
     4: 'سقف القرض أعلى 9%',
     5: 'تعيّن وسيط عقاري: +5 نقاط إتمام، راتبه في المصاريف',
     6: 'ميزانية عملاء أكبر 50%',
-    7: 'سقف القرض أعلى 18% + ليد إضافي (5 في الشهر)',
+    7: 'سقف القرض أعلى 18% + عميل محتمل إضافي (5 في الشهر)',
     8: 'تعيّن مسؤول مبيعات: +8 نقاط إتمام، راتبه في المصاريف',
     9: 'ليد إضافي (6 في الشهر)',
     10: 'أعلى سقف عمولة، وأكبر ميزانيات، وسقف قرض +27%'
@@ -5572,7 +5573,7 @@ refill();render();
         ' • ميزانيته <b dir="ltr" style="color:#F4EEE2">' + nf(c.budget) + '</b> ج.م</div>' +
         '<button class="btn green smallbtn" style="width:100%;margin-top:6px" onclick="__pipeMeet(\'' + c.id + '\')">قابل العميل</button></div>';
     });
-    h += '<p class="muted" style="margin:8px 0 0">ميزانية العميل رقم واحد: نفس الرقم هنا وفي البريف وفي التفاوض.</p>';
+    h += '<p class="muted" style="margin:8px 0 0">ميزانية العميل رقم واحد: نفس الرقم هنا وفي ملف العميل وفي التفاوض.</p>';
     box.innerHTML = h;
   }
   window.__pipeMeet = function (id) {
@@ -6487,7 +6488,7 @@ refill();render();
     if (!window.__mktEv() && Math.random() < 0.6) {
       var gd = GOODS[Math.floor(Math.random() * GOODS.length)], ct = CITIES[Math.floor(Math.random() * CITIES.length)], kd = KINDS[Math.floor(Math.random() * KINDS.length)];
       gg.mktEv = { code: gd[0], name: gd[1], city: ct, kindAr: kd.ar, mult: kd.mult, up: kd.up, daysLeft: 20 + Math.floor(Math.random() * 25) };
-      try { event('حدث سوق: ' + kd.ar + ' في ' + ct + ' على ' + gd[1] + ' — ×' + kd.mult.toFixed(2) + ' لمدة ' + gg.mktEv.daysLeft + ' يوم.'); } catch (x) { }
+      try { event('حدث سوق: ' + kd.ar + ' في ' + ct + ' على ' + gd[1] + ' — ×' + kd.mult.toFixed(2) + ' لمدة ' + (function(d){var m=Math.max(1,Math.round(d/30*10)/10);return m<=1?'شهر':(m<=10?m+' شهور':m+' شهر')})(gg.mktEv.daysLeft) + '.'); } catch (x) { }
     }
     try { save(); } catch (x) { }
     try { paintBanner(); } catch (x) { }
@@ -7521,6 +7522,39 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     t = t.replace(/اليوم\s*(\d+)/g, function (_, d) { return stamp(d); });
     return t === o ? null : t;
   }
+  /* WORDING AND FIGURES: one place that fixes the things the base text gets wrong everywhere —
+     a number glued to its unit («150ألف»), a needless decimal («75.0 مليون»), and the Arabic plural
+     for 3 to 10, which the base strings get right only by accident. */
+  function fix2(t) {
+    var o = t;
+    t = t.replace(/(\d)(ألف|مليون|مليار)/g, '$1 $2');
+    t = t.replace(/(\d)\.0(\s)(مليون|مليار|ألف)/g, '$1$2$3');
+    t = t.replace(/(\d+)\s*نوع(?!\S)/g, '$1 أنواع');
+    t = t.replace(/(\d+)\s*جيل(?!\S)/g, '$1 أجيال');
+    t = t.replace(/(\d+)\s*صفقة\s*مقفولة/g, '$1 صفقة مقفولة');
+    return t === o ? null : t;
+  }
+  /* the reputation figure comes out of the base renderer with the digits spaced («1 0 0»):
+     normalise the chip itself so it reads as a number on every screen */
+  function fixRep() {
+    var r = document.getElementById('rep'); if (!r) return;
+    var t = r.textContent || '';
+    var m = t.match(/(\d+)\s*\/\s*([\d\s]+)/);
+    if (!m) return;
+    var want = m[1] + ' / ' + m[2].replace(/\s+/g, '');
+    if (t.trim() !== want) r.textContent = want;
+  }
+  function sweep2(root) {
+    var walker = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT, null);
+    var n, hits = 0;
+    while ((n = walker.nextNode())) {
+      if (!n.nodeValue || !/\d/.test(n.nodeValue)) continue;
+      if (n.parentElement && /SCRIPT|STYLE|INPUT|TEXTAREA/.test(n.parentElement.tagName)) continue;
+      var v = fix2(n.nodeValue);
+      if (v !== null) { n.nodeValue = v; hits++; }
+    }
+    return hits;
+  }
   function sweep(root) {
     var walker = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT, null);
     var n, hits = 0;
@@ -7533,13 +7567,14 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     return hits;
   }
   window.__monthLang = sweep;
+  window.__wordLang = sweep2;
   var _render = window.render;
   if (typeof _render === 'function') {
-    window.render = function () { var r = _render.apply(this, arguments); try { sweep(); } catch (e) { } return r; };
+    window.render = function () { var r = _render.apply(this, arguments); try { sweep(); } catch (e) { } try { sweep2(); } catch (e) { } try { fixRep(); } catch (e) { } return r; };
   }
-  setInterval(function () { try { sweep(); } catch (e) { } }, 900);
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { sweep(); }, 900); });
-  else setTimeout(function () { sweep(); }, 900);
+  setInterval(function () { try { sweep(); } catch (e) { } try { sweep2(); } catch (e) { } try { fixRep(); } catch (e) { } }, 900);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { sweep(); try { sweep2(); } catch (e) { } }, 900); });
+  else setTimeout(function () { sweep(); try { sweep2(); } catch (e) { } }, 900);
 })();
 </script>
 <script>/* STARTING CASH: a new game always starts at 150,000 pounds, and no old save can leak a bigger
