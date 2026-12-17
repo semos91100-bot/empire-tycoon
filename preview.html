@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · 24a9744965f5</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · 3f431d3d76c9</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -1366,7 +1366,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";</script>
+<script>window.__DIR="A";window.__BUILD="3f431d3d76c9";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -7689,7 +7689,8 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     if (line) {
       var gg = G() || {};
       var m = Math.floor(((gg.day || 1) - 1) / 30) + 1, y = Math.floor((m - 1) / 12) + 1;
-      line.textContent = 'السنة ' + y + ' • شهر ' + (((m - 1) % 12) + 1) + '';
+      /* the build stamp rides in the month chip: it is on screen in every screenshot, at 360px */
+      line.textContent = 'السنة ' + y + ' • شهر ' + (((m - 1) % 12) + 1) + (window.__BUILD ? ' · ' + window.__BUILD : '');
     }
   }
   /* the deal entry lives on العملاء now: no «اعمل صفقة» label anywhere in the interface */
