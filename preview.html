@@ -272,6 +272,9 @@ header .brand{gap:8px}
 #advBar>*{pointer-events:auto}
 #advBar .btn{box-shadow:0 -6px 20px rgba(0,0,0,.55)}
 .app{padding-bottom:calc(var(--navh) + var(--sab) + 170px)}
+
+/* the floating bar needs its own backing so the day counter is readable over page content */
+#advBar{background:linear-gradient(180deg,rgba(10,6,7,0) 0%,rgba(10,6,7,.90) 26%,rgba(10,6,7,.97) 100%);padding-top:14px;border-radius:0 0 4px 4px}
 </style></head>
 <body><div class="app">
 <header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
