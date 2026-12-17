@@ -4200,14 +4200,14 @@ refill();render();
     var gg = G();
     /* most clients want something that actually exists on the market: take the brief from a real unit */
     var pool = (gg.listings || []).filter(function (x) { return !x.closed; }).concat(gg.owned || []);
-    if (pool.length && Math.random() < 0.8) {
+    if (pool.length) {
       var t = pick(pool);
       var kind2 = typeOf(t), area2 = (t.area || t.city || '').split('–').pop().trim() || pick(AREAS);
       var price2 = Math.round(t.price || t.value || 0);
       if (price2 > 0) {
         return {
           id: lead.id, name: lead.name || 'عميل', kind: kind2, area: area2,
-          budget: Math.round(price2 * (0.95 + Math.random() * 0.2) / 1000) * 1000,
+          budget: Math.round(price2 * (0.9 + Math.random() * 0.2) / 1000) * 1000,   /* 90% to 110% of a unit that exists */
           temp: pick(['cash', 'hard', 'first']), urgent: pick(['خلال الشهر', 'خلال أسبوعين', 'مش مستعجل']),
           ceiling: 0, rounds: kind2 === 'hotel' ? 5 : 4, hotel: kind2 === 'hotel'
         };
@@ -4438,6 +4438,208 @@ refill();render();
     showBrief(S);
     try { save(); render(); } catch (e) { }
   };
+})();
+</script>
+<script>/* THE EMPIRE LAYER: an overview screen in the reference layout — character card with rank and path,
+   cash and gold, the city and the clock, a row of assets, and a market table with quantity held and
+   average purchase price against a finite city inventory. Buying moves the price. */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  function nf(n) { return Math.round(n || 0).toLocaleString('en-US'); }
+  function money(n) { return nf(n) + ' ج.م'; }
+
+  var GOODS = {
+    steel: { ar: 'حديد تسليح', base: 42000, rank: 1, unit: 'طن' },
+    cement: { ar: 'أسمنت', base: 2600, rank: 1, unit: 'شيكارة' },
+    tiles: { ar: 'سيراميك', base: 3800, rank: 1, unit: 'متر' },
+    wood: { ar: 'خشب موسكي', base: 5200, rank: 2, unit: 'متر مكعب' },
+    marble: { ar: 'رخام', base: 9400, rank: 3, unit: 'متر' },
+    hotel: { ar: 'معدات فنادق', base: 88000, rank: 4, unit: 'طقم' },
+    gold: { ar: 'ذهب مشغول', base: 140000, rank: 5, unit: 'كيلو' }
+  };
+  var IC = {
+    crown: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C9A24A" stroke-width="1.6"><path d="M3 18h18M4 15l2-8 4 4 2-7 2 7 4-4 2 8"/></svg>',
+    face: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C9A24A" stroke-width="1.6"><circle cx="12" cy="9" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>',
+    home: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C9A24A" stroke-width="1.6"><path d="M4 11l8-7 8 7v9H4z"/></svg>',
+    truck: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C9A24A" stroke-width="1.6"><path d="M2 16V7h11v9M13 10h5l3 3v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>',
+    build: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C9A24A" stroke-width="1.6"><path d="M3 21h18M6 21V8l6-4 6 4v13M10 12h4M10 16h4"/></svg>',
+    team: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C9A24A" stroke-width="1.6"><circle cx="9" cy="8" r="3"/><path d="M2 20c0-3.3 3-5 7-5s7 1.7 7 5"/><circle cx="17" cy="9" r="2.2"/></svg>'
+  };
+  var RANKS = ['تاجر مبتدئ', 'وسيط معروف', 'رجل أعمال', 'صاحب إمبراطورية', 'قطب المدينة'];
+  var CITIES = ['القاهرة', 'الإسكندرية', 'الغردقة', 'المنصورة'];
+
+  function S() {
+    var gg = G(); if (!gg) return null;
+    if (!gg.emp || typeof gg.emp !== 'object') gg.emp = {};
+    var e = gg.emp;
+    if (!e.rank) e.rank = 1;
+    if (typeof e.path !== 'number') e.path = 8;
+    if (typeof e.gold !== 'number') e.gold = 0;
+    if (!e.city || CITIES.indexOf(e.city) < 0) e.city = 'القاهرة';
+    if (!e.hold || typeof e.hold !== 'object') e.hold = {};
+    if (!e.avg || typeof e.avg !== 'object') e.avg = {};
+    if (!e.inv || typeof e.inv !== 'object') e.inv = {};
+    CITIES.forEach(function (c) {
+      if (!e.inv[c] || typeof e.inv[c] !== 'object') e.inv[c] = {};
+      Object.keys(GOODS).forEach(function (k) {
+        if (typeof e.inv[c][k] !== 'number') e.inv[c][k] = 40 + Math.round(Math.random() * 60);
+      });
+    });
+    return e;
+  }
+  function capOf(city) { return city === 'القاهرة' ? 400 : city === 'الإسكندرية' ? 260 : 180; }
+  function priceOf(e, city, k) {
+    var gd = GOODS[k], inv = (e.inv[city] || {})[k] || 0, cap = capOf(city);
+    var scarcity = 1 + 0.55 * (1 - Math.min(1, inv / cap));
+    return Math.round(gd.base * scarcity);
+  }
+
+  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+
+  function ensureScreen() {
+    if (document.getElementById('empire')) return;
+    var s = document.createElement('section');
+    s.id = 'empire'; s.className = 'screen';
+    var main = document.querySelector('main') || document.body;
+    main.appendChild(s);
+    /* its own tab, in front of the others */
+    /* the reference nav is four tabs plus the action button: the empire screen lives in «المزيد» */
+    var more = document.getElementById('more');
+    if (more && !document.getElementById('empireEntry')) {
+      var b = document.createElement('button');
+      b.id = 'empireEntry'; b.className = 'moreitem';
+      b.innerHTML = '<span style="font-size:16px">' + IC.crown.replace('width="22" height="22"', 'width="18" height="18"') + '</span>' +
+        '<span><b style="font-size:13px">الإمبراطورية</b><div style="font-size:11px;color:#A5928F">الرتبة والمسار والأصول والسوق</div></span><span>›</span>';
+      b.onclick = function () { nav('empire'); };
+      more.insertBefore(b, more.firstChild.nextSibling || more.firstChild);
+    }
+  }
+
+  function paint() {
+    var gg = G(), e = S(); if (!gg || !e) return;
+    ensureScreen();
+    var host = document.getElementById('empire'); if (!host) return;
+    var rank = e.rank, rankName = RANKS[Math.min(RANKS.length - 1, rank - 1)];
+    var nextXp = 100, xp = e.path % 100;
+    var year = Math.max(1, Math.ceil((gg.day || 1) / 360));
+    var dayInYear = ((gg.day || 1) - 1) % 360 + 1;
+    var props = (gg.owned || []).length, cars = (gg.emp && gg.emp.cars) || 0, builds = (gg.ventures || []).length;
+    var staff = (gg.staff || []).length;
+    var city = e.city, cap = capOf(city);
+
+    var h = '';
+    /* 1. the character card */
+    h += '<div class="card" style="padding:12px">' +
+      '<div style="display:flex;gap:10px;align-items:center">' +
+      '<div style="width:52px;height:52px;border-radius:14px;background:linear-gradient(160deg,#3A2A33,#241820);border:1px solid #4A343C;display:flex;align-items:center;justify-content:center;font-size:22px">' + (rank >= 4 ? IC.crown : IC.face) + '</div>' +
+      '<div style="flex:1;min-width:0">' +
+      '<div style="font-size:14px;font-weight:600">' + esc(gg.name || 'التاجر') + '</div>' +
+      '<div style="font-size:11px;color:#A5928F">العمر ' + Math.round(gg.age || 30) + ' • ' + rankName + '</div>' +
+      '</div>' +
+      '<div style="text-align:end"><div style="font-size:10px;letter-spacing:1.4px;color:#C9A24A">رتبة الإمبراطورية</div>' +
+      '<div style="font-size:15px;font-weight:700" dir="ltr">' + rank + ' / 5</div></div></div>' +
+      '<div style="margin-top:10px"><div style="height:8px;border-radius:4px;background:#33222A;overflow:hidden">' +
+      '<div style="height:8px;width:' + Math.min(100, xp) + '%;background:linear-gradient(90deg,#C9A24A,#8A6B2C)"></div></div>' +
+      '<div style="display:flex;justify-content:space-between;margin-top:4px;font-size:10px;color:#A5928F">' +
+      '<span>المسار <b dir="ltr" style="color:#F4EEE2">' + xp + '/100</b></span><span>الرتبة الجاية: ' + (RANKS[Math.min(4, rank)] || 'أعلى رتبة') + '</span></div></div></div>';
+
+    /* 2. cash, gold, cart */
+    h += '<div class="card" style="padding:10px 12px"><div style="display:flex;justify-content:space-between;align-items:center">' +
+      '<div><div style="font-size:10px;color:#A5928F">الكاش</div><div style="font-size:17px;font-weight:700;color:#C9A24A" dir="ltr">' + nf(gg.cash) + '</div></div>' +
+      '<div style="text-align:center"><div style="font-size:10px;color:#A5928F">الذهب</div><div style="font-size:17px;font-weight:700" dir="ltr">' + nf(e.gold) + '</div></div>' +
+      '<div style="text-align:end"><div style="font-size:10px;color:#A5928F">السلة</div><div style="font-size:17px;font-weight:700" dir="ltr">' + (e.cart || 0) + '</div></div></div></div>';
+
+    /* 3. city and clock */
+    h += '<div class="card" style="padding:10px 12px"><div style="display:flex;justify-content:space-between;align-items:baseline">' +
+      '<div style="font-size:15px;font-weight:700">' + esc(city) + '</div>' +
+      '<div style="font-size:11px;color:#A5928F" dir="ltr">يوم ' + dayInYear + '، سنة ' + year + '</div></div>' +
+      '<div style="font-size:10px;color:#A5928F;margin-top:4px">مخزون ' + esc(city) + ' <b dir="ltr" style="color:#F4EEE2">' + cap + '</b></div></div>';
+
+    /* 4. assets row */
+    function assetCell(icon, label, val) {
+      return '<div style="flex:1;min-width:0;text-align:center;padding:8px 4px;border:1px solid #33222A;border-radius:12px">' +
+        '<div style="font-size:16px">' + icon + '</div><div style="font-size:10px;color:#A5928F;margin-top:2px">' + label + '</div>' +
+        '<div style="font-size:13px;font-weight:700" dir="ltr">' + val + '</div></div>';
+    }
+    h += '<div style="display:flex;gap:6px;margin:2px 0 8px">' +
+      assetCell(IC.home, 'عقارات', props) + assetCell(IC.truck, 'عربيات', cars) +
+      assetCell(IC.build, 'مباني', builds) + assetCell(IC.team, 'فريق', staff) + '</div>';
+
+    /* 5. market table with buy/sell */
+    var tab = e.tab || 'buy';
+    h += '<div class="card" style="padding:0;overflow:hidden">' +
+      '<div style="display:flex;border-bottom:1px solid #33222A">' +
+      '<button onclick="__empTab(\'buy\')" style="flex:1;height:42px;background:' + (tab === 'buy' ? '#2A1D24' : 'transparent') + ';border:0;color:' + (tab === 'buy' ? '#C9A24A' : '#A5928F') + ';font-family:inherit;font-size:13px;font-weight:600">شراء</button>' +
+      '<button onclick="__empTab(\'sell\')" style="flex:1;height:42px;background:' + (tab === 'sell' ? '#2A1D24' : 'transparent') + ';border:0;color:' + (tab === 'sell' ? '#C9A24A' : '#A5928F') + ';font-family:inherit;font-size:13px;font-weight:600">بيع</button></div>' +
+      '<div style="display:grid;grid-template-columns:1.4fr .9fr .6fr .9fr;gap:4px;padding:7px 10px;font-size:9.5px;color:#A5928F;border-bottom:1px solid #241820">' +
+      '<span>الاسم</span><span style="text-align:center">السعر</span><span style="text-align:center">الكمية</span><span style="text-align:center">متوسط الشراء</span></div>';
+    Object.keys(GOODS).forEach(function (k) {
+      var gd = GOODS[k], locked = gd.rank > rank, p = priceOf(e, city, k);
+      var qty = (e.hold[k] || 0), avg = (e.avg[k] || 0), inv = (e.inv[city] || {})[k] || 0;
+      h += '<div style="display:grid;grid-template-columns:1.4fr .9fr .6fr .9fr;gap:4px;align-items:center;padding:9px 10px;border-bottom:1px solid #241820;' + (locked ? 'opacity:.42' : '') + '">' +
+        '<div><div style="font-size:12px;font-weight:600">' + gd.ar + '</div><div style="font-size:9.5px;color:#A5928F">' + (locked ? 'بتتفتح في رتبة ' + gd.rank : 'مخزون ' + inv + ' ' + gd.unit) + '</div></div>' +
+        '<div style="text-align:center;font-size:12px;font-weight:700;color:#C9A24A" dir="ltr">' + nf(p) + '</div>' +
+        '<div style="text-align:center;font-size:12px" dir="ltr">' + qty + '</div>' +
+        '<div style="text-align:center;font-size:11px;color:#A5928F" dir="ltr">' + (avg ? nf(avg) : '—') + '</div>' +
+        '</div>';
+      if (!locked) {
+        h += '<div style="display:flex;gap:6px;padding:0 10px 9px">' +
+          (tab === 'buy'
+            ? '<button class="btn green smallbtn" style="flex:1;height:36px" onclick="__empTrade(\'' + k + '\',1)">اشتري ١ • ' + nf(p) + '</button>'
+            : '<button class="btn alt smallbtn" style="flex:1;height:36px" onclick="__empTrade(\'' + k + '\',-1)">بيع ١ • ' + nf(p) + '</button>') +
+          '</div>';
+      }
+    });
+    h += '<div style="padding:8px 10px;font-size:10px;color:#A5928F">مواد أكتر بتتفتح مع رتب أعلى. الشراء بيرفع السعر والبيع بينزّله.</div></div>';
+
+    /* 6. cities strip */
+    h += '<div class="card" style="padding:10px 12px"><div style="font-size:11px;color:#A5928F;margin-bottom:6px">المدن</div>' +
+      '<div style="display:flex;gap:6px;overflow-x:auto">' +
+      CITIES.map(function (c) {
+        var on = c === city;
+        return '<button onclick="__empCity(\'' + c + '\')" style="flex:none;padding:8px 12px;border-radius:12px;border:1px solid ' + (on ? '#C9A24A' : '#33222A') + ';background:' + (on ? '#2A1D24' : '#1B1417') + ';color:' + (on ? '#C9A24A' : '#E8DFD2') + ';font-family:inherit;font-size:12px">' + c + '</button>';
+      }).join('') + '</div></div>';
+
+    host.innerHTML = h;
+  }
+
+  window.__empTab = function (t) { var e = S(); if (!e) return; e.tab = t; try { save(); } catch (x) { } paint(); };
+  window.__empCity = function (c) { var e = S(); if (!e) return; e.city = c; try { save(); } catch (x) { } paint(); };
+
+  window.__empTrade = function (k, dir) {
+    var gg = G(), e = S(); if (!gg || !e) return;
+    var gd = GOODS[k]; if (gd.rank > e.rank) { try { toast('المادة دي بتتفتح في رتبة ' + gd.rank); } catch (x) { } return; }
+    var p = priceOf(e, e.city, k), qty = e.hold[k] || 0;
+    if (dir > 0) {
+      if (gg.cash < p) { try { toast('الكاش مش كافي — محتاج ' + nf(p)); } catch (x) { } return; }
+      if (((e.inv[e.city] || {})[k] || 0) < 1) { try { toast('مخزون ' + e.city + ' خلص من ' + gd.ar); } catch (x) { } return; }
+      var newQty = qty + 1;
+      e.avg[k] = Math.round(((e.avg[k] || 0) * qty + p) / newQty);
+      e.hold[k] = newQty;
+      e.inv[e.city][k] = (e.inv[e.city][k] || 0) - 1;
+      gg.cash -= p;
+      try { tx('شراء ' + gd.ar + ' (' + e.city + ')', p); } catch (x) { }
+      e.path = (e.path || 0) + 1;
+    } else {
+      if (qty < 1) { try { toast('مش معاك ' + gd.ar); } catch (x) { } return; }
+      e.hold[k] = qty - 1;
+      if (!e.hold[k]) { e.hold[k] = 0; e.avg[k] = 0; }
+      e.inv[e.city][k] = (e.inv[e.city][k] || 0) + 1;
+      gg.cash += p;
+      try { tx('بيع ' + gd.ar + ' (' + e.city + ')', p, 'in'); } catch (x) { }
+      e.path = (e.path || 0) + 1;
+    }
+    /* climbing the path promotes the rank */
+    if (e.path >= 100 && e.rank < 5) { e.rank++; e.path = 0; try { event('ترقّيت لرتبة ' + RANKS[e.rank - 1]); } catch (x) { } }
+    try { save(); render(); } catch (x) { }
+    paint();
+  };
+
+  window.__empPaint = paint;
+  var _nav = window.nav;
+  if (typeof _nav === 'function') window.nav = function (id) { var r = _nav.apply(this, arguments); if (id === 'empire') { try { paint(); } catch (e) { } } return r; };
+  setTimeout(function () { ensureScreen(); paint(); }, 400);
+  setTimeout(paint, 1400);
 })();
 </script>
 </body></html>
