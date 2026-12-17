@@ -247,7 +247,7 @@ header .brand{gap:8px}
 
 /* the month summary must never trap the player: the body scrolls and the way out stays on screen */
 #dialogBody{max-height:calc(100vh - 130px);overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:70px}
-#dialogBody > .btn:last-child{position:sticky;bottom:0;background:#191310;z-index:5;box-shadow:0 -8px 14px rgba(0,0,0,.55)}
+#dialogBody > .btn:last-child{position:sticky;bottom:0;background:#191310;z-index:5;box-shadow:0 -10px 16px rgba(0,0,0,.6);border-top:1px solid #33222A;margin:10px -14px -6px;width:calc(100% + 28px);border-radius:0 0 14px 14px}
 
 /* ---- global design tokens: one radius scale, one eyebrow, aligned figures, two buttons ---- */
 :root{--r:12px;--r-s:8px;--gold:#C9A24A;--ink:#0A0607;--line:#33222A;--txt:#F4EEE2;--mut:#A5928F;--up:#7EC089;--down:#D97B6D}
@@ -1657,6 +1657,7 @@ refill();render();
     window.__monthBusy = true;
     try {
       var a = snap();
+      var ledgerAtStart = (g.ledger || []).length;   /* the window this month's cells are summed over */
       var salesBase = (g.__salesAtRoll === undefined ? 0 : g.__salesAtRoll), commBase = (g.__commAtRoll === undefined ? 0 : g.__commAtRoll);
       var days = 0, inSum = 0, outSum = 0, stuck = 0, stopReason = '';
       var prevEvents = (g.events || []).slice(0, 80);
@@ -1677,7 +1678,7 @@ refill();render();
       } finally {
         window.toast = tToast; window.triggerMarketEvent = tTrig;
       }
-      window.__monthLedger = (g.ledger || []).slice();
+      window.__monthLedger = (g.ledger || []).slice(0, Math.max(0, (g.ledger || []).length - ledgerAtStart));
       var cHook = g.cash;
       if (window.__monthHooks) { for (var hI = 0; hI < window.__monthHooks.length; hI++) { try { window.__monthHooks[hI](days); } catch (eH) { } } }
       var hd = g.cash - cHook; if (hd < 0) outSum += -hd; else inSum += hd;
@@ -1735,6 +1736,9 @@ refill();render();
       inSum = lin; outSum = lout;
     } catch (e) { }
     var netD = b.net - a.net, cashD = b.cash - a.cash;
+    /* the three numbers on this screen have to satisfy income - expense = net, by construction:
+       the net is the sum of the cells, not a second cash reading taken on a different window */
+    var netMove = Math.round(inSum - outSum);
     var pillCol = netD >= 0 ? '#7EC089' : '#D97B6D';
     var h = '<div class="eyebrow">ملخص الشهر</div><h2 style="font-size:18px;margin:4px 0 2px">' + calStr(b.day) + '</h2>' +
       '<p class="muted" style="margin:0 0 14px;font-size:11px">' + days + ' يوم كاملين' + (stop ? ' — توقف: ' + stop : '') + '</p>';
@@ -1755,7 +1759,7 @@ refill();render();
     h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 14px;margin-bottom:14px">' +
       cell2('دخل الشهر', '+' + compact(inSum), '#7EC089') +
       cell2('مصروفات الشهر', '-' + compact(outSum), '#D97B6D') +
-      cell2('صافي الحركة', (cashD >= 0 ? '+' : '') + compact(cashD), cashD >= 0 ? '#7EC089' : '#D97B6D') +
+      cell2('صافي الحركة', (netMove >= 0 ? '+' : '') + compact(netMove), netMove >= 0 ? '#7EC089' : '#D97B6D') +
       cell2('النقد الآن', compact(b.cash)) +
       cell2('صفقات الشهر', b.dealsMonth) +
       cell2('السمعة', b.rep + ' / 100', b.rep >= a.rep ? '#7EC089' : '#D97B6D') +
@@ -4120,6 +4124,21 @@ refill();render();
   var _r = window.renderMarket;
   if (typeof _r === 'function') window.renderMarket = function () { var out = _r.apply(this, arguments); try { paint(); } catch (e) { } return out; };
   setTimeout(paint, 300); setTimeout(paint, 1300);
+})();
+</script>
+<script>/* New game has to actually wipe. It went through the shared confirm sheet, whose replay queue
+   only holds the three purchase actions, so confirming a wipe ran nothing and left the save intact. */
+(function () {
+  if (typeof window.newGame !== 'function') return;
+  window.__wipeSave = function () {
+    try { localStorage.removeItem('empire_tycoon_v2'); } catch (e) { }
+    try { localStorage.clear(); } catch (e) { }
+    location.reload();
+  };
+  window.newGame = function () {
+    if (window.__queueAction) window.__queueAction(function () { window.__wipeSave(); });
+    if (window.confirm('سيتم حذف تقدمك الحالي نهائياً من هذه اللعبة. متأكد؟')) window.__wipeSave();
+  };
 })();
 </script>
 </body></html>
