@@ -5104,7 +5104,8 @@ refill();render();
     car: { ar: 'عربية فارهة', cost: 2500000, note: 'بتوصل أسرع: كل تفاوض بياخد جولة زيادة', fx: 'جولة تفاوض +1' },
     watch: { ar: 'ساعة سويسرية', cost: 800000, note: 'بتفتح البايع الصعب: سقف العمولة +0.5%', fx: 'سقف عمولة +0.5%' },
     villa: { ar: 'فيلا خاصة', cost: 12000000, note: 'سمعتك في السوق أعلى: سقف العميل +3%', fx: 'سقف العميل +3%' },
-    yacht: { ar: 'يخت', cost: 45000000, note: 'بتفتح عملاء الفنادق والبحر: سمعة +8 وسقف +5%', fx: 'سمعة +8 • سقف +5%' }
+    yacht: { ar: 'يخت', cost: 45000000, note: 'بتفتح عملاء الفنادق والبحر: سمعة +8 وسقف +5%', fx: 'سمعة +8 • سقف +5%' },
+    jet: { ar: 'طيارة خاصة', cost: 95000000, note: 'السفر بين المدن بقى ساعات بدل أيام — المدن التانية بقت شغل حقيقي', fx: 'سفر بالطيارة' }
   };
 
   function L() {
@@ -6492,6 +6493,58 @@ refill();render();
     window[fn] = function () { var r = orig.apply(this, arguments); try { paint(); } catch (e) { } return r; };
   });
   setTimeout(paint, 600); setTimeout(paint, 1600);
+})();
+</script>
+<script>/* CITIES COST TIME, UNTIL THE JET. */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  function nf(n) { return Math.round(n || 0).toLocaleString('en-US'); }
+  var KM = {
+    'القاهرة|الإسكندرية': 220, 'القاهرة|الغردقة': 460, 'القاهرة|المنصورة': 120,
+    'الإسكندرية|الغردقة': 700, 'الإسكندرية|المنصورة': 190, 'الغردقة|المنصورة': 600
+  };
+  function km(a, b) { return KM[a + '|' + b] || KM[b + '|' + a] || 300; }
+  function hasJet() { var gg = G(); return !!(gg && gg.life && gg.life.items && gg.life.items.jet); }
+  window.__travel = function (to) {
+    var gg = G(); if (!gg) return null;
+    var from = (gg.emp && gg.emp.city) || 'القاهرة';
+    if (to === from) return { same: true };
+    var d = km(from, to);
+    return { from: from, to: to, km: d, days: Math.max(1, Math.round(d / 200)), hours: Math.max(1, Math.round(d / 600)), jet: hasJet(), roadCost: Math.round(d * 9), airCost: Math.round(d * 320) };
+  };
+  window.__travelSheet = function (to) {
+    var t = window.__travel(to); if (!t || t.same) return;
+    var h = '<div class="eyebrow">سفر</div><h2 style="font-size:17px;margin:4px 0 8px">' + t.from + ' ← ' + t.to + '</h2>' +
+      '<div class="row"><span class="muted">المسافة</span><b dir="ltr">' + nf(t.km) + ' كم</b></div>' +
+      '<div class="citem" style="margin-top:8px"><div class="crow"><b style="font-size:12.5px">بالطريق</b><span class="mvchg dn">' + t.days + ' يوم</span></div>' +
+      '<div class="csmall">بتكلف ' + nf(t.roadCost) + ' ج.م و' + t.days + ' يوم من الشهر. اليوم اللي بتسافره بيعدّي فعلاً: الإيجار والمصاريف والعملاء بيمشوا عليه.</div></div>' +
+      '<div class="citem"' + (t.jet ? '' : ' style="opacity:.5"') + '><div class="crow"><b style="font-size:12.5px">بالطيارة الخاصة</b><span class="mvchg ' + (t.jet ? 'up' : 'flat') + '">' + (t.jet ? t.hours + ' ساعة' : 'محتاج طيارة') + '</span></div>' +
+      '<div class="csmall">' + (t.jet ? 'وقود ' + nf(t.airCost) + ' ج.م ومفيش أيام بتضيع — بتوصل نفس اليوم.' : 'من غير طيارة، مفيش طريقة توصلك نفس اليوم. الطيارة في «حياتي».') + '</div></div>' +
+      '<button class="btn green" style="height:46px;margin-top:10px" onclick="__travelGo(\'' + t.to + '\',\'road\')">سافر بالطريق (' + t.days + ' يوم)</button>' +
+      (t.jet ? '<button class="btn alt" style="height:44px;margin-top:6px" onclick="__travelGo(\'' + t.to + '\',\'air\')">طير (' + t.hours + ' ساعة)</button>' : '') +
+      '<button class="btn alt" style="height:40px;margin-top:6px" onclick="closeDialog()">إلغاء</button>';
+    var b = document.getElementById('dialogBody'), d = document.getElementById('dialog');
+    if (b && d) { b.innerHTML = h; d.style.display = 'flex'; }
+  };
+  window.__travelGo = function (to, mode) {
+    var gg = G(); if (!gg) return;
+    var t = window.__travel(to); if (!t || t.same) return;
+    if (window.__movesLeft && window.__movesLeft() < 1) { if (window.__spendMove) window.__spendMove(1); return; }
+    var cost = mode === 'air' ? t.airCost : t.roadCost;
+    if ((gg.cash || 0) < cost) { try { toast('محتاج ' + nf(cost) + ' ج.م للسفر'); } catch (e) { } return; }
+    gg.cash -= cost;
+    try { tx('سفر ' + t.from + ' ← ' + t.to + ' (' + (mode === 'air' ? 'طيارة' : 'طريق') + ')', cost); } catch (e) { }
+    if (window.__spendMove) window.__spendMove(1);
+    gg.emp.city = to;
+    var days = mode === 'air' ? 0 : t.days;
+    var travelled = 0;
+    for (var i = 0; i < days; i++) { if (typeof window.advanceDay === 'function') { window.advanceDay(); travelled++; } }
+    try { event('سافرت ' + t.from + ' ← ' + t.to + (mode === 'air' ? ' بالطيارة في ' + t.hours + ' ساعة.' : ' في ' + travelled + ' يوم.')); } catch (e) { }
+    try { closeDialog(); } catch (e) { }
+    try { save(); render(); } catch (e) { }
+    try { if (window.__empPaint) window.__empPaint(); } catch (e) { }
+  };
+  window.__empCity = function (c) { window.__travelSheet(c); };
 })();
 </script>
 <script>/* STARTING CASH: a new game always starts at 150,000 pounds, and no old save can leak a bigger
