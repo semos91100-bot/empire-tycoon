@@ -4638,7 +4638,7 @@ refill();render();
       '<div style="margin-top:10px"><div style="height:8px;border-radius:4px;background:#33222A;overflow:hidden">' +
       '<div style="height:8px;width:' + Math.min(100, xp) + '%;background:linear-gradient(90deg,#C9A24A,#8A6B2C)"></div></div>' +
       '<div style="display:flex;justify-content:space-between;margin-top:4px;font-size:10px;color:#A5928F">' +
-      '<span>المسار <b dir="ltr" style="color:#F4EEE2">' + xp + '/100</b></span><span>الرتبة الجاية: ' + (RANKS[Math.min(4, rank)] || 'أعلى رتبة') + '</span></div></div></div>';
+      '<span>المسار <b dir="ltr" style="color:#F4EEE2;letter-spacing:normal">' + xp + '/100</b></span><span>الرتبة الجاية: ' + (RANKS[Math.min(4, rank)] || 'أعلى رتبة') + '</span></div></div></div>';
 
     /* 2. cash and cart — cash is the only currency */
     h += '<div class="card" style="padding:10px 12px"><div style="display:flex;justify-content:space-between;align-items:center">' +
@@ -6092,6 +6092,83 @@ refill();render();
   });
   setTimeout(boot, 500); setTimeout(boot, 1500); setTimeout(boot, 2600);
   window.__ensureStarter = boot;
+})();
+</script>
+<script>/* MOVES PER DAY: the day is a resource, not a clock that ticks.
+   Trading, meeting a client and travelling each cost a move; the day refills them.
+   Staff and the car buy moves back. */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  function M() {
+    var gg = G(); if (!gg) return null;
+    if (!gg.moves || typeof gg.moves !== 'object') gg.moves = { left: 3, max: 3, day: gg.day || 1 };
+    var m = gg.moves;
+    if (typeof m.left !== 'number') m.left = 3;
+    if (typeof m.max !== 'number') m.max = 3;
+    return m;
+  }
+  window.__movesMax = function () {
+    var gg = G(); if (!gg) return 3;
+    var m = 3;
+    (gg.staff || []).forEach(function (s) { if (/مبيعات|وسيط|سكرتير/.test(s)) m += 1; });
+    if (gg.life && gg.life.items && gg.life.items.car) m += 1;
+    return m;
+  };
+  window.__movesLeft = function () { var m = M(); return m ? Math.max(0, m.left) : 0; };
+  window.__spendMove = function (n) {
+    var m = M(); if (!m) return true;
+    var cost = (n == null ? 1 : n);
+    if (m.left < cost) {
+      try { toast('مفيش حركات كفاية النهاردة (' + m.left + ' من ' + window.__movesMax() + ') — خلّص الشهر'); } catch (e) { }
+      return false;
+    }
+    m.left -= cost;
+    try { save(); } catch (e) { }
+    paint();
+    return true;
+  };
+  function paint() {
+    var gg = G(), m = M(); if (!gg || !m) return;
+    var max = window.__movesMax();
+    var bar = document.querySelector('header') || document.body;
+    var chip = document.getElementById('movesChip');
+    if (!chip) {
+      chip = document.createElement('div');
+      chip.id = 'movesChip';
+      chip.style.cssText = 'display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:10px;border:1px solid #33222A;background:#1B1417;font-size:11px;color:#E8DFD2';
+      var clock = null;
+      var els = bar.querySelectorAll('*');
+      for (var i = 0; i < els.length; i++) { if (els[i].children.length === 0 && /سنة/.test(els[i].textContent || '')) { clock = els[i]; break; } }
+      if (clock && clock.parentNode) clock.parentNode.insertBefore(chip, clock.nextSibling);
+      else bar.appendChild(chip);
+    }
+    chip.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#C9A24A" stroke-width="1.7"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg>' +
+      '<span>حركة</span><b dir="ltr" style="letter-spacing:normal;color:' + (m.left <= 0 ? '#D97B6D' : '#F4EEE2') + '">' + Math.max(0, m.left) + '/' + max + '</b>';
+  }
+  window.__paintMoves = paint;
+  var hooks = window.__monthHooks || (window.__monthHooks = []);
+  hooks.push(function (days) {
+    if (!(days >= 25)) return;
+    var m = M(); if (!m) return;
+    m.max = window.__movesMax(); m.left = m.max; m.day = (G().day || 1);
+    try { save(); } catch (e) { }
+    try { paint(); } catch (e) { }
+  });
+  function wrap(fn, cost) {
+    var orig = window[fn];
+    if (typeof orig !== 'function') return;
+    window[fn] = function () {
+      if (!window.__spendMove(cost || 1)) return;
+      return orig.apply(this, arguments);
+    };
+  }
+  wrap('beginMeet', 1);
+  wrap('contraDo', 1);
+  var _mktDo = window.__mktDo;
+  if (typeof _mktDo === 'function') window.__mktDo = function () { if (!window.__spendMove(1)) return; return _mktDo.apply(this, arguments); };
+  var _render = window.render;
+  if (typeof _render === 'function') window.render = function () { var r = _render.apply(this, arguments); try { paint(); } catch (e) { } return r; };
+  setTimeout(paint, 400); setTimeout(paint, 1200); setTimeout(paint, 2400);
 })();
 </script>
 <script>/* STARTING CASH: a new game always starts at 150,000 pounds, and no old save can leak a bigger
