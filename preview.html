@@ -6520,9 +6520,9 @@ refill();render();
       '<div class="csmall">بتكلف ' + nf(t.roadCost) + ' ج.م و' + t.days + ' يوم من الشهر. اليوم اللي بتسافره بيعدّي فعلاً: الإيجار والمصاريف والعملاء بيمشوا عليه.</div></div>' +
       '<div class="citem"' + (t.jet ? '' : ' style="opacity:.5"') + '><div class="crow"><b style="font-size:12.5px">بالطيارة الخاصة</b><span class="mvchg ' + (t.jet ? 'up' : 'flat') + '">' + (t.jet ? t.hours + ' ساعة' : 'محتاج طيارة') + '</span></div>' +
       '<div class="csmall">' + (t.jet ? 'وقود ' + nf(t.airCost) + ' ج.م ومفيش أيام بتضيع — بتوصل نفس اليوم.' : 'من غير طيارة، مفيش طريقة توصلك نفس اليوم. الطيارة في «حياتي».') + '</div></div>' +
-      '<button class="btn green" style="height:46px;margin-top:10px" onclick="__travelGo(\'' + t.to + '\',\'road\')">سافر بالطريق (' + t.days + ' يوم)</button>' +
+      '<div><button class="btn green" style="height:46px;margin-top:10px" onclick="__travelGo(\'' + t.to + '\',\'road\')">سافر بالطريق (' + t.days + ' يوم)</button></div>' +
       (t.jet ? '<button class="btn alt" style="height:44px;margin-top:6px" onclick="__travelGo(\'' + t.to + '\',\'air\')">طير (' + t.hours + ' ساعة)</button>' : '') +
-      '<button class="btn alt" style="height:40px;margin-top:6px" onclick="closeDialog()">إلغاء</button>';
+      '<button class="btn alt" style="height:40px;margin-top:6px" onclick="closeDialog()">إلغاء</button><div style="height:2px"></div>';
     var b = document.getElementById('dialogBody'), d = document.getElementById('dialog');
     if (b && d) { b.innerHTML = h; d.style.display = 'flex'; }
   };
