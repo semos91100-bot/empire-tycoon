@@ -2585,6 +2585,14 @@ refill();render();
     window.__qty[code] = Math.min(9999, n);
     paint();
   };
+  window.__stkSellAll = function (code) {
+    var gg = G(); if (!gg) return;
+    var held = (gg.shares || {})[code] || 0;
+    if (held <= 0) { try { toast('مفيش أسهم في السهم ده'); } catch (e) { } return; }
+    window.__qty = window.__qty || {};
+    window.__qty[code] = held;
+    window.__stkTrade(code, 'sell');
+  };
   window.__stkTrade = function (code, side) {
     var gg = G(); if (!gg) return;
     var price = gg.stocks[code], q = qtyOf(code), owned = (gg.shares || {})[code] || 0;
@@ -2592,13 +2600,26 @@ refill();render();
     if (side === 'buy') {
       if (gg.cash < price * q) { try { toast('السيولة لا تكفي لشراء ' + q + ' سهم'); } catch (e) { } return; }
       gg.cash -= price * q; gg.shares[code] = owned + q;
+      gg.stkCost = gg.stkCost || {};
+      gg.stkCost[code] = Math.round((((gg.stkCost[code] || price) * owned) + price * q) / (owned + q) * 100) / 100;
       var _cost = Math.round(price * q * 100) / 100;
       try { tx('شراء ' + q + ' سهم ' + code, _cost); } catch (e) { }
     } else {
-      if (owned < q) { try { toast('لا تملك ' + q + ' سهم للبيع'); } catch (e) { } return; }
-      gg.cash += price * q; gg.shares[code] = owned - q;
+      if (owned < q) { try { toast('لا تملك ' + q + ' سهم للبيع — عندك ' + owned + ' بس'); } catch (e) { } return; }
+      var avg = (gg.stkCost || {})[code] || price;
       var _gross = Math.round(price * q * 100) / 100;
+      var realised = Math.round((price - avg) * q * 100) / 100;
+      gg.cash += _gross; gg.shares[code] = owned - q;
       try { tx('بيع ' + q + ' سهم ' + code, _gross, 'in'); } catch (e) { }
+      /* the realised figure is the point of a sale: what it actually made against the average he paid */
+      try {
+        var rr = Math.round(realised);
+        if (rr > 0) tx('ربح محقق من بيع ' + code + ' (' + q + ' سهم)', rr, 'in');
+        else if (rr < 0) tx('خسارة محققة من بيع ' + code + ' (' + q + ' سهم)', -rr);
+        /* a flat sale is neither a profit nor a loss: no line at all */
+      } catch (e) { }
+      try { gg.stkRealised = (gg.stkRealised || 0) + realised; } catch (e) { }
+      if (gg.shares[code] <= 0) { delete gg.shares[code]; if (gg.stkCost) delete gg.stkCost[code]; }
     }
     try { save(); render(); } catch (e) { }
     try { toast(side === 'buy' ? 'تم شراء ' + q + ' سهم' : 'تم بيع ' + q + ' سهم'); } catch (e) { }
@@ -2702,6 +2723,17 @@ refill();render();
           var maxQ = Math.max(0, Math.floor((gg.cash || 0) / price));
           if (maxQ < 1) return '<button class="btn alt" disabled style="width:100%;height:34px;font-size:11.5px;margin-top:6px;opacity:.4">اشتري بكل المتاح — السيولة ماكفية لسهم</button>';
           return '<button class="btn alt" style="width:100%;height:34px;font-size:11.5px;margin-top:6px" onclick="__stkMax(\'' + code + '\')">اشتري بكل المتاح · ' + maxQ + ' سهم</button>';
+        })() +
+        (function () {
+          /* SELL: the path existed in the trade handler and had no button, which is the same as not
+             existing for the player. One row: sell the chosen quantity, or empty the position. */
+          if (!q) return '<div style="font-size:11px;color:#A5928F;margin-top:6px">مفيش أسهم في السهم ده تتباع</div>';
+          var over = qq > q;
+          var sellBtn = over
+            ? '<button class="btn alt" disabled style="flex:1;height:36px;font-size:11.5px;opacity:.4">بيع ' + qq + ' — عندك ' + q + ' بس</button>'
+            : '<button class="btn alt" style="flex:1;height:36px;font-size:11.5px" onclick="__stkTrade(\'' + code + '\',\'sell\')">بيع ' + qq + ' · ' + money(price * qq) + ' ج.م</button>';
+          return '<div class="row" style="gap:6px;margin-top:6px">' + sellBtn +
+            '<button class="btn alt" style="width:96px;height:36px;font-size:11.5px" onclick="__stkSellAll(\'' + code + '\')">بيع الكل</button></div>';
         })() +
         '<div style="font-size:11px;color:#A5928F;margin-top:4px">المتاح: ' + money(gg.cash) + ' ج.م</div>' +
         '</div>';
