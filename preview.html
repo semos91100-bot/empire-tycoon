@@ -261,6 +261,17 @@ header .brand{gap:8px}
 .btn.alt{background:transparent;border:1px solid var(--line);color:var(--txt)}
 
 #ledgerList b{font-variant-numeric:tabular-nums;direction:ltr;display:inline-block}
+
+/* BOTTOM ACTION STACK: the advance-day button is the one control the game cannot work without.
+   It used to stick 8px from the viewport bottom, which put it under the fixed tab bar and inside the
+   gesture area on tall phones. It now floats above the tab bar with a real gap, and the whole stack
+   respects the safe-area inset. */
+:root{--navh:64px;--sab:env(safe-area-inset-bottom,0px)}
+.tabs{padding-bottom:var(--sab)}
+#advBar{position:fixed;left:0;right:0;bottom:calc(var(--navh) + var(--sab) + 22px);z-index:20;max-width:620px;margin:0 auto;padding:0 13px;pointer-events:none}
+#advBar>*{pointer-events:auto}
+#advBar .btn{box-shadow:0 -6px 20px rgba(0,0,0,.55)}
+.app{padding-bottom:calc(var(--navh) + var(--sab) + 170px)}
 </style></head>
 <body><div class="app">
 <header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
@@ -6436,7 +6447,7 @@ refill();render();
     if (!host) {
       host = document.createElement('div');
       host.id = 'advBar';
-      host.style.cssText = 'position:sticky;bottom:8px;z-index:40;margin:10px 0 4px';
+      host.style.cssText = 'position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px) + 22px);z-index:20;max-width:620px;margin:0 auto;padding:0 13px';
       dash.appendChild(host);
     }
     /* always render it: a duplicate control is harmless, a missing one stops the game */
@@ -6448,6 +6459,7 @@ refill();render();
       (last ? 'أنهِ الشهر (آخر يوم في الشهر)' : 'أنهِ اليوم وأنتقل لبكرة') + '</button>' +
       '<div style="text-align:center;font-size:10.5px;color:#A5928F;margin-top:4px">يوم ' + day +
       ' • حركة ' + Math.max(0, left) + '/' + max + (left <= 0 ? ' — الحركات خلصت، أنهِ اليوم' : '') + '</div>';
+    if (host.lastElementChild && host.lastElementChild.tagName === 'DIV' && host.firstElementChild && host.firstElementChild.tagName === 'BUTTON') host.insertBefore(host.lastElementChild, host.firstElementChild);
   }
   window.__advanceNow = function () { try { advance(); } catch (e) { } try { paint(); } catch (e) { } };
   document.addEventListener('click', function (ev) {
