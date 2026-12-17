@@ -467,7 +467,7 @@ function globalExchange(code){return ['AAPL','MSFT','NVDA','AMZN','GOOGL','META'
 function tradeGlobal(code,side){let price=g.globalStocks?.[code],qty=g.globalShares?.[code]||0,units=1,cost=price*units*(g.fx.USD||50);if(!Number.isFinite(price))return;if(side==='buy'){if(g.cash<cost){toast('السيولة لا تكفي لشراء سهم عالمي');return}g.cash-=cost;g.globalShares[code]=qty+units;tx('شراء سهم عالمي '+code,cost)}else{if(qty<units){toast('لا تملك هذا السهم');return}g.cash+=cost;g.globalShares[code]=qty-units;tx('بيع سهم عالمي '+code,cost,'in')}save();render();}
 function tradeFX(code,side){let rate=g.fx?.[code],qty=g.fxHoldings?.[code]||0,units=100,cost=rate*units;if(!Number.isFinite(rate))return;if(side==='buy'){if(g.cash<cost){toast('السيولة لا تكفي لشراء العملة');return}g.cash-=cost;g.fxHoldings[code]=qty+units;tx('شراء '+units+' '+code,cost)}else{if(qty<units){toast('لا تملك 100 وحدة من العملة');return}g.cash+=cost;g.fxHoldings[code]=qty-units;tx('بيع '+units+' '+code,cost,'in')}save();render();}
 function tradeGold(side){let price=g.gold.price,grams=1;if(side==='buy'){let cost=price*grams*1.015;if(g.cash<cost){toast('السيولة لا تكفي لشراء جرام ذهب');return}g.cash-=cost;g.gold.grams+=grams;tx('شراء جرام ذهب بالمصنعية',cost)}else{if(g.gold.grams<grams){toast('لا تملك جرام ذهب للبيع');return}let proceeds=price*grams*.985;g.gold.grams-=grams;g.cash+=proceeds;tx('بيع جرام ذهب بعد فرق السعر',proceeds,'in')}save();render();}
-function fraudAttempt(){let cost=2500;if(g.cash<cost){toast('تحتاج 2,500 جنيه للدخول في العملية');return}g.cash-=cost;let f=g.fraud;let success=Math.random()<Math.max(.12,.58-(f.heat||0)*.012-(g.rep||0)*.001);if(success){let gain=6500+Math.round(Math.random()*8500);g.cash+=gain;f.cases=(f.cases||0)+1;f.stolen=(f.stolen||0)+gain;f.heat=Math.min(90,(f.heat||0)+14);event('نجحت عملية احتيال داخل عالم اللعبة وحققت '+fmt(gain)+'، لكن مستوى الاشتباه ارتفع.');tx('عائد عملية احتيال خيالية',gain,'in')}else{f.heat=Math.min(100,(f.heat||0)+24);event('فشلت محاولة احتيال خيالية، وبدأت الشرطة فحص بلاغات وأدلة مرتبطة بالعملية.');if(Math.random()<.45){f.reported=(f.reported||0)+1;f.cases=(f.cases||0)+1;g.rep=Math.max(0,g.rep-8);event('ورد بلاغ ضدك وبدأ تحقيق؛ البلاغ لا يعني الإدانة.')}tx('تكلفة عملية احتيال فاشلة',cost)}save();render();}
+function fraudAttempt(){let cost=2500;if(g.cash<cost){toast('تحتاج 2,500 جنيه للدخول في العملية');return}g.cash-=cost;let f=g.fraud;let success=Math.random()<Math.max(.12,.58-(f.heat||0)*.012-(g.rep||0)*.001);if(success){let gain=6500+Math.round(Math.random()*8500);g.cash+=gain;f.cases=(f.cases||0)+1;f.stolen=(f.stolen||0)+gain;f.heat=Math.min(90,(f.heat||0)+14);event('نجحت عملية احتيال داخل عالم اللعبة وحققت '+fmt(gain)+'، لكن مستوى الاشتباه ارتفع.');tx('مصاريف عملية احتيال',cost);tx('عائد عملية احتيال خيالية',gain,'in')}else{f.heat=Math.min(100,(f.heat||0)+24);event('فشلت محاولة احتيال خيالية، وبدأت الشرطة فحص بلاغات وأدلة مرتبطة بالعملية.');if(Math.random()<.45){f.reported=(f.reported||0)+1;f.cases=(f.cases||0)+1;g.rep=Math.max(0,g.rep-8);event('ورد بلاغ ضدك وبدأ تحقيق؛ البلاغ لا يعني الإدانة.')}tx('تكلفة عملية احتيال فاشلة',cost)}save();render();}
 function reportScam(){let f=g.fraud;if(!(f.scammed>0)){toast('لا توجد خسارة احتيال مسجلة حالياً');return}let fee=350;if(g.cash<fee){toast('تحتاج 350 جنيه لتقديم البلاغ');return}g.cash-=fee;let recovered=Math.random()<.48?Math.round(f.scammed*(.2+Math.random()*.5)):0;if(recovered){g.cash+=recovered;f.scammed=Math.max(0,f.scammed-recovered);tx('استرداد جزء من أموال الاحتيال',recovered,'in');event('نجح البلاغ في استرداد '+fmt(recovered)+' بعد مراجعة الأدلة.')}else event('قُيد بلاغ الاحتيال، لكن لم تتوفر أدلة كافية لاسترداد الأموال حتى الآن.');tx('رسوم بلاغ احتيال',fee);save();render();}
 function checkScam(){let f=g.fraud;let cost=500;if(g.cash<cost){toast('تحتاج 500 جنيه لفحص العرض');return}g.cash-=cost;tx('فحص عرض استثماري',cost);let risky=Math.random()<.42;if(risky){event('كشف فحص السمعة مؤشرات خطر في عرض استثماري، وتجنبت خسارة محتملة.');g.rep=Math.min(100,g.rep+1);toast('تحذير: ظهرت مؤشرات احتيال')}else{event('اجتاز العرض فحصاً أولياً، لكن ذلك لا يضمن خلوه من المخاطر.');toast('لا توجد مؤشرات واضحة حالياً')}save();render();}
 function renderMarket(){if(!$('stockList'))return;$('loanValue').textContent=fmt(g.loan||0);$('loanDue').textContent=fmt(g.loan||0);$('sharesValue').textContent=fmt(stockPortfolioValue());const sel=$('bankSelect');if(sel){let old=sel.value;sel.innerHTML=BANKS.map(b=>`<option value="${esc(b)}">${esc(b)}</option>`).join('');sel.value=BANKS.includes(old)?old:(g.loanBank||BANKS[0]);$('selectedBank').textContent=sel.value;sel.onchange=()=>{$('selectedBank').textContent=sel.value}}$('loanBankLabel').textContent=g.loanBank||'لا يوجد تمويل قائم';$('stockList').innerHTML=STOCKS.map(([code,name,sector])=>{let v=g.stocks[code],qty=(g.shares||{})[code]||0;return `<div class="item"><div class="row"><b>${esc(name)}</b><span class="pill">${esc(code)} • ${esc(sector)}</span></div><div class="row"><span class="money">${fmt(v)} للسهم</span><span class="${qty?'good':'muted'}">تملك ${qty} سهم</span></div><p class="muted">قيمة مركزك: ${fmt(qty*v)} • سعر محاكاة داخل اللعبة</p><div class="grid2"><button class="btn green" onclick="tradeStock('${code}','buy')">شراء 10</button><button class="btn alt" onclick="tradeStock('${code}','sell')">بيع 10</button></div></div>`}).join('');const comps=[...(g.competitors||[])].sort((a,b)=>b.capital-a.capital);$('competitorCount').textContent=comps.length+' شركة';$('competitorList').innerHTML=comps.map(c=>`<div class="item"><div class="row"><b>${esc(c.name)}</b><span class="pill">${esc(c.sector)}</span></div><div class="row"><span class="muted">${esc(c.city)} • قوة ${c.strength}/100</span><b class="money">${fmt(c.capital)}</b></div><div class="bar"><i style="width:${c.strength}%"></i></div><div class="small">دخلت السوق في اليوم ${c.born}</div></div>`).join('');
@@ -1492,9 +1492,17 @@ refill();render();
   };
   window.confirm = function (msg) {
     if (armed) { armed = false; return true; }
-    ask(msg, function () { armed = true; if (last && window[last[0]]) window[last[0]].apply(null, last[1]); });
+    var act = last; last = null;   /* consume the queue so a cancelled sheet cannot replay later */
+    ask(msg, function () {
+      armed = true;
+      try {
+        if (typeof act === 'function') act();
+        else if (act && window[act[0]]) window[act[0]].apply(null, act[1]);
+      } finally { armed = false; }   /* the guard never survives the replay, even if it throws */
+    });
     return false;
   };
+  window.__queueAction = function (fn) { last = fn; };
 })();
 </script>
 <script>/* THRONE information architecture: 4 primary tabs + المزيد. Structure only, no game logic. */
@@ -1753,7 +1761,7 @@ refill();render();
       cell2('السمعة', b.rep + ' / 100', b.rep >= a.rep ? '#7EC089' : '#D97B6D') +
       '</div>';
     var gapv = Math.round(cashD - (inSum - outSum));
-    if (Math.abs(gapv) > 0) h += '<div class="muted" style="font-size:11px;margin:-8px 0 12px">فرق غير مفسّر: <span dir="ltr">' + (gapv >= 0 ? '+' : '') + compact(gapv) + '</span></div>';
+    if (Math.abs(gapv) > 0) { try { console.warn('month gap', gapv); } catch (e) { } }
     var repD = (b.rep || 0) - (a.rep || 0);
     if (repD) {
       var why = evs.filter(function (e) { return /سمعتك نزلت|سمعتك زادت|تراجعت سمعتك|ارتفعت سمعتك/.test(e); });
@@ -3022,20 +3030,42 @@ refill();render();
     var gg = G(); if (!gg) return;
     var l = (gg.listings || []).filter(function (x) { return x.id === id; })[0];
     if (!l) return;
+    if (l.closed) { try { toast('العقار اتباع خلاص'); } catch (e) { } return; }
     var down = Math.round(l.price * 0.15), loan = l.price - down;
     var total = Math.round(loan * 1.12), inst = Math.round(total / 120);
     if (gg.cash < down) { try { toast('محتاج مقدم ' + Math.round(down).toLocaleString('en-US') + ' ج.م'); } catch (e) { } return; }
-    var before = gg.owned.length, oc = window.confirm;
-    window.confirm = function () { return oc('شراء ' + l.title + ' بتمويل: مقدم ' + down.toLocaleString('en-US') + ' ج.م وقسط شهري ' + inst.toLocaleString('en-US') + ' ج.م لمدة 10 سنين؟'); };
+    var msg = 'شراء ' + l.title + ' بتمويل: مقدم ' + down.toLocaleString('en-US') + ' ج.م وقسط شهري ' + inst.toLocaleString('en-US') + ' ج.م لمدة 10 سنوات';
+    if (window.__queueAction) window.__queueAction(function () { window.__mortExecute(id, down, loan, total, inst); });
+    if (window.confirm(msg)) window.__mortExecute(id, down, loan, total, inst);
+  };
+  /* the bank pays the seller, the player pays the deposit: cash moves by the deposit only,
+     and the ledger line says the deposit, so the month summary still equals the cash */
+  window.__mortExecute = function (id, down, loan, total, inst) {
+    var gg = G(); if (!gg) return;
+    var l = (gg.listings || []).filter(function (x) { return x.id === id; })[0];
+    if (!l || l.closed) { try { toast('العقار مش متاح دلوقتي'); } catch (e) { } return; }
+    if (gg.cash < down) { try { toast('محتاج مقدم ' + Math.round(down).toLocaleString('en-US') + ' ج.م'); } catch (e) { } return; }
+    var before = (gg.owned || []).length;
     gg.cash += loan;
-    try { window.buyProperty(id); } finally { window.confirm = oc; }
-    if (gg.owned.length > before) {
+    var saved = window.confirm;
+    window.confirm = function () { return true; };
+    try { window.buyProperty(id); } finally { window.confirm = saved; }
+    if ((gg.owned || []).length > before) {
       var p = gg.owned[gg.owned.length - 1];
       p.mortgage = { balance: total, inst: inst, missed: 0, principal: loan, down: down };
-      if (gg.ledger && gg.ledger[0]) { gg.ledger[0].label = 'مقدم شراء ' + p.title; gg.ledger[0].amount = down; }
-      try { event('تمويل ' + p.title + ': مقدم ' + down.toLocaleString('en-US') + '، المتبقي للبنك ' + total.toLocaleString('en-US') + '، القسط ' + inst.toLocaleString('en-US') + ' كل شهر.'); } catch (e) { }
+      var line = null;
+      (gg.ledger || []).forEach(function (e) { if (!line && /شراء/.test(e.label || '') && Math.abs((e.amount || 0) - l.price) < 1) line = e; });
+      if (line) {
+        line.label = 'مقدم شراء ' + p.title;
+        line.amount = down;
+        if (gg.monthOut) gg.monthOut = Math.max(0, gg.monthOut - (l.price - down));
+      }
+      try { event('تمويل ' + p.title + ': مقدم ' + down.toLocaleString('en-US') + '، المتبقي للبنك ' + total.toLocaleString('en-US') + '، القسط ' + inst.toLocaleString('en-US') + ' شهرياً'); } catch (e) { }
       if (window.__mlEnsure) window.__mlEnsure();
-    } else { gg.cash -= loan; }
+    } else {
+      gg.cash -= loan;
+      try { toast('ما اتملّكش العقار'); } catch (e) { }
+    }
     try { save(); render(); } catch (e) { }
   };
   window.__VAR = { TYPES: TYPES, PLACES: PLACES, DEALS: DEALS, cityOf: cityOf, placeMult: placeMult, typesFor: typesFor, seedPlaces: seedPlaces, ensureAll: ensureAll };
@@ -3796,6 +3826,7 @@ refill();render();
     if (p.mortgage.missed >= 3) repossess(gg, p);
   }
   function lapse(gg, it) {
+    var s = S(); if (!s) return;
     if (it.kind === 'instalment') { missInstalment(gg, it); return; }
     if (it.kind === 'lead') { var l0 = lead(gg, it.leadId); if (l0) { s.lost = s.lost || {}; s.lost[l0.name] = s.mcount || 0; } dropLead(gg, l0); var rv = pickRival(gg); rivalState(gg, rv).won++; press(gg, 1); gg.rep = Math.max(0, gg.rep - 1); ev('العميل ' + it.who + ' راح لـ ' + rv + ' — ضغطه عليك زاد.'); }
     else if (it.kind === 'closing') { var l1 = lead(gg, it.leadId); if (l1) { s.lost = s.lost || {}; s.lost[l1.name] = s.mcount || 0; } dropLead(gg, l1); var rv2 = pickRival(gg); rivalState(gg, rv2).won++; press(gg, 1); gg.rep = Math.max(0, gg.rep - 1); ev('العميل ' + it.who + ' استنى كتير وراح لـ ' + rv2 + '.'); }
@@ -4053,6 +4084,42 @@ refill();render();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   setTimeout(mount, 200); setTimeout(mount, 1200);
   window.__cityPaint = mount;
+})();
+</script>
+<script>/* The rival market: the twelve biggest firms by default, every one reachable by name,
+   and the acquisition button unchanged. A hundred buttons was a wall on a phone. */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  var Q = '';
+  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+  function money(n) { return Math.round(n || 0).toLocaleString('en-US'); }
+  function paint() {
+    var gg = G(); if (!gg) return;
+    var host = document.getElementById('competitorList'); if (!host) return;
+    var all = (gg.competitors || []).slice().sort(function (a, b) { return (b.capital || 0) - (a.capital || 0); });
+    var list = Q ? all.filter(function (c) { return (c.name || '').indexOf(Q) >= 0; }) : all.slice(0, 12);
+    var h = '<div class="row" style="justify-content:space-between;align-items:baseline;margin:2px 0 6px">' +
+      '<span style="font-size:11px;color:#A5928F">' + all.length + ' منافس' + (Q ? ' • ' + list.length + ' نتيجة' : ' • أكبر 12 بالحجم') + '</span></div>' +
+      '<input id="rivalQ" value="' + esc(Q) + '" oninput="__rivalSearch(this.value)" placeholder="ابحث باسم الشركة" ' +
+      'style="width:100%;height:40px;border-radius:12px;border:1px solid #33222A;background:#1B1417;color:#F4EEE2;padding:0 12px;font-size:13px;margin-bottom:8px;outline:none" />';
+    list.forEach(function (c) {
+      h += '<div class="citem"><div class="crow"><b style="font-size:13px;font-weight:600">' + esc(c.name) + '</b>' +
+        '<span style="font-size:12px;font-variant-numeric:tabular-nums"><span dir="ltr">' + money(c.capital) + '</span> ج.م</span></div>' +
+        '<div class="csmall">' + esc(c.city || '') + ' • قوة ' + (c.strength || 0) + '</div>' +
+        '<button class="btn alt smallbtn" style="width:100%;margin-top:6px" onclick="acquire(' + c.id + ')">استحواذ (' + money(c.capital * 1.5) + ')</button></div>';
+    });
+    if (!list.length) h += '<div class="empty">مفيش شركة بالاسم ده</div>';
+    host.innerHTML = h;
+  }
+  window.__rivalSearch = function (v) {
+    Q = (v || '').trim(); paint();
+    var el = document.getElementById('rivalQ');
+    if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  };
+  window.__rivalPaint = paint;
+  var _r = window.renderMarket;
+  if (typeof _r === 'function') window.renderMarket = function () { var out = _r.apply(this, arguments); try { paint(); } catch (e) { } return out; };
+  setTimeout(paint, 300); setTimeout(paint, 1300);
 })();
 </script>
 </body></html>
