@@ -3695,15 +3695,32 @@ refill();render();
   function addThread(s, t) { if (!s.threads.some(function (x) { return x.leadId === t.leadId; })) s.threads.push(t); else s.threads.forEach(function (x) { if (x.leadId === t.leadId && t.held) x.held = Math.max(x.held || 0, t.held); }); }
 
   /* ---- generation ---- */
-  var NAMES = ['أحمد سمير', 'منى عادل', 'كريم فؤاد', 'هالة مصطفى', 'طارق يوسف', 'دينا شريف', 'ياسر الجمال', 'نهى رشاد', 'وليد حسن', 'سارة منير', 'مروان عزت', 'ليلى نصار'];
-  function personName() { try { if (typeof PEOPLE !== 'undefined' && PEOPLE.length) return PEOPLE[Math.floor(Math.random() * PEOPLE.length)]; } catch (e) { } return NAMES[Math.floor(Math.random() * NAMES.length)]; }
+  var NAMES = ['أحمد سمير', 'منى عادل', 'كريم فؤاد', 'هالة مصطفى', 'طارق يوسف', 'دينا شريف', 'ياسر الجمال', 'نهى رشاد', 'وليد حسن', 'سارة منير', 'مروان عزت', 'ليلى نصار',
+    'شريف عبد الله', 'إيمان فتحي', 'عمرو الشناوي', 'ريهام صابر', 'حسام الدين', 'نادية لطفي', 'باسم يوسف', 'سلمى حجازي', 'خالد أبو زيد', 'أميرة سعيد', 'فادي جرجس', 'هند علام',
+    'مصطفى كامل', 'ياسمين قدري', 'أيمن رفعت', 'شيماء العربي', 'زياد فهمي', 'روان إبراهيم', 'ماجد توفيق', 'لبنى سرور'];
+  function personName() {
+    /* a book of clients who are all the same person reads like a placeholder: draw from the wider
+       pool unless the game's own people list is big enough to carry it */
+    try { if (typeof PEOPLE !== 'undefined' && Array.isArray(PEOPLE) && PEOPLE.length >= 8 && Math.random() < 0.5) return PEOPLE[Math.floor(Math.random() * PEOPLE.length)]; } catch (e) { }
+    return NAMES[Math.floor(Math.random() * NAMES.length)];
+  }
   function newClient(gg, s) {
-    var open = (gg.listings || []).filter(function (l) { return !l.closed && !ownedBySrc(gg, l.id) && !s.clients.some(function (c) { return c.listingId === l.id; }); });
+    /* A CLIENT IS ONLY DRAWN WHEN THE PLAYER CAN SERVE HIM: the unit comes from the sellable set
+       and the budget comes from that unit. */
+    var pool = null;
+    try { pool = window.__sellable ? window.__sellable() : null; } catch (e0) { pool = null; }
+    if (!pool || !pool.length) {
+      pool = (gg.listings || []).filter(function (l) { return !l.closed && !ownedBySrc(gg, l.id); });
+    }
+    var open = (pool || []).filter(function (l) {
+      return l && !l.closed && !s.clients.some(function (c) { return c.listingId === l.id; });
+    });
     if (!open.length) return null;
     var p = open[Math.floor(Math.random() * open.length)];
     var nm = personName(), guard = 0;
     while (s.lost && s.lost[nm] !== undefined && ((s.mcount || 0) - s.lost[nm]) < 12 && guard++ < 8) nm = personName();
-    var c = { id: 'c' + Math.floor(Math.random() * 1e9), name: nm, listingId: p.id, budget: Math.round(Math.max(p.price * 1.03, p.price * (0.98 + Math.random() * 0.14)) * budgetMul(gg)), trust: 0, met: false };
+    var base = (p.price || p.value || 0);
+    var c = { id: 'c' + Math.floor(Math.random() * 1e9), name: nm, listingId: p.id, budget: Math.round(base * (1.0 + Math.random() * 0.1) * budgetMul(gg)), trust: 0, met: false };
     s.clients.push(c); return c;
   }
   function freshClients(gg, s) {
@@ -4351,6 +4368,7 @@ refill();render();
     return out;
   }
   function portfolio() { var gg = G(); return sellable(gg); }
+  window.__sellable = function () { var gg = G(); return sellable(gg).map(function (x) { return x.p; }); };
 
   var S = null;   /* the live negotiation */
 
@@ -4368,6 +4386,9 @@ refill();render();
   window.__negShow = function () {
     var b = S; if (!b) return;
     var list = portfolio();
+    if (b && b.unitId) {
+      list = list.slice().sort(function (x, y) { return (y.p.id === b.unitId ? 1 : 0) - (x.p.id === b.unitId ? 1 : 0); });
+    }
     var h = '<div class="eyebrow">اختار وحدة تعرضها</div><h2 style="font-size:17px;margin:4px 0 10px">' + b.name + ' بيدور على ' + TYPE_AR[b.kind] + ' في ' + b.area + '</h2>';
     if (!list.length) { h += '<div class="empty">محفظتك فاضية ومفيش معروض في السوق.</div>'; }
     list.slice(0, 24).forEach(function (it, k) {
@@ -6109,7 +6130,8 @@ refill();render();
   function ensureMandates(gg) {
     if (!gg || !Array.isArray(gg.listings)) return;
     if (gg.listings.some(function (l) { return l.mandate; })) return;
-    var open = gg.listings.filter(function (l) { return !l.closed && l.type !== 'land'; });
+    gg.listings.filter(function (l) { return !l.closed && l.starter; }).forEach(function (l) { l.mandate = true; l.mandateFrom = l.owner || 'مالك'; });
+    var open = gg.listings.filter(function (l) { return !l.closed && l.type !== 'land' && !l.mandate; });
     open.slice(0, 3).forEach(function (l) { l.mandate = true; l.mandateFrom = l.owner || 'مالك'; });
     try { save(); } catch (e) { }
   }
@@ -6360,7 +6382,7 @@ refill();render();
   function jailed() {
     var gg = G(); if (!gg || !gg.jail) return 0;
     var until = gg.jail.until || 0, day = gg.day || 1;
-    return until > day ? Math.ceil(until - day) : 0;
+    return until > day ? Math.max(0, until - day) : 0;
   }
   window.__jailDays = jailed;
   function refuse() {
@@ -6377,7 +6399,7 @@ refill();render();
     return false;
   }
   window.__jailRefuse = refuse;
-  ['__empBuyProp', '__empSellProp', '__mktDo', 'contraDo', 'beginMeet', 'buyProperty', 'sellProperty', '__empTrade'].forEach(function (fn) {
+  ['__empBuyProp', '__empSellProp', '__mktDo', 'contraDo', 'beginMeet', 'buyProperty', 'sellProperty', '__empTrade', '__stkTrade'].forEach(function (fn) {
     var orig = window[fn];
     if (typeof orig !== 'function') return;
     window[fn] = function () {
