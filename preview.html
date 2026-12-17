@@ -383,6 +383,10 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 
 /* the month control is the centre of the tab bar: no second advance control above the tabs */
 #advBar{display:none!important}
+
+/* bottom clearance: page content must never sit under the tab bar or the centre button */
+#ledger,#dash,#market,#properties,#leads,#business,#log{padding-bottom:calc(124px + env(safe-area-inset-bottom))!important}
+.screen{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 </style></head>
 <body><div class="app">
 <header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
@@ -551,7 +555,7 @@ function upgrade(){let ot=(g.officeTier||1);let cost=ot===1?8000:25000;if(ot>=3)
 function openVenture(type){let configs={hotel:{name:'إدارة فندق صغير',cost:120000,desc:'ادخل قطاع الضيافة وحقق دخلاً شهرياً أعلى.'},factory:{name:'ورشة تجهيز أثاث',cost:80000,desc:'نشاط إنتاجي صغير يجهز وحدات العقارات.'},trade:{name:'شركة تجارة مواد بناء',cost:60000,desc:'شراء مواد بالجملة وبيعها بهامش ربح.'}};
 let c=configs[type];if(g.ventures?.includes(type)){toast('هذا المشروع مملوك بالفعل');return}if(netWorth()<100000||g.cash<c.cost){toast('تحتاج صافي ثروة 100 ألف وسيولة '+fmt(c.cost));return}
 if(!confirm('تأسيس '+c.name+' بتكلفة '+fmt(c.cost)+'؟'))return;g.cash-=c.cost;g.ventures=g.ventures||[];g.ventures.push(type);g.businessIncome=(g.businessIncome||0)+(type==='hotel'?850:type==='factory'?550:450);tx('تأسيس '+c.name,c.cost);event('أسست '+c.name+'. بدأت إمبراطوريتك تتوسع خارج الوساطة العقارية.');save();render();toast('تم تأسيس المشروع')}
-function advanceDay(){let cost=dailyCost(),inc=dailyIncome()+(g.businessIncome||0);let d0=g.cash;let real=0,paid=0;if(g.cash+inc<cost){event('عجز سيولة: مصاريف اليوم اتأجلت');g.cash=0;}else{g.cash+=inc-cost;}real=Math.round((g.cash-d0)*100)/100;paid=Math.round((inc-real)*100)/100;tx('دخل الإيجارات والمشاريع',inc,'in');tx('مصاريف تشغيل ورواتب',paid);g.day++;updateMarket();if(g.cash>7000&&Math.random()<.025){let loss=Math.min(5000,Math.max(500,Math.round(g.cash*(.025+Math.random()*.035))));g.cash-=loss;g.fraud.scammed=(g.fraud.scammed||0)+loss;g.fraud.reported=(g.fraud.reported||0)+1;g.rep=Math.max(0,g.rep-2);tx('خسارة بسبب عملية نصب',loss);event('تعرضت للاحتيال في صفقة استثمارية وخسرت '+fmt(loss)+'. يمكنك الإبلاغ ومحاولة استرداد جزء من المبلغ.');}if(g.loan>0){let interest=Math.ceil(g.loan*(g.loanRate||.003));g.loan+=interest;tx('فوائد القرض اليومية (على المديونية)',interest,'debt');event('أضيفت فوائد يومية للقرض بقيمة '+fmt(interest)+'.')}if(g.day%7===0){let bonus=g.rep*35;g.cash+=bonus;tx('مكافأة السمعة الأسبوعية',bonus,'in');event('سمعتك في السوق جلبت لك إحالات وعملاء جدد بقيمة '+fmt(bonus)+'.')}
+function advanceDay(){let cost=dailyCost(),inc=dailyIncome()+(g.businessIncome||0);let d0=g.cash;let real=0,paid=0;if(g.cash+inc<cost){event('عجز سيولة: مصاريف اليوم اتأجلت');g.cash=0;}else{g.cash+=inc-cost;}real=Math.round((g.cash-d0)*100)/100;paid=Math.round((inc-real)*100)/100;tx('دخل الإيجارات والمشاريع',inc,'in');tx('مصاريف تشغيل ورواتب',paid);g.day++;updateMarket();if(g.cash>7000&&Math.random()<.06&&typeof window.feedPush==='function'){window.feedPush({cat:'market',title:'عرض استثماري مشبوه',desc:'وسيط مجهول بيعرض عائد كبير في وقت قصير. لو دخلت، الخسارة ممكنة — القرار قرارك.',opts:[{label:'ادخل بـ 5,000 ج.م',key:'scamRisk'},{label:'ارفض العرض',key:'refuse'}]});}if(false){let loss=0;event('تعرضت للاحتيال في صفقة استثمارية وخسرت '+fmt(loss)+'. يمكنك الإبلاغ ومحاولة استرداد جزء من المبلغ.');}if(g.loan>0){let interest=Math.ceil(g.loan*(g.loanRate||.003));g.loan+=interest;tx('فوائد القرض اليومية (على المديونية)',interest,'debt');event('أضيفت فوائد يومية للقرض بقيمة '+fmt(interest)+'.')}if(g.day%7===0){let bonus=g.rep*35;g.cash+=bonus;tx('مكافأة السمعة الأسبوعية',bonus,'in');event('سمعتك في السوق جلبت لك إحالات وعملاء جدد بقيمة '+fmt(bonus)+'.')}
 if(Math.random()<.28){let e=['ارتفع الطلب على الوحدات السكنية في القاهرة هذا الأسبوع.','أعلنت شركة تطوير عن مشروع جديد في الساحل الشمالي.','زيادة تكاليف الصيانة أثرت على بعض الملاك.','موسم السياحة يرفع الاهتمام بالعقارات الساحلية.'][Math.floor(Math.random()*4)];event('خبر السوق: '+e)}
 save();render();toast('السنة '+Math.floor((Math.floor(((g.day-1)/30))/12)+1)+' • شهر '+((Math.floor((g.day-1)/30))%12+1)+' • صافي حركة الشهر '+fmt((inc-cost)*30));if(Math.random()<.65)triggerMarketEvent()}
 function triggerMarketEvent(){
@@ -1934,10 +1938,19 @@ refill();render();
       });
       h += '</details>';
     }
-    h += '<button class="btn green" style="height:48px;width:100%;position:sticky;bottom:0;margin-top:10px;background:#C9A24A;color:#0A0607;font-weight:700" onclick="closeDialog()">تمام</button>';
+    
     var body = document.getElementById('dialogBody');
     var dlg = document.getElementById('dialog');
-    if (body && dlg) { body.innerHTML = h; dlg.style.display = 'flex'; }
+    if (body && dlg) {
+      body.innerHTML = h;
+      /* the action goes in last, after every list the sheet builds, so nothing can render beneath it */
+      var foot = document.createElement('div');
+      foot.className = 'sheetfoot';
+      foot.style.cssText = 'position:sticky;bottom:0;z-index:9;background:#120c0e;padding:12px 0 calc(14px + env(safe-area-inset-bottom));margin:14px -4px -12px;border-top:1px solid rgba(201,162,74,.22);box-shadow:0 -14px 20px rgba(0,0,0,.7)';
+      foot.innerHTML = '<button class="btn green" style="height:48px;width:100%;background:#C9A24A;color:#0A0607;font-weight:700" onclick="closeDialog()">تمام</button>';
+      body.appendChild(foot);
+      dlg.style.display = 'flex';
+    }
   }
   window.advanceMonth = advanceMonth;
   window.__monthOf = monthOf;
@@ -6973,6 +6986,10 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     repair:function(){var gg=G();if((gg.cash||0)<900){toast('السيولة لا تكفي للإصلاح');return false}gg.cash-=900;tx('إصلاح طارئ',900);gg.rep=Math.min(100,(gg.rep||0)+3);ev('أصلحت العطل بسرعة وحافظت على ثقة المستأجرين.');return true},
     postpone:function(){var gg=G();if((gg.owned||[]).length)gg.owned[0].rent=Math.max(0,Math.round(gg.owned[0].rent*.8));gg.rep=Math.max(0,(gg.rep||0)-4);ev('تأجيل الصيانة خفّض دخل أحد أصولك وأثر على السمعة.');return true},
     opp:function(){var gg=G();if((gg.cash||0)<400){toast('السيولة لا تكفي');return false}gg.cash-=400;tx('تسويق فرصة استثمارية',400);var reward=Math.round(400+Math.random()*900);gg.cash+=reward;tx('عائد فرصة استثمارية',reward,'in');gg.rep=Math.min(100,(gg.rep||0)+2);ev('استفدت من فرصة استثمارية قصيرة وحققت عائداً إضافياً ('+reward+').');return true},
+    scamRisk:function(){var gg=G();if((gg.cash||0)<5000){toast('السيولة لا تكفي');return false}gg.cash-=5000;tx('دخول في عرض استثماري مشبوه',5000);
+      if(Math.random()<0.55){gg.fraud=gg.fraud||{scammed:0,reported:0};gg.fraud.scammed=(gg.fraud.scammed||0)+5000;gg.fraud.reported=(gg.fraud.reported||0)+1;gg.rep=Math.max(0,(gg.rep||0)-2);ev('العرض طلع نصب — خسرت 5,000 ج.م وسمعتك اتأثرت.');}
+      else{var win=Math.round(5000+Math.random()*4000);gg.cash+=win;tx('عائد عرض استثماري (محفوف بالمخاطر)',win,'in');ev('العرض رجع بعائد '+win+' ج.م — المرة دي.');}
+      return true},
     refuse:function(){ev('رفضت فرصة استثمارية واحتفظت بالسيولة لمشروعك الأساسي.');return true}
   };
 
