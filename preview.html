@@ -6839,6 +6839,7 @@ refill();render();
 <script>/* JAIL MUST BLOCK THE WORK, NOT JUST THE MORNING. */
 (function () {
   function G() { try { return g; } catch (e) { return null; } }
+  function money(n) { n = Math.round(n || 0); return n.toLocaleString('en-US'); }
   function jailed() {
     var gg = G(); if (!gg || !gg.jail) return 0;
     var until = gg.jail.until || 0, day = gg.day || 1;
@@ -6861,6 +6862,29 @@ refill();render();
     return false;
   }
   window.__jailRefuse = refuse;
+  /* the way out: pay to cut the term short, or serve it. Both are driven from the bar and from the
+     refusal dialog, so a jail term always has an exit the player can see. */
+  window.__jailAct = function (kind) {
+    var gg = G(); if (!gg) return;
+    var days = jailed(); if (!days) { try { toast('مش محبوس'); } catch (e) { } return; }
+    if (kind === 'serve') {
+      gg.jail = null;
+      try { tx('قضيت المدة في الحبس', 0); } catch (e) { }
+      try { event('قضيت مدة الحبس وخرجت — مفيش تجارة ولا مقابلات طول الفترة.'); } catch (e) { }
+      try { toast('خرجت من الحبس'); } catch (e) { }
+      try { save(); render(); } catch (e) { }
+      return;
+    }
+    var cost = kind === 'bribe' ? (50000 + days * 2000) : (30000 + days * 500);
+    if ((gg.cash || 0) < cost) { try { toast('محتاج ' + money(cost) + ' ج.م'); } catch (e) { } return; }
+    gg.cash -= cost;
+    gg.jail = null;
+    try { tx(kind === 'bribe' ? 'رشوة لإنهاء الحبس' : 'أتعاب محامي لإنهاء الحبس', cost); } catch (e) { }
+    if (kind === 'bribe') { gg.rep = Math.max(0, (gg.rep || 0) - 2); }
+    try { event(kind === 'bribe' ? 'رشوة خرجتك من الحبس — سمعتك نزلت شوية.' : 'المحامي خرجك من الحبس من غير ما تلمس سمعتك.'); } catch (e) { }
+    try { toast('خرجت من الحبس'); } catch (e) { }
+    try { save(); render(); } catch (e) { }
+  };
   /* __pipeMeet is what the client button actually calls; beginMeet is only the base path */
   ['__empBuyProp', '__empSellProp', '__mktDo', 'contraDo', 'beginMeet', '__pipeMeet', 'buyProperty', 'sellProperty', '__empTrade', '__stkTrade'].forEach(function (fn) {
     var orig = window[fn];
@@ -6876,11 +6900,19 @@ refill();render();
     var old = document.getElementById('jailBar');
     if (!days) { if (old && old.parentNode) old.parentNode.removeChild(old); return; }
     if (old) { old.textContent = 'محبوس — باقي ' + days + ' يوم. مفيش شراء ولا بيع ولا تداول ولا مقابلة.'; return; }
-    var dash = document.getElementById('dash'); if (!dash) return;
+    var dash = document.getElementById('dash') || document.querySelector('.screen.active') || document.querySelector('main');
+    if (!dash) return;
     var bar = document.createElement('div');
     bar.id = 'jailBar';
     bar.style.cssText = 'margin:8px 0;padding:10px 12px;border-radius:12px;border:1px solid #7A3B2E;background:#2A1815;font-size:12px;color:#F4EEE2';
-    bar.textContent = 'محبوس — باقي ' + days + ' يوم. مفيش شراء ولا بيع ولا تداول ولا مقابلة.';
+    /* a term with no way out is a dead end: the bar carries the two exits and says what each costs */
+    var bribeCost = 50000 + days * 2000, lawyerCost = 30000 + days * 500;
+    bar.innerHTML = '<div style="margin-bottom:7px">محبوس — باقي <b dir="ltr">' + days + '</b> يوم. مفيش شراء ولا بيع ولا تداول ولا مقابلة.</div>' +
+      '<div style="display:flex;gap:6px">' +
+      '<button class="btn alt smallbtn" style="flex:1;height:34px;font-size:11px" onclick="__jailAct(\'bribe\')">رشوة • ' + money(bribeCost) + '</button>' +
+      '<button class="btn alt smallbtn" style="flex:1;height:34px;font-size:11px" onclick="__jailAct(\'lawyer\')">محامي • ' + money(lawyerCost) + '</button>' +
+      '<button class="btn alt smallbtn" style="flex:1;height:34px;font-size:11px" onclick="__jailAct(\'serve\')">اقضي المدة</button>' +
+      '</div>';
     dash.insertBefore(bar, dash.firstChild);
   }
   ['render', 'nav'].forEach(function (fn) {
@@ -6889,6 +6921,9 @@ refill();render();
     window[fn] = function () { var r = orig.apply(this, arguments); try { paint(); } catch (e) { } return r; };
   });
   setTimeout(paint, 600); setTimeout(paint, 1600);
+  /* the bar must appear on its own: render() rebuilds the dash and nav is re-wrapped by later modules */
+  setInterval(function () { try { paint(); } catch (e) { } }, 2000);
+  window.__jailPaint = paint;
 })();
 </script>
 <script>/* CITIES COST TIME, UNTIL THE JET. */
@@ -7140,6 +7175,10 @@ window.expAcquire=function(id){var x=state(),c=(g.competitors||[]).find(v=>v.id=
  g.acquired=(g.acquired||0)+1; try{closeDialog()}catch(e){}g.competitors=g.competitors.filter(v=>v.id!==id);x.stats.acquisitions++;x.achievements.push('إتمام الاستحواذ على '+c.name);note('استحوذت على '+c.name+' وأضفت نشاطها إلى مجموعتك');persist()};
 window.expBid=function(){var x=state(),fee=5000;if(!spend(fee,'رسوم دخول مناقصة'))return;var win=Math.random()<.48;if(win){var reward=12000+Math.round(Math.random()*3000),cost=Math.round(reward*0.45);earn(reward,'تنفيذ عقد مناقصة');if(typeof tx==='function')tx('تكلفة تنفيذ العقد',cost);g.cash-=cost;x.contracts.push('فزت بمناقصة: إيراد '+money(reward)+' وتكلفة تنفيذ '+money(cost)+' — صافي '+money(reward-cost));note('فزت بعقد توريد — صافي '+money(reward-cost)+' بعد تكلفة التنفيذ');}else{x.contracts.push('لم تفز بالمناقصة؛ رسوم المشاركة غير مستردة.');note('لم يحالفك الحظ في المناقصة');}persist()};
 window.expAuction=function(){var x=state(),fee=12000;if(!spend(fee,'رسوم مزاد'))return;if(Math.random()<.48){var value=19000+Math.round(Math.random()*4000),fees=2500;g.owned.push({source:900000+(g.owned.length||0),title:'أصل من مزاد حكومي',area:'القاهرة',value:value,baseValue:value,rent:Math.round(value*.0003),maintenance:90,condition:85,marketTrend:0});if(typeof tx==='function'){tx('أصل مزاد حكومي (دخل المحفظة)',value,'asset');tx('رسوم نقل ومصاريف المزاد',fees);}g.cash-=fees;x.contracts.push('فزت بأصل في المزاد قيمته '+money(value)+' بعد '+money(fees)+' مصاريف نقل');note('فزت بأصل في المزاد: دخل محفظتك بقيمة '+money(value)+' ومصاريف النقل '+money(fees));}else{x.contracts.push('لم تفز بالمزاد؛ رسوم المشاركة غير مستردة.');note('لم تفز بالمزاد هذه المرة');}persist()};
+/* ONE-TIME CLEANUP: every policy bought before the premium fix carries a per-day premium on top of
+   the 30 days that were already paid at the counter. The purchase path now creates policies at zero,
+   so a nonzero premium can only be a legacy policy: zero it and keep the cover it paid for. */
+window.__insCleanup=function(){try{var x=state();var n=0;(x.insurance||[]).forEach(function(a){if(a&&a.premium){a.premium=0;a.paidUp=1;n++}});if(n)try{save()}catch(e){}return n}catch(e){return 0}};
 window.expInsure=function(kind){var x=state();if(x.insurance.some(a=>a.name===kind)){toast('هذا النشاط مؤمّن بالفعل');return}
  if(kind==='العقارات'&&!(g.owned||[]).length){toast('مفيش عقارات في محفظتك تتأمن — اشتري وحدة الأول');return}
  if(kind==='المصانع'&&!x.factories.length){toast('مفيش مصانع تتأمن — ابني مصنع الأول');return}var premium=kind==='العقارات'?Math.max(100,Math.round(g.owned.reduce((s,p)=>s+p.value,0)*.00004)):Math.max(150,x.factories.length*250);if(!spend(premium*30,'قسط تأمين مقدم لمدة 30 يوماً'))return;x.insurance.push({name:kind,cover:kind==='العقارات'?g.owned.reduce((s,p)=>s+p.value,0)*.65:x.factories.length*50000,premium:0});   /* ONE PRICE: the 30 days are paid up front, so the policy itself charges nothing per day */note('تم تفعيل تغطية تأمينية لـ'+kind);persist()};
@@ -7171,6 +7210,10 @@ function install(){var main=document.querySelector('main');if(!main)return;if(!d
 var originalNav=window.nav;if(typeof originalNav==='function'&&!originalNav.__expWrapped){window.nav=function(id){var r=originalNav.apply(this,arguments);if(id==='empireExpansion')renderExpansion();return r};window.nav.__expWrapped=true;}
 setTimeout(install,100);setTimeout(install,700);setTimeout(install,1700);setTimeout(()=>{if(g&&g.name)state()},0);
 })();
+
+/* run the cleanup once the save is in memory, every load */
+setTimeout(function(){try{window.__insCleanup&&window.__insCleanup()}catch(e){}},1500);
+setTimeout(function(){try{window.__insCleanup&&window.__insCleanup()}catch(e){}},4000);
 </script>
 <script>/* EMPIRE TYCOON — Phase 1–6 integration layer. Additive migration; never resets an existing save. */
 (function () {
