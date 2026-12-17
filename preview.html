@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · 3f431d3d76c9</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · 7261c530aae2</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -1366,7 +1366,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="3f431d3d76c9";</script>
+<script>window.__DIR="A";window.__BUILD="7261c530aae2";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -2086,7 +2086,7 @@ refill();render();
   }
   function relabel() {
     var dp = document.getElementById('day');
-    if (dp) { var c = cal(g.day), t = 'سنة ' + c.y + ' • شهر ' + c.m; if (dp.textContent !== t) dp.textContent = t; }
+    if (dp) { var c = cal(g.day), t = 'سنة ' + c.y + ' • شهر ' + c.m + (window.__BUILD ? ' · ' + window.__BUILD : ''); if (dp.textContent !== t) dp.textContent = t; }
     var dc = document.getElementById('dailyCost');
     if (dc) {
       var inst = 0; try { (g.owned || []).forEach(function (p) { if (p.mortgage && p.mortgage.balance > 0) inst += Math.min(p.mortgage.balance, p.mortgage.inst); }); } catch (e) { }
