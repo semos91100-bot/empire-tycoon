@@ -2434,7 +2434,8 @@ refill();render();
       '<div class="grid2" style="grid-template-columns:1fr 1fr 1fr;margin-top:7px">' +
       '<button class="btn alt smallbtn" onclick="contraQty(1)">1</button>' +
       '<button class="btn alt smallbtn" onclick="contraQty(10)">10</button>' +
-      '<button class="btn alt smallbtn" onclick="contraQty(' + Math.max(1, q) + ')">كل ما تملك</button></div>' +
+      '<button class="btn alt smallbtn" onclick="contraBuyAll()">اشتري بكل المتاح</button></div>' +
+      '<div class="grid2" style="margin-top:6px"><button class="btn alt smallbtn" onclick="contraSellAll()">بيع الكل</button></div>' +
       '<div id="ccalc" class="notice" style="margin-top:9px"></div>' +
       '<div class="grid2"><button class="btn green" onclick="contraDo(\'buy\')">شراء</button>' +
       '<button class="btn alt" onclick="contraDo(\'sell\')">بيع</button></div>' +
@@ -2447,6 +2448,25 @@ refill();render();
   window.contraQty = function (n) {
     var el = document.getElementById('cqty'); if (!el) return;
     el.value = Math.max(1, Math.round(n)); window.contraCalc();
+  };
+
+  /* the same two words the stock row uses: buy with everything you have, or sell the whole position.
+     Both fill the quantity field and re-run the calculation, so the cost and the raid risk on screen are
+     the ones the player is about to accept. */
+  window.contraBuyAll = function () {
+    var c = C(), d = byName(cur), el = document.getElementById('cqty');
+    if (!d || !el) return;
+    var p = X.localPrice(d), max = Math.floor((g.cash || 0) / p);
+    if (max < 1) { try { toast('السيولة مش كافية لوحدة واحدة (' + nf(p) + ' ج.م)'); } catch (e) { } el.value = 1; window.contraCalc(); return; }
+    el.value = max; window.contraCalc();
+    try { toast('أقصى كمية بكاشك: ' + max); } catch (e) { }
+  };
+  window.contraSellAll = function () {
+    var c = C(), el = document.getElementById('cqty');
+    if (!c || !el) return;
+    var have = c.hold[cur] || 0;
+    if (have < 1) { try { toast('مفيش عندك من البضاعة دي'); } catch (e) { } el.value = 1; window.contraCalc(); return; }
+    el.value = have; window.contraCalc();
   };
 
   window.contraCalc = function () {
