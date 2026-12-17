@@ -3897,6 +3897,8 @@ refill();render();
     addXP(60 + Math.round(p.price / 40000) + (p.price >= 5000000 ? 80 : 0) + (arguments[4] ? 40 : 0));
     var c = Math.round(comm(gg, p) * factor * (1 + Math.min(100, l.trust || 0) / 200));   /* a client you cultivated pays a premium */
     gg.cash += c; gg.commissions = (gg.commissions || 0) + c; gg.sales = (gg.sales || 0) + 1; gg.periodSales = (gg.periodSales || 0) + 1;
+    /* a hired staff member who worked this client takes his agreed share, booked as its own line */
+    try { if (window.__staffShare) window.__staffShare(gg, p, l, c); } catch (e) { }
     gg.rep = Math.min(100, gg.rep + 4); p.closed = true; press(gg, -1);
     var s2 = S();
     try {
@@ -6554,6 +6556,195 @@ refill();render();
     try { if (window.__empPaint) window.__empPaint(); } catch (e) { }
   };
   window.__empCity = function (c) { window.__travelSheet(c); };
+})();
+</script>
+<script>/* HIRED STAFF WHO DO THE WORK AND TAKE A SHARE. */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  function nf(n) { return Math.round(n || 0).toLocaleString('en-US'); }
+  function money(n) { return nf(n) + ' ج.م'; }
+
+  var ROLES = {
+    sec1: { ar: 'سكرتير مبتدئ', salary: 2000, share: 0.18, clients: 1, sign: 4000, note: 'بيشتغل عميل واحد في الشهر ويفتح ملفه قبلك، وبياخد 18% من عمولة أي صفقة هو اللي فتحها' },
+    sec2: { ar: 'سكرتير محترف', salary: 6000, share: 0.09, clients: 2, sign: 15000, note: 'عميلين في الشهر و9% بس — أغلى في الشهر وأرخص في الصفقة' },
+    mgr: { ar: 'مدير مكتب', salary: 15000, share: 0.05, clients: 3, sign: 40000, moves: 1, note: 'تلات عملاء في الشهر و5%، وكمان حركة زيادة كل يوم' }
+  };
+
+  function team() { var gg = G(); if (!gg) return []; if (!Array.isArray(gg.staff)) gg.staff = []; return gg.staff; }
+  function obj(s) { return (s && typeof s === 'object') ? s : { role: String(s || ''), ar: String(s || ''), share: 0, salary: 450 }; }
+  function hired() { return team().map(obj); }
+  window.__staffList = function () { return hired(); };
+
+  window.__staffHire = function (key) {
+    var gg = G(), r = ROLES[key]; if (!gg || !r) return;
+    var have = hired().some(function (x) { return x.key === key; });
+    if (have) { try { toast('عندك واحد بالدور ده'); } catch (e) { } return; }
+    var fee = r.sign || 0;
+    if ((gg.cash || 0) < fee) { try { toast('محتاج ' + money(fee) + ' مقدم تعيين'); } catch (e) { } return; }
+    gg.cash -= fee;
+    if (fee) { try { tx('مقدم تعيين — ' + r.ar, fee); } catch (e) { } }
+    team().push({ key: key, role: r.ar, ar: r.ar, share: r.share, salary: r.salary, clients: r.clients, moves: r.moves || 0, since: gg.day || 1, worked: 0, paid: 0 });
+    try { event('عيّنت ' + r.ar + ' — راتبه ' + money(r.salary) + ' في الشهر ونصيبه ' + Math.round(r.share * 100) + '% من صفقاته'); } catch (e) { }
+    try { save(); render(); } catch (e) { }
+    try { window.__staffPaint(); } catch (e) { }
+  };
+
+  window.__staffShare = function (gg, p, l, c) {
+    if (!l || !l.byStaff) return;
+    var who = hired().filter(function (x) { return x.key === l.byStaff || x.role === l.byStaff; })[0];
+    if (!who || !who.share) return;
+    var cut = Math.round((c || 0) * who.share);
+    if (cut <= 0) return;
+    gg.cash -= cut;
+    who.paid = (who.paid || 0) + cut;
+    try { tx('نصيب ' + (who.ar || who.role) + ' (' + Math.round(who.share * 100) + '%)', cut); } catch (e) { }
+    try { event((who.ar || who.role) + ' خد نصيبه ' + money(cut) + ' من صفقة ' + (l.name || '') + ' — العمولة كانت ' + money(c)); } catch (e) { }
+  };
+
+  function work() {
+    var gg = G(); if (!gg) return;
+    var s = (gg && gg.monthlife) || null;
+    if (!s || !Array.isArray(s.clients)) return;
+    if (!Array.isArray(s.threads)) s.threads = [];
+    hired().forEach(function (w) {
+      if (!w.clients) return;
+      for (var i = 0; i < w.clients; i++) {
+        var free = s.clients.filter(function (l) { return !l.met && !l.byStaff && !l.dropped; })
+          .sort(function (a, b) { return (b.budget || 0) - (a.budget || 0); })[0];
+        if (!free) return;
+        free.met = true; free.byStaff = w.key || w.role;
+        free.trust = Math.min(100, (free.trust || 0) + 12);
+        w.worked = (w.worked || 0) + 1;
+        try {
+          if (!s.threads.some(function (x) { return x.leadId === free.id; })) s.threads.push({ leadId: free.id, listingId: free.listingId, due: (s.mcount || 0) + 1 });
+        } catch (e) { }
+        try { event((w.ar || w.role) + ' فتح ملف ' + (free.name || 'عميل') + ' وحدد له معاد — العميل مستني منك'); } catch (e) { }
+      }
+    });
+  }
+  var hooks = window.__monthHooks || (window.__monthHooks = []);
+  hooks.push(function () { try { work(); } catch (e) { } });
+
+  var _max = window.__movesMax;
+  window.__movesMax = function () {
+    var m = (typeof _max === 'function') ? _max.apply(this, arguments) : 3;
+    hired().forEach(function (x) { if (x.moves) m += x.moves; });
+    return m;
+  };
+
+  window.__staffPaint = function () {
+    var gg = G(); if (!gg) return;
+    var mine = hired();
+    var h = '<div class="card" id="staffBox"><div class="row"><h2>الفريق</h2><span class="pill">' + mine.length + ' موظف</span></div>';
+    if (!mine.length) h += '<div class="empty">مفيش حد شغال معاك. السكرتير بيشتغل العملا بدالك وبياخد نسبة من صفقاته.</div>';
+    mine.forEach(function (w) {
+      h += '<div class="citem"><div class="crow"><b style="font-size:13px">' + (w.ar || w.role) + '</b>' +
+        '<span class="mvchg ' + (w.share ? 'dn' : 'flat') + '">' + Math.round((w.share || 0) * 100) + '%</span></div>' +
+        '<div class="csmall">راتب ' + money(w.salary || 0) + ' في الشهر • فتح ' + (w.worked || 0) + ' ملف • خد ' + money(w.paid || 0) + ' نصيب لحد دلوقتي</div></div>';
+    });
+    Object.keys(ROLES).forEach(function (k) {
+      if (mine.some(function (x) { return x.key === k; })) return;
+      var r = ROLES[k];
+      h += '<div class="citem"><div class="crow"><b style="font-size:12.5px">' + r.ar + '</b>' +
+        '<span style="font-size:11.5px;font-variant-numeric:tabular-nums">' + nf(r.salary) + ' /شهر • ' + Math.round(r.share * 100) + '%</span></div>' +
+        '<div class="csmall">' + r.note + ' • مقدم تعيين ' + money(r.sign) + '</div>' +
+        '<button class="btn alt smallbtn" style="width:100%;margin-top:6px" onclick="__staffHire(\'' + k + '\')">عيّن • ' + money(r.sign) + '</button></div>';
+    });
+    h += '</div>';
+    var prev = document.getElementById('staffBox'); if (prev && prev.parentNode) prev.parentNode.removeChild(prev);
+    var host = document.getElementById('empire') || document.getElementById('dash');
+    if (host) host.insertAdjacentHTML('beforeend', h);
+  };
+  var _nav = window.nav;
+  if (typeof _nav === 'function') window.nav = function (id) { var r = _nav.apply(this, arguments); if (id === 'empire' || id === 'life') { try { window.__staffPaint(); } catch (e) { } } return r; };
+})();
+</script>
+<script>/* EMPIRE TYCOON expansion pack — additive systems, safe save migration */
+(function(){
+'use strict';
+function state(){
+  if(!g.expansion)g.expansion={inventory:{steel:0,cement:0,food:0,electronics:0},trade:{},factories:[],funds:[],bonds:[],insurance:[],auctions:[],contracts:[],family:{spouse:'',children:[]},luxury:[],travel:[],cases:[],influence:0,events:[],achievements:[],stats:{exports:0,imports:0,production:0,acquisitions:0},sectors:[],lastDay:0};
+  var x=g.expansion;
+  ['steel','cement','food','electronics'].forEach(k=>{if(!Number.isFinite(x.inventory[k]))x.inventory[k]=0});
+  ['factories','funds','bonds','insurance','auctions','contracts','luxury','travel','cases','events','achievements','sectors'].forEach(k=>{if(!Array.isArray(x[k]))x[k]=[]});
+  x.family=x.family||{spouse:'',children:[]};x.family.children=x.family.children||[];x.stats=x.stats||{exports:0,imports:0,production:0,acquisitions:0};return x;
+}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function netWorth(){var x=state(),n=(g.cash||0);(g.owned||[]).forEach(function(p){n+=(p.value||0)});x.funds.forEach(function(f){n+=(f.value||0)});x.bonds.forEach(function(b){n+=(b.value||0)});x.sectors.forEach(function(a){n+=(a.cost||0)});x.factories.forEach(function(f){n+=45000});x.luxury.forEach(function(l){n+=(l.value||0)});return Math.round(n)}
+window.__expNetWorth=netWorth;
+function money(n){return typeof fmt==='function'?fmt(Math.round(n)):Math.round(n).toLocaleString('en-US')+' ج.م'}
+function note(s){event('الإمبراطورية: '+s)}
+function spend(n,label){if(g.cash<n){toast('السيولة غير كافية. تحتاج '+money(n));return false}g.cash-=n;if(typeof tx==='function')tx(label,n);return true}
+function earn(n,label){g.cash+=n;if(typeof tx==='function')tx(label,n,'in')}
+function persist(){save();renderExpansion()}
+window.expState=state;
+window.renderExpansion=function(){try{return renderExpansionInner()}catch(e){try{console.warn('expansion',e)}catch(_){}return null}};
+function renderExpansionInner(){
+ var root=document.getElementById('empireExpansion');if(!root)return;var x=state();
+ var inv=Object.entries(x.inventory).map(([k,v])=>({steel:'حديد',cement:'أسمنت',food:'أغذية',electronics:'إلكترونيات'}[k]+' '+v)).join(' • ');
+ var fac=x.factories.map((f,i)=>`<div class="item"><div class="row"><b>${esc(f.name)}</b><span class="pill">${esc(f.kind)}</span></div><div class="row"><span class="muted">الإنتاج اليومي</span><b>${f.output} وحدة</b></div><div class="row"><span class="muted">حالة المصنع</span><b class="good">يعمل</b></div></div>`).join('')||'<div class="empty">لا تمتلك مصانع بعد. ابدأ بورشة صغيرة.</div>';
+ var funds=x.funds.map(f=>`<div class="item"><div class="row"><b>${esc(f.name)}</b><span class="pill">صندوق استثمار</span></div><div class="row"><span>القيمة الحالية</span><b class="money">${money(f.value)}</b></div><div class="small">العائد اليومي المتوقع ${money(f.value*f.rate)}</div></div>`).join('')||'<div class="empty">لا توجد استثمارات في الصناديق.</div>';
+ var bonds=x.bonds.map(b=>`<div class="item"><div class="row"><b>${esc(b.name)}</b><span class="pill">سند ${b.rate*100}% سنوياً</span></div><div class="row"><span>القيمة الاسمية</span><b class="money">${money(b.value)}</b></div><div class="small">الاستحقاق بعد ${b.days} يوم</div></div>`).join('')||'<div class="empty">لا تمتلك سندات حالياً.</div>';
+ var ins=x.insurance.map(a=>`<div class="item"><div class="row"><b>${esc(a.name)}</b><span class="pill">تأمين نشط</span></div><div class="row"><span>التغطية</span><b class="money">${money(a.cover)}</b></div><div class="small">القسط اليومي ${money(a.premium)}</div></div>`).join('')||'<div class="empty">لم تؤمّن أصولك بعد.</div>';
+ var comp=(g.competitors||[]).slice().sort((a,b)=>b.capital-a.capital).slice(0,8).map(c=>`<div class="item"><div class="row"><b>${esc(c.name)}</b><span class="pill">${esc(c.sector)}</span></div><div class="row"><span class="muted">${esc(c.city)} • قوة ${c.strength}</span><b class="money">${money(c.capital)}</b></div><button class="btn alt" onclick="expAcquire(${c.id})">التفاوض للاستحواذ</button></div>`).join('')||'<div class="empty">لا توجد شركات متاحة للاستحواذ.</div>';
+ var events=x.events.slice(0,8).map(e=>`<div class="feed">${esc(e)}</div>`).join('')||'<div class="empty">لا توجد أحداث عالمية مسجلة.</div>';
+ var family=`<div class="item"><div class="row"><span>الحالة الاجتماعية</span><b>${esc(x.family.spouse||'أعزب')}</b></div><div class="row"><span>الأبناء</span><b>${x.family.children.length}</b></div><div class="small">يتم ربط الميراث بنظام الأجيال الموجود في اللعبة.</div></div>`;
+ root.innerHTML=`<div class="hero"><div class="eyebrow">EMPIRE MANAGEMENT SUITE</div><h1>إدارة الإمبراطورية</h1><p class="muted">توسّع في التجارة والصناعة والاستثمار والاستحواذ وإدارة المخاطر.</p><div class="stats"><div class="stat"><small>المخزون</small><b>${inv}</b></div><div class="stat"><small>المصانع</small><b>${x.factories.length}</b></div><div class="stat"><small>الاستحواذات</small><b>${x.stats.acquisitions}</b></div><div class="stat"><small>النفوذ</small><b>${x.influence}</b></div></div></div>
+ <div class="card"><h2>التجارة الدولية</h2><p class="muted">اشترِ البضائع من السوق المحلي وصدّرها عند ارتفاع الطلب. الأسعار محاكاة داخل اللعبة وليست أسعاراً حقيقية.</p><div class="row"><span>المخزون الحالي</span><b>${inv}</b></div><div class="grid2"><button class="btn alt" onclick="expTrade('steel','buy')">شراء حديد — 1,200</button><button class="btn green" onclick="expTrade('steel','sell')">تصدير حديد — 1,500</button><button class="btn alt" onclick="expTrade('cement','buy')">شراء أسمنت — 500</button><button class="btn green" onclick="expTrade('cement','sell')">تصدير أسمنت — 650</button><button class="btn alt" onclick="expTrade('food','buy')">شراء أغذية — 800</button><button class="btn green" onclick="expTrade('food','sell')">تصدير أغذية — 1,050</button><button class="btn alt" onclick="expTrade('electronics','buy')">شراء إلكترونيات — 2,500</button><button class="btn green" onclick="expTrade('electronics','sell')">تصدير إلكترونيات — 3,100</button></div><p class="small muted">كل أمر ينفذ على دفعة واحدة من 10 وحدات، مع تغير أسعار عشوائي محدود.</p></div>
+ <div class="card"><h2>المصانع وخطوط الإنتاج</h2><p class="muted">المصنع يستهلك مواد خام ويحقق دخلاً يومياً عند تقدم الوقت.</p>${fac}<button class="btn green" onclick="expBuildFactory()">إنشاء مصنع جديد — 45,000 ج.م</button></div>
+ <div class="card"><h2>صناديق الاستثمار والسندات</h2><p class="muted">عوائد محاكاة تتغير مع أحداث السوق، ورأس المال معرض للمخاطر.</p>${funds}<div class="grid2"><button class="btn green" onclick="expInvestFund()">استثمار 10,000 في صندوق</button><button class="btn alt" onclick="expBuyBond()">شراء سند حكومي 20,000</button></div>${bonds}</div>
+ <div class="card"><h2>الاستحواذ والاندماج</h2><p class="muted">تفاوض على شراء شركات منافسة. السعر يتحدد حسب رأس المال والقوة.</p>${comp}</div>
+ <div class="card"><h2>المناقصات والمزادات</h2><p class="muted">فرص محاكاة للفوز بعقود توريد ومشروعات.</p><div class="grid2"><button class="btn alt" onclick="expBid()">دخول مناقصة — 5,000</button><button class="btn green" onclick="expAuction()">المشاركة في مزاد — 12,000</button></div>${x.contracts.slice(-3).map(c=>`<div class="feed">${esc(c)}</div>`).join('')}</div>
+ <div class="card"><h2>التأمين وإدارة المخاطر</h2>${ins}<div class="grid2"><button class="btn alt" onclick="expInsure('العقارات')">تأمين المحفظة العقارية</button><button class="btn alt" onclick="expInsure('المصانع')">تأمين المصانع</button></div></div>
+ <div class="card"><h2>الأسرة والأصول الفاخرة</h2>${family}<div class="grid2"><button class="btn alt" onclick="expMarry()">الزواج وتكوين أسرة</button><button class="btn alt" onclick="expChild()">إنجاب طفل</button><button class="btn alt" onclick="expLuxury('سيارة فاخرة',75000)">شراء سيارة فاخرة</button><button class="btn alt" onclick="expLuxury('يخت خاص',450000)">شراء يخت</button><button class="btn alt" onclick="expLuxury('طائرة خاصة',1800000)">شراء طائرة</button><button class="btn alt" onclick="expTravel()">السفر والترفيه</button></div></div>
+ <div class="card"><h2>القانون والمحامون</h2><p class="muted">إدارة قضايا افتراضية مرتبطة بالنشاط التجاري والسجل القانوني.</p><button class="btn alt" onclick="expLawyer()">تعيين محامٍ ومراجعة موقفك القانوني</button>${x.cases.slice(-4).map(c=>`<div class="feed">${esc(c)}</div>`).join('')}</div>
+ <div class="card"><h2>قطاعات استراتيجية جديدة</h2><p class="muted">استثمر في قطاعات الاقتصاد المختلفة؛ لكل نشاط تكلفة تأسيس ودخل تشغيلي يومي.</p><div class="grid2"><button class="btn alt" onclick="expSector('energy','الطاقة',90000,950)">محطة طاقة — 90,000</button><button class="btn alt" onclick="expSector('mining','التعدين',120000,1250)">شركة تعدين — 120,000</button><button class="btn alt" onclick="expSector('technology','التكنولوجيا',65000,850)">شركة تقنية — 65,000</button><button class="btn alt" onclick="expSector('media','الإعلام',55000,650)">شركة إعلام — 55,000</button><button class="btn alt" onclick="expSector('sports','الرياضة',80000,700)">شركة رياضية — 80,000</button><button class="btn alt" onclick="expSector('education','التعليم',75000,780)">مؤسسة تعليمية — 75,000</button><button class="btn alt" onclick="expSector('health','الصحة',110000,1100)">مركز طبي — 110,000</button></div>${x.sectors.map(a=>`<div class="feed">${esc(a.name)} • دخل يومي ${money(a.income)}</div>`).join('')}</div>
+ <div class="card"><h2>النفوذ والعلاقات الحكومية</h2><p class="muted">علاقات مهنية ومشاركة في برامج تنمية ومشروعات عامة بصورة قانونية.</p><div class="row"><span>مؤشر النفوذ</span><b>${x.influence}/100</b></div><button class="btn alt" onclick="expInfluence()">تنمية العلاقات المؤسسية — 8,000</button></div>
+ <div class="card"><h2>الأحداث العالمية</h2><p class="muted">الأزمات السياسية والاقتصادية تؤثر على تكلفة الإنتاج وقيمة الاستثمارات.</p>${events}<button class="btn alt" onclick="expWorldEvent()">متابعة موجز الأسواق</button></div>
+ <div class="card"><h2>خريطة مصر التفاعلية</h2><p class="muted">خريطة جغرافية فعلية من OpenStreetMap. تحتاج اتصالاً بالإنترنت.</p><div class="grid2">${[['القاهرة','31.2357','30.0444'],['الإسكندرية','29.9187','31.2001'],['الغردقة','33.8129','27.2579'],['شرم الشيخ','34.3299','27.9158'],['الأقصر','32.6396','25.6872'],['قنا','32.7181','26.1551']].map(c=>`<button class="btn alt" onclick="expMap('${c[0]}',${c[1]},${c[2]})">${c[0]}</button>`).join('')}</div><div id="expMapBox" style="margin-top:10px"><div class="empty">الخريطة بتفتح لما تدوس على مدينة — ومحتاجة إنترنت. اللعبة كلها شغالة من غيرها.</div></div></div>
+ <div class="card"><h2>التصنيفات والإنجازات</h2><div class="row"><span>قيمة الإمبراطورية</span><b class="money">${money(netWorth())}</b></div><div class="row"><span>صادرات ناجحة</span><b>${x.stats.exports}</b></div><div class="row"><span>وحدات منتجة</span><b>${x.stats.production}</b></div><div class="row"><span>إنجازات</span><b>${x.achievements.length}</b></div>${x.achievements.map(a=>`<div class="feed">🏆 ${esc(a)}</div>`).join('')}</div>`;
+};
+window.expTrade=function(kind,side){var x=state(),names={steel:'حديد',cement:'أسمنت',food:'أغذية',electronics:'إلكترونيات'},buy={steel:1200,cement:500,food:800,electronics:2500},sell={steel:1500,cement:650,food:1050,electronics:3100};var price=Math.round((side==='buy'?buy[kind]:sell[kind])*(.9+Math.random()*.2)),qty=10;if(side==='buy'){if(!spend(price*qty,'استيراد '+names[kind]))return;x.inventory[kind]+=qty;x.stats.imports+=qty;note('تم استيراد '+qty+' وحدات من '+names[kind]);}else{if(x.inventory[kind]<qty){toast('المخزون لا يكفي للتصدير');return}x.inventory[kind]-=qty;earn(price*qty,'تصدير '+names[kind]);x.stats.exports+=qty;note('تم تصدير '+qty+' وحدات من '+names[kind]);}persist()};
+window.expBuildFactory=function(){var x=state();if(!spend(45000,'إنشاء مصنع إنتاج'))return;x.factories.push({name:'مصنع '+(x.factories.length+1),kind:'مواد بناء',output:4,level:1});note('بدأ مصنع جديد الإنتاج بعد التجهيز');persist()};
+window.expInvestFund=function(){var x=state(),amount=10000;if(!spend(amount,'شراء وحدات صندوق استثمار'))return;x.funds.push({name:'صندوق النمو المتوازن',value:amount,rate:.00035});note('استثمار في صندوق نمو متوازن');persist()};
+window.expBuyBond=function(){var x=state(),amount=20000;if(!spend(amount,'شراء سند حكومي'))return;x.bonds.push({name:'سند تنمية حكومي',value:amount,rate:.12,days:360});note('تم شراء سند تنمية حكومي افتراضي');persist()};
+window.__expPending=0;
+window.expAcquire=function(id){var x=state(),c=(g.competitors||[]).find(v=>v.id===id);if(!c){toast('الشركة لم تعد متاحة');return}var price=Math.round(c.capital*1.35);
+ if(window.__expPending!==id){window.__expPending=id;var b=document.getElementById('dialogBody'),d=document.getElementById('dialog');
+  if(b&&d){b.innerHTML='<div class="eyebrow">استحواذ</div><h2 style="font-size:17px;margin:6px 0 10px">'+esc(c.name)+'</h2>'+
+   '<div class="row"><span class="muted">رأس مال الشركة</span><b dir="ltr">'+money(c.capital)+'</b></div>'+
+   '<div class="row"><span class="muted">سعر الاستحواذ (1.35×)</span><b dir="ltr">'+money(price)+'</b></div>'+
+   '<p class="muted" style="font-size:12px;line-height:1.8;margin-top:8px">السعر ده بيتخصم من الكاش مرة واحدة، والشركة بتخرج من المنافسين وتتحسب في قيمة إمبراطوريتك.</p>'+
+   '<div><button class="btn green" style="height:46px;margin-top:8px" onclick="expAcquire('+id+')">أكّد الاستحواذ — '+money(price)+'</button></div>'+
+   '<button class="btn alt" style="height:40px;margin-top:6px" onclick="closeDialog()">إلغاء</button><div style="height:2px"></div>';
+   d.style.display='flex';}
+  return;}
+ window.__expPending=0;
+ if(!spend(price,'الاستحواذ على '+c.name))return;g.competitors=g.competitors.filter(v=>v.id!==id);x.stats.acquisitions++;x.achievements.push('إتمام الاستحواذ على '+c.name);note('استحوذت على '+c.name+' وأضفت نشاطها إلى مجموعتك');persist()};
+window.expBid=function(){var x=state(),fee=5000;if(!spend(fee,'رسوم دخول مناقصة'))return;var win=Math.random()<.48;if(win){var reward=18000+Math.round(Math.random()*18000);earn(reward,'تنفيذ عقد مناقصة');x.contracts.push('فزت بمناقصة توريد وربحت '+money(reward));note('فزت بعقد توريد حكومي افتراضي');}else{x.contracts.push('لم تفز بالمناقصة؛ رسوم المشاركة غير مستردة.');note('لم يحالفك الحظ في المناقصة');}persist()};
+window.expAuction=function(){var x=state(),fee=12000;if(!spend(fee,'رسوم مزاد'))return;if(Math.random()<.48){var value=28000+Math.round(Math.random()*22000);g.owned.push({source:900000+(g.owned.length||0),title:'أصل من مزاد حكومي',area:'القاهرة',value:value,baseValue:value,rent:Math.round(value*.0003),maintenance:90,condition:85,marketTrend:0});x.contracts.push('فزت بأصل في المزاد بقيمة تقديرية '+money(value));note('فزت بأصل استثماري في المزاد وأضيف إلى محفظتك العقارية');}else{x.contracts.push('لم تفز بالمزاد؛ رسوم المشاركة غير مستردة.');note('لم تفز بالمزاد هذه المرة');}persist()};
+window.expInsure=function(kind){var x=state();if(x.insurance.some(a=>a.name===kind)){toast('هذا النشاط مؤمّن بالفعل');return}var premium=kind==='العقارات'?Math.max(100,Math.round(g.owned.reduce((s,p)=>s+p.value,0)*.00004)):Math.max(150,x.factories.length*250);if(!spend(premium*30,'قسط تأمين مقدم لمدة 30 يوماً'))return;x.insurance.push({name:kind,cover:kind==='العقارات'?g.owned.reduce((s,p)=>s+p.value,0)*.65:x.factories.length*50000,premium:Math.ceil(premium/30)});note('تم تفعيل تغطية تأمينية لـ'+kind);persist()};
+window.expMarry=function(){var x=state();if(x.family.spouse){toast('أنت متزوج بالفعل');return}if(!spend(12000,'مصاريف زواج ومناسبة عائلية'))return;x.family.spouse='شريك الحياة';note('تكوين أسرة جديدة');persist()};
+window.expChild=function(){var x=state();if(!x.family.spouse){toast('تحتاج إلى تكوين أسرة أولاً');return}if(x.family.children.length>=5){toast('وصلت للحد الأقصى للأبناء في هذه النسخة');return}x.family.children.push({name:'الابن '+(x.family.children.length+1),born:g.day});note('انضم فرد جديد إلى العائلة');persist()};
+window.expLuxury=function(name,cost){var x=state();if(!spend(cost,'شراء '+name))return;x.luxury.push({name:name,value:cost});x.achievements.push('امتلاك '+name);note('أصبحت تمتلك '+name);persist()};
+window.expTravel=function(){var x=state();if(!spend(6000,'رحلة وسفر'))return;x.travel.push({day:g.day,destination:['دبي','باريس','إسطنبول','الرياض','لندن'][Math.floor(Math.random()*5)]});note('استمتعت برحلة خارجية وارتفعت سعادتك المعنوية');persist()};
+window.expLawyer=function(){var x=state();if(!spend(7000,'أتعاب محامٍ واستشارة قانونية'))return;var outcome=Math.random()<.8?'مراجعة قانونية ناجحة: لا توجد قضية نشطة ضدك.':'تم فتح نزاع تجاري افتراضي؛ يلزم متابعة المستندات والاستئناف.';x.cases.push(outcome);note(outcome);persist()};
+window.expSector=function(id,name,cost,income){var x=state();if(x.sectors.some(s=>s.id===id)){toast('هذا القطاع مملوك بالفعل');return}if(!spend(cost,'تأسيس '+name))return;x.sectors.push({id:id,name:name,income:income,cost:cost});x.achievements.push('دخول قطاع '+name);note('أسست نشاطاً جديداً في قطاع '+name);persist()};
+window.expInfluence=function(){var x=state();if(!spend(8000,'برامج مسؤولية مجتمعية وعلاقات مؤسسية'))return;x.influence=Math.min(100,x.influence+8);g.rep=Math.min(100,g.rep+2);note('تحسنت علاقاتك المؤسسية وسمعتك المجتمعية');persist()};
+window.expWorldEvent=function(){var x=state(),events=[['تباطؤ اقتصادي عالمي','انخفضت عوائد الصناديق مؤقتاً.'],['ارتفاع أسعار الطاقة','زادت تكاليف تشغيل المصانع.'],['انتعاش التجارة الدولية','تحسن هامش التصدير.'],['توتر سياسي إقليمي','ارتفعت تقلبات السوق.'],['ازدهار قطاع التكنولوجيا','تحسنت قيمة استثمارات النمو.']];var e=events[Math.floor(Math.random()*events.length)];x.events.unshift(e[0]+': '+e[1]);x.events=x.events.slice(0,20);note(e[0]+' — '+e[1]);persist()};
+window.expMap=function(name,lon,lat){
+ var box=document.getElementById('expMapBox'); if(!box){toast('الخريطة مش متاحة دلوقتي');return;}
+ var url='https://www.openstreetmap.org/export/embed.html?bbox='+(lon-.18)+'%2C'+(lat-.13)+'%2C'+(lon+.18)+'%2C'+(lat+.13)+'&layer=mapnik&marker='+lat+'%2C'+lon;
+ box.innerHTML='<div class="csmall" style="margin-bottom:6px">'+esc(name)+' — من OpenStreetMap. لو الخريطة مش ظاهرة يبقى مفيش إنترنت، وباقي اللعبة شغالة عادي.</div>'+
+  '<iframe title="خريطة '+esc(name)+'" loading="lazy" style="width:100%;height:260px;border:0;border-radius:10px" src="'+url+'"></iframe>'+
+  '<a href="https://www.openstreetmap.org/?mlat='+lat+'&mlon='+lon+'#map=11/'+lat+'/'+lon+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;font-size:11.5px;color:var(--gold)">افتح الخريطة في تاب جديد</a>';
+};
+function daily(){var x=state();if(x.lastDay===g.day)return;x.lastDay=g.day;var income=0;x.sectors.forEach(s=>income+=s.income);x.factories.forEach(f=>{var units=f.output;if(x.inventory.steel>=units){x.inventory.steel-=units;income+=units*430;x.stats.production+=units}else{income+=units*120;}});x.funds.forEach(f=>{var delta=Math.round(f.value*f.rate*(Math.random()<.12?-1:1));f.value=Math.max(0,f.value+delta);income+=Math.max(0,Math.round(f.value*f.rate*.18));});x.bonds.forEach(b=>{b.days--;if(b.days<=0){income+=b.value; b.days=360;note('استحقاق سند '+b.name+' وتجديد دورته');}income+=Math.round(b.value*b.rate/360);});x.insurance.forEach(a=>{if(g.cash>=a.premium){g.cash-=a.premium;if(typeof tx==='function')tx('قسط تأمين '+a.name,a.premium);} });if(income>0)earn(income,'دخل المصانع والاستثمارات');if(Math.random()<.018&&x.insurance.length){var policy=x.insurance[Math.floor(Math.random()*x.insurance.length)];var claim=Math.min(policy.cover,Math.round(2500+Math.random()*9000));earn(claim,'تعويض تأميني عن '+policy.name);note('صرف تعويض تأميني بقيمة '+money(claim)+' بعد حادث تشغيلي.');}if(Math.random()<.035){var e=['تقلبات العملة رفعت تكلفة الواردات.','تراجع الطلب العالمي على بعض السلع.','تحسن مناخ الاستثمار وزادت فرص التوسع.','اضطراب سلاسل الإمداد أدى لتأخر الشحنات.'][Math.floor(Math.random()*4)];x.events.unshift(e);x.events=x.events.slice(0,20);note(e);}if(x.stats.exports>=100&&!x.achievements.includes('تاجر دولي'))x.achievements.push('تاجر دولي');}
+var oldAdvance=window.advanceDay;if(typeof oldAdvance==='function'&&!oldAdvance.__expWrapped){window.advanceDay=function(){var before=g.day;oldAdvance.apply(this,arguments);if(g.day>before){daily();save();var a=document.getElementById('empireExpansion');if(a&&document.querySelector('#empireExpansion'))renderExpansion();}};window.advanceDay.__expWrapped=true;}
+var oldSave=window.save;if(typeof oldSave==='function'&&!oldSave.__expWrapped){window.save=function(){var ok=oldSave.apply(this,arguments);try{if(ok&&g&&g.name){var key='empire_tycoon_backup_'+g.day;localStorage.setItem(key,JSON.stringify(g));var keys=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('empire_tycoon_backup_')===0)keys.push(k)}keys.sort((a,b)=>Number(a.split('_').pop())-Number(b.split('_').pop()));while(keys.length>3)localStorage.removeItem(keys.shift());}}catch(e){}return ok};window.save.__expWrapped=true;}
+function install(){var main=document.querySelector('main');if(!main)return;if(!document.getElementById('empireExpansion')){var sec=document.createElement('section');sec.id='empireExpansion';sec.className='screen';main.appendChild(sec)}var more=document.getElementById('more');if(more&&!more.querySelector('[data-go="empireExpansion"]')){var list=more.querySelector('.morelist');if(list){var b=document.createElement('button');b.className='moreitem';b.dataset.go='empireExpansion';b.innerHTML='<span class="mi">♛</span><span class="mt"><b>إدارة الإمبراطورية</b><i>التجارة والمصانع والاستثمار والاستحواذ والقانون والخريطة</i></span><span class="ma">‹</span>';list.appendChild(b);b.addEventListener('click',()=>{nav('empireExpansion');renderExpansion()})}}}
+var originalNav=window.nav;if(typeof originalNav==='function'&&!originalNav.__expWrapped){window.nav=function(id){var r=originalNav.apply(this,arguments);if(id==='empireExpansion')renderExpansion();return r};window.nav.__expWrapped=true;}
+setTimeout(install,100);setTimeout(install,700);setTimeout(install,1700);setTimeout(()=>{if(g&&g.name)state()},0);
 })();
 </script>
 <script>/* STARTING CASH: a new game always starts at 150,000 pounds, and no old save can leak a bigger
