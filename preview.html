@@ -1679,7 +1679,17 @@ refill();render();
           if (window.__dayHook) { try { window.__dayHook(); } catch (e) { } }
           if (g.day === d0) { stuck++; if (stuck >= 3) { stopReason = 'السيولة ماكفتش لمصاريف الشهر'; break; } continue; }
           stuck = 0; days++;
-          if (g.deathPending || dialogOpen()) break;
+          if (g.deathPending) break;
+          /* a random event that fires mid-month must not stop the month: park it and keep rolling,
+             then present it with the summary. A month that reports one day is worse than no sheet. */
+          if (dialogOpen()) {
+            try {
+              var db0 = document.getElementById('dialogBody');
+              if (db0 && db0.innerHTML) { (window.__evQueue = window.__evQueue || []).push(db0.innerHTML); }
+              var dl0 = document.getElementById('dialog');
+              if (dl0) dl0.style.display = 'none';
+            } catch (e0) { }
+          }
         }
       } finally {
         window.toast = tToast; window.triggerMarketEvent = tTrig;
@@ -1710,7 +1720,15 @@ refill();render();
           }
         } catch (e) { evHTML = ''; }
       }
-      if (!died && !window.__fastMonth) { try { render(); } catch (e) { } try { showSummary(a, b, days, inSum, outSum, evs, stopReason, evHTML); } catch (e) { } }
+      if (!died && !window.__fastMonth) {
+        try {
+          var q = window.__evQueue || [];
+          if (q.length) { evHTML = q.slice(0, 2).join(''); }
+          window.__evQueue = [];
+        } catch (e1) { }
+        try { render(); } catch (e) { }
+        try { showSummary(a, b, days, inSum, outSum, evs, stopReason, evHTML); } catch (e) { }
+      }
       try {
         g.ledgerBook = g.ledgerBook || {};
         var mk = 'm' + String((g.monthlife && g.monthlife.mcount) || 0);
