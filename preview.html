@@ -278,6 +278,75 @@ header .brand{gap:8px}
 #advBar{background:#0A0607;border-top:1px solid var(--line);padding:9px 13px 22px;border-radius:0;
   box-shadow:0 -14px 28px rgba(0,0,0,.65)}
 .app{padding-bottom:calc(var(--navh) + var(--sab) + 210px)}
+
+/* phase6: :root vars + .p6-* components always on; every override of an existing game element applies only under html.p6-theme */
+:root{--p6-ink:#172631;--p6-navy:#172631;--p6-ivory:#f3f0e8;--p6-teal:#327b70;--p6-gold:#b58b50;--p6-red:#b85c50}
+html.p6-theme body{background:radial-gradient(900px 420px at 50% -180px,#294353 0%,#101c27 68%) fixed,#101c27!important;color:#f3f0e8}
+html.p6-theme header{background:rgba(17,28,39,.96)!important;border-bottom:1px solid rgba(181,139,80,.22)!important;backdrop-filter:blur(16px)}
+html.p6-theme .hero{background:linear-gradient(135deg,#203746 0%,#172631 68%,#1e343d 100%)!important;border:1px solid rgba(181,139,80,.23)!important;box-shadow:0 16px 36px rgba(0,0,0,.18)!important;border-radius:20px!important;padding:18px!important}
+html.p6-theme .hero h1{letter-spacing:-.025em;font-weight:800}
+html.p6-theme .card{background:linear-gradient(160deg,#1b2c38,#172631)!important;border:1px solid rgba(202,214,216,.12)!important;border-radius:18px!important;box-shadow:0 10px 28px rgba(0,0,0,.13)!important;padding:15px!important}
+html.p6-theme .card h2{color:#f3f0e8;font-size:15px;font-weight:750;letter-spacing:-.01em}
+html.p6-theme .btn,
+html.p6-theme .moreitem,
+html.p6-theme .tab,
+html.p6-theme .seg{border-radius:12px!important}
+.p6-filter{border-radius:12px!important}
+html.p6-theme .btn{min-height:44px;border:1px solid rgba(181,139,80,.28)!important;background:#233845!important;color:#f3f0e8!important}
+html.p6-theme .btn.green{background:linear-gradient(135deg,#327b70,#285e59)!important;border-color:#438e80!important;color:#fff!important}
+html.p6-theme .btn:active{transform:translateY(1px)}
+.p6-filter:active{transform:translateY(1px)}
+html.p6-theme .tab.active,
+html.p6-theme .seg.active{background:#274d4b!important;color:#b9e0d7!important;border-color:#438e80!important}
+html.p6-theme .moreitem{background:#1b303d!important;border:1px solid rgba(181,139,80,.18)!important;border-inline-start:3px solid #b58b50!important}
+html.p6-theme .stat,
+html.p6-theme .item{background:#203541!important;border:1px solid rgba(202,214,216,.10)!important;border-radius:13px!important}
+.p6-overview{margin:12px 0 16px}
+.p6-market{padding:15px;border-radius:18px;background:linear-gradient(145deg,#f3f0e8,#e8e4d9);color:#172631;border:1px solid rgba(181,139,80,.55);box-shadow:0 12px 30px rgba(0,0,0,.14);margin-bottom:12px}
+.p6-market-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.p6-kicker{font-size:9px;letter-spacing:.14em;color:#6b776f;font-weight:800}
+.p6-market h3{font-size:16px;margin:3px 0 0;color:#172631;font-weight:800}
+.p6-live{font-size:9px;padding:5px 8px;border-radius:20px;background:#d8e8df;color:#285e50;font-weight:700;white-space:nowrap}
+.p6-market-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:13px}
+.p6-metric{min-width:0;background:#fffdf7;border:1px solid #e0dacb;border-radius:12px;padding:9px 7px;display:flex;flex-direction:column;gap:3px}
+.p6-metric small{font-size:9px;color:#65716c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p6-metric b{font-size:17px;color:#172631;font-variant-numeric:tabular-nums;line-height:1.2}
+.p6-metric i{font-size:8px;color:#7b8178;font-style:normal}
+.p6-note{font-size:9px;color:#6d766f;line-height:1.7;margin:9px 1px 0}
+.p6-filter-wrap{padding:11px 12px;background:#192b37;border:1px solid rgba(202,214,216,.12);border-radius:15px;margin-bottom:12px}
+.p6-filter-wrap>span{display:block;font-size:10px;color:#b7c3c4;margin-bottom:8px;font-weight:700}
+.p6-filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:1px}
+.p6-filter{border:1px solid #3a5059;background:#203541;color:#dbe4df;padding:8px 12px;font:inherit;font-size:10px;white-space:nowrap}
+.p6-filter.active{background:#e9e3d5;color:#172631;border-color:#b58b50;font-weight:800}
+@media(max-width:390px){
+  .p6-market-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .p6-metric{padding:9px}
+  .p6-metric b{font-size:18px}
+  html.p6-theme .hero{padding:15px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  html.p6-theme .btn{transition:none!important}
+  .p6-filter{transition:none!important}
+}
+.p6-legal-tools{margin-top:12px;padding:12px;border-radius:14px;background:#192b37;border:1px solid rgba(181,139,80,.2)}
+.p6-legal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px;color:#f3f0e8;font-size:11px}
+.p6-legal-head span{font-size:9px;color:#aebdc0}
+.p6-legal-list{display:grid;gap:7px;margin-top:9px}
+.p6-legal-list .item{padding:10px!important}
+.p6-legal-list small{display:block;color:#aebdc0;margin:5px 0;font-size:9px}
+
+/* header at wide-phone widths: the brand row must stay one line and the chips must not stack */
+header .brand{flex-wrap:nowrap;align-items:center;min-width:0}
+header .brand>div:first-child{min-width:0;overflow:hidden}
+header .brand .small,header .brand .logo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .daypill,header #feedBadge{white-space:nowrap;flex:none}
+@media(min-width:392px) and (max-width:440px){
+  header .brand{gap:5px}
+  header .brand .logo{font-size:10px}
+  header .brand .small{font-size:8.5px;line-height:1.3}
+  header .daypill{font-size:8.5px;padding:5px 6px}
+  header #feedBadge{font-size:9px;padding:5px 7px}
+}
 </style></head>
 <body><div class="app">
 <header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
@@ -537,7 +606,7 @@ function acquire(id){const c=g.competitors.find(x=>x.id===id);if(!c)return;const
 const _market=renderMarket;renderMarket=function(){_market();const list=[...g.competitors].sort((a,b)=>b.capital-a.capital);[...$('competitorList').children].forEach((d,i)=>{const c=list[i];if(c)d.insertAdjacentHTML('beforeend',`<button class="btn alt" onclick="acquire(${c.id})">استحواذ (${fmt(c.capital*1.5)})</button>`)})};
 const GOALS=[['أول صفقة',()=>g.sales>=1,1000],['أول عقار',()=>g.owned.length>=1,2000],['10 صفقات',()=>g.sales>=10,10000],['أول استحواذ',()=>(g.acquired||0)>=1,5000],['مكتب مستوى 3',()=>g.level>=3,8000],['ثروة مليون',()=>netWorth()>=1e6,25000],['إمبراطور: ثروة 10 مليون',()=>netWorth()>=1e7,100000]];
 $('events').parentElement.insertAdjacentHTML('beforebegin','<div class="card"><h2>الإنجازات</h2><div id="goals"></div></div>');
-const _render=render;render=function(){if(!g)return;if(g.name){g.done=g.done||[];GOALS.forEach(([n,ok,r])=>{if(!g.done.includes(n)&&ok()){g.done.push(n);g.rep=Math.min(100,(g.rep||0)+3);event('إنجاز جديد: '+n+' — سمعة +3');save()}})}_render();$('goals').innerHTML=GOALS.map(([n,,r])=>`<div class="row"><span class="${(g.done||[]).includes(n)?'good':'muted'}">${(g.done||[]).includes(n)?'✓':'○'} ${n}</span><span class="small">${fmt(r)}</span></div>`).join('')};
+const _render=render;render=function(){if(!g)return;if(g.name){g.done=g.done||[];GOALS.forEach(([n,ok,r])=>{if(!g.done.includes(n)&&ok()){g.done.push(n);g.cash+=r;tx('مكافأة إنجاز: '+n,r,'in');event('إنجاز جديد: '+n+' — مكافأة '+fmt(r)+' ج.م');save()}})}_render();$('goals').innerHTML=GOALS.map(([n,,r])=>`<div class="row"><span class="${(g.done||[]).includes(n)?'good':'muted'}">${(g.done||[]).includes(n)?'✓':'○'} ${n}</span><span class="small">${fmt(r)}</span></div>`).join('')};
 refill();render();
 </script>
 <script>
@@ -6592,6 +6661,30 @@ refill();render();
   window.__empCity = function (c) { window.__travelSheet(c); };
 })();
 </script>
+<script>/* PHASE6 ECONOMY COUPLING: the global market indicators must cost or pay real money, not just move on a screen.
+   Import price rises with energy cost, export price rises with trade demand. Both are rounded to 10 so the
+   figure on the button is the figure charged. */
+(function(){
+  function game(){try{return typeof g!=='undefined'?g:null}catch(e){return null}}
+  function mkt(){var gg=game();var x=gg&&gg.expansion&&gg.expansion.globalMarket;return x||null}
+  var BASE={buy:{steel:1200,cement:500,food:800,electronics:2500},sell:{steel:1500,cement:650,food:1050,electronics:3100}};
+  function factors(){
+    var m=mkt();var e=m?m.energyCost:1,d=m?m.tradeDemand:1,r=m?m.risk:0.18;
+    var fBuy=0.80+0.20*e, fSell=0.60+0.40*d;
+    return {fBuy:Math.round(fBuy*1000)/1000,fSell:Math.round(fSell*1000)/1000,risk:r,energy:e,demand:d};
+  }
+  function price(kind,side){var f=factors(),base=BASE[side][kind];if(!base)return 0;
+    var p=base*(side==='buy'?f.fBuy:f.fSell);return Math.round(p/10)*10;}
+  window.p6TradePrice=price;
+  window.p6TradeFactors=factors;
+  window.p6TradeLine=function(){var f=factors();return 'تكلفة الطاقة ×'+f.fBuy.toFixed(2)+' · طلب التصدير ×'+f.fSell.toFixed(2)};
+  window.p6TradeButtons=function(){var names={steel:'حديد',cement:'أسمنت',food:'أغذية',electronics:'إلكترونيات'};var h='';
+    ['steel','cement','food','electronics'].forEach(function(k){
+      h+='<button class="btn alt" onclick="expTrade(\''+k+'\',\'buy\')">شراء 10 '+names[k]+' — '+fmt(price(k,'buy')*10)+'</button>'+
+         '<button class="btn green" onclick="expTrade(\''+k+'\',\'sell\')">تصدير 10 '+names[k]+' — '+fmt(price(k,'sell')*10)+'</button>';
+    });return h};
+})();
+</script>
 <script>/* EMPIRE TYCOON expansion pack — additive systems, safe save migration */
 (function(){
 'use strict';
@@ -6623,7 +6716,7 @@ function renderExpansionInner(){
  var events=x.events.slice(0,8).map(e=>`<div class="feed">${esc(e)}</div>`).join('')||'<div class="empty">لا توجد أحداث عالمية مسجلة.</div>';
  var family=`<div class="item"><div class="row"><span>الحالة الاجتماعية</span><b>${esc(x.family.spouse||'أعزب')}</b></div><div class="row"><span>الأبناء</span><b>${x.family.children.length}</b></div><div class="small">يتم ربط الميراث بنظام الأجيال الموجود في اللعبة.</div></div>`;
  root.innerHTML=`<div class="hero"><div class="eyebrow">EMPIRE MANAGEMENT SUITE</div><h1>إدارة الإمبراطورية</h1><p class="muted">توسّع في التجارة والصناعة والاستثمار والاستحواذ وإدارة المخاطر.</p><div class="stats"><div class="stat"><small>المخزون</small><b>${inv}</b></div><div class="stat"><small>المصانع</small><b>${x.factories.length}</b></div><div class="stat"><small>الاستحواذات</small><b>${x.stats.acquisitions}</b></div><div class="stat"><small>النفوذ</small><b>${x.influence}</b></div></div></div>
- <div class="card"><h2>التجارة الدولية</h2><p class="muted">اشترِ البضائع من السوق المحلي وصدّرها عند ارتفاع الطلب. الأسعار محاكاة داخل اللعبة وليست أسعاراً حقيقية.</p><div class="row"><span>المخزون الحالي</span><b>${inv}</b></div><div class="grid2"><button class="btn alt" onclick="expTrade('steel','buy')">شراء 10 حديد — 12,000</button><button class="btn green" onclick="expTrade('steel','sell')">تصدير 10 حديد — 15,000</button><button class="btn alt" onclick="expTrade('cement','buy')">شراء 10 أسمنت — 5,000</button><button class="btn green" onclick="expTrade('cement','sell')">تصدير 10 أسمنت — 6,500</button><button class="btn alt" onclick="expTrade('food','buy')">شراء 10 أغذية — 8,000</button><button class="btn green" onclick="expTrade('food','sell')">تصدير 10 أغذية — 10,500</button><button class="btn alt" onclick="expTrade('electronics','buy')">شراء 10 إلكترونيات — 25,000</button><button class="btn green" onclick="expTrade('electronics','sell')">تصدير 10 إلكترونيات — 31,000</button></div><p class="small muted">كل أمر دفعة واحدة من 10 وحدات، والسعر اللي على الزرار هو اللي هيتخصم بالظبط.</p></div>
+ <div class="card"><h2>التجارة الدولية</h2><p class="muted">اشترِ البضائع من السوق المحلي وصدّرها عند ارتفاع الطلب. الأسعار محاكاة داخل اللعبة وليست أسعاراً حقيقية.</p><div class="row"><span>المخزون الحالي</span><b>${inv}</b></div><div class="grid2">${(window.p6TradeButtons?window.p6TradeButtons():'')}</div><p class="small muted">${(window.p6TradeLine?window.p6TradeLine():'')} — أسعار الاستيراد تتحرك مع تكلفة الطاقة، وأسعار التصدير مع طلب التجارة العالمي.</p><p class="small muted">كل أمر دفعة واحدة من 10 وحدات، والسعر اللي على الزرار هو اللي هيتخصم بالظبط.</p></div>
  <div class="card"><h2>المصانع وخطوط الإنتاج</h2><p class="muted">المصنع يستهلك مواد خام ويحقق دخلاً يومياً عند تقدم الوقت.</p>${fac}<button class="btn green" onclick="expBuildFactory()">إنشاء مصنع جديد — 45,000 ج.م</button></div>
  <div class="card"><h2>صناديق الاستثمار والسندات</h2><p class="muted">عوائد محاكاة تتغير مع أحداث السوق، ورأس المال معرض للمخاطر.</p>${funds}<div class="grid2"><button class="btn green" onclick="expInvestFund()">استثمار 10,000 في صندوق</button><button class="btn alt" onclick="expBuyBond()">شراء سند حكومي 20,000</button></div>${bonds}</div>
  <div class="card"><h2>الاستحواذ والاندماج</h2><p class="muted">تفاوض على شراء شركات منافسة. السعر يتحدد حسب رأس المال والقوة.</p>${comp}</div>
@@ -6637,7 +6730,7 @@ function renderExpansionInner(){
  <div class="card"><h2>خريطة مصر التفاعلية</h2><p class="muted">خريطة جغرافية فعلية من OpenStreetMap. تحتاج اتصالاً بالإنترنت.</p><div class="grid2">${[['القاهرة','31.2357','30.0444'],['الإسكندرية','29.9187','31.2001'],['الغردقة','33.8129','27.2579'],['شرم الشيخ','34.3299','27.9158'],['الأقصر','32.6396','25.6872'],['قنا','32.7181','26.1551']].map(c=>`<button class="btn alt" onclick="expMap('${c[0]}',${c[1]},${c[2]})">${c[0]}</button>`).join('')}</div><div id="expMapBox" style="margin-top:10px"><div class="empty">الخريطة بتفتح لما تدوس على مدينة — ومحتاجة إنترنت. اللعبة كلها شغالة من غيرها.</div></div></div>
  <div class="card"><h2>التصنيفات والإنجازات</h2><div class="row"><span>قيمة الإمبراطورية</span><b class="money">${money(netWorth())}</b></div><div class="row"><span>صادرات ناجحة</span><b>${x.stats.exports}</b></div><div class="row"><span>وحدات منتجة</span><b>${x.stats.production}</b></div><div class="row"><span>إنجازات</span><b>${x.achievements.length}</b></div>${x.achievements.map(a=>`<div class="feed">🏆 ${esc(a)}</div>`).join('')}</div>`;
 };
-window.expTrade=function(kind,side){var x=state(),names={steel:'حديد',cement:'أسمنت',food:'أغذية',electronics:'إلكترونيات'},buy={steel:1200,cement:500,food:800,electronics:2500},sell={steel:1500,cement:650,food:1050,electronics:3100};var price=(side==='buy'?buy[kind]:sell[kind]),qty=10;   /* the button shows this exact total; no hidden jitter */if(side==='buy'){if(!spend(price*qty,'استيراد '+names[kind]))return;x.inventory[kind]+=qty;x.stats.imports+=qty;note('تم استيراد '+qty+' وحدات من '+names[kind]);}else{if(x.inventory[kind]<qty){toast('المخزون لا يكفي للتصدير');return}x.inventory[kind]-=qty;earn(price*qty,'تصدير '+names[kind]);x.stats.exports+=qty;note('تم تصدير '+qty+' وحدات من '+names[kind]);}persist()};
+window.expTrade=function(kind,side){var x=state(),names={steel:'حديد',cement:'أسمنت',food:'أغذية',electronics:'إلكترونيات'},buy={steel:1200,cement:500,food:800,electronics:2500},sell={steel:1500,cement:650,food:1050,electronics:3100};var price=(window.p6TradePrice?window.p6TradePrice(kind,side):(side==='buy'?buy[kind]:sell[kind])),qty=10;   /* the button shows this exact total; no hidden jitter */if(side==='buy'){if(!spend(price*qty,'استيراد '+names[kind]))return;x.inventory[kind]+=qty;x.stats.imports+=qty;note('تم استيراد '+qty+' وحدات من '+names[kind]);}else{if(x.inventory[kind]<qty){toast('المخزون لا يكفي للتصدير');return}x.inventory[kind]-=qty;earn(price*qty,'تصدير '+names[kind]);x.stats.exports+=qty;note('تم تصدير '+qty+' وحدات من '+names[kind]);}persist()};
 window.expBuildFactory=function(){var x=state();if(!spend(45000,'إنشاء مصنع إنتاج','asset'))return;x.factories.push({name:'مصنع '+(x.factories.length+1),kind:'مواد بناء',output:4,level:1});note('بدأ مصنع جديد الإنتاج بعد التجهيز');persist()};
 window.expInvestFund=function(){var x=state(),amount=10000;if(!spend(amount,'شراء وحدات صندوق استثمار','asset'))return;x.funds.push({name:'صندوق النمو المتوازن',value:amount,rate:.00035});note('استثمار في صندوق نمو متوازن');persist()};
 window.expBuyBond=function(){var x=state(),amount=20000;if(!spend(amount,'شراء سند حكومي'))return;x.bonds.push({name:'سند تنمية حكومي',value:amount,rate:.12,days:360});note('تم شراء سند تنمية حكومي افتراضي');persist()};
@@ -6686,6 +6779,253 @@ var oldSave=window.save;if(typeof oldSave==='function'&&!oldSave.__expWrapped){w
 function install(){var main=document.querySelector('main');if(!main)return;if(!document.getElementById('empireExpansion')){var sec=document.createElement('section');sec.id='empireExpansion';sec.className='screen';main.appendChild(sec)}var more=document.getElementById('more');if(more&&!more.querySelector('[data-go="empireExpansion"]')){var list=more.querySelector('.morelist');if(list){var b=document.createElement('button');b.className='moreitem';b.dataset.go='empireExpansion';b.innerHTML='<span class="mi">♛</span><span class="mt"><b>إدارة الإمبراطورية</b><i>التجارة والمصانع والاستثمار والاستحواذ والقانون والخريطة</i></span><span class="ma">‹</span>';list.appendChild(b);b.addEventListener('click',()=>{nav('empireExpansion');renderExpansion()})}}}
 var originalNav=window.nav;if(typeof originalNav==='function'&&!originalNav.__expWrapped){window.nav=function(id){var r=originalNav.apply(this,arguments);if(id==='empireExpansion')renderExpansion();return r};window.nav.__expWrapped=true;}
 setTimeout(install,100);setTimeout(install,700);setTimeout(install,1700);setTimeout(()=>{if(g&&g.name)state()},0);
+})();
+</script>
+<script>/* EMPIRE TYCOON — Phase 1–6 integration layer. Additive migration; never resets an existing save. */
+(function () {
+  'use strict';
+  function game(){ try { return typeof g !== 'undefined' ? g : null; } catch(e){ return null; } }
+  function num(v, d){ return Number.isFinite(v) ? v : d; }
+  function escText(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, function(c){return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]);}); }
+  function migrate(){
+    var gg=game(); if(!gg) return null;   /* a save with no name yet must still migrate */
+    if(!gg.expansion) gg.expansion={};
+    var x=gg.expansion;
+    x.schemaVersion=Math.max(2, num(x.schemaVersion,0));
+    x.inventory=x.inventory||{steel:0,cement:0,food:0,electronics:0};
+    x.globalMarket=x.globalMarket||{worldIndex:100,tradeDemand:1,energyCost:1,risk:0.18,sentiment:0.05,usdIndex:100,lastEventDay:0};
+    var m=x.globalMarket;
+    m.worldIndex=Math.max(50,Math.min(200,num(m.worldIndex,100)));
+    m.tradeDemand=Math.max(.65,Math.min(1.45,num(m.tradeDemand,1)));
+    m.energyCost=Math.max(.7,Math.min(1.6,num(m.energyCost,1)));
+    m.risk=Math.max(.02,Math.min(.9,num(m.risk,.18)));
+    m.sentiment=Math.max(-1,Math.min(1,num(m.sentiment,.05)));
+    m.usdIndex=Math.max(70,Math.min(150,num(m.usdIndex,100)));
+    x.marketHistory=Array.isArray(x.marketHistory)?x.marketHistory:[];
+    x.legal=x.legal||{active:[],closed:[],record:0,lawyerLevel:0};
+    x.legal.active=Array.isArray(x.legal.active)?x.legal.active:[];
+    x.legal.closed=Array.isArray(x.legal.closed)?x.legal.closed:[];
+    x.legal.record=Math.max(0,num(x.legal.record,0));
+    x.legal.lawyerLevel=Math.max(0,num(x.legal.lawyerLevel,0));
+    x.lastPhase6Day=num(x.lastPhase6Day,0);
+    return x;
+  }
+  function rnd(seed){ var x=Math.sin(seed*12.9898+78.233)*43758.5453; return x-Math.floor(x); }
+  var EVENTS=[
+    {name:'انتعاش التجارة العالمية',desc:'تحسن الطلب على الصادرات وسلاسل الإمداد.',demand:.09,energy:-.02,risk:-.03,sentiment:.12},
+    {name:'ارتفاع تكاليف الطاقة',desc:'زادت تكلفة تشغيل المصانع والنقل.',demand:-.02,energy:.13,risk:.04,sentiment:-.07},
+    {name:'تباطؤ اقتصادي عالمي',desc:'تراجع الطلب وارتفعت حساسية المستثمرين للمخاطر.',demand:-.10,energy:-.03,risk:.12,sentiment:-.16},
+    {name:'تحسن مناخ الاستثمار',desc:'زادت شهية المخاطرة وفرص التوسع.',demand:.04,energy:0,risk:-.08,sentiment:.14},
+    {name:'اضطراب سلاسل الإمداد',desc:'تأخرت الشحنات وارتفعت مخاطر الاستيراد.',demand:-.04,energy:.08,risk:.10,sentiment:-.10},
+    {name:'ازدهار التكنولوجيا',desc:'تحسن أداء الأنشطة التقنية والابتكار.',demand:.06,energy:0,risk:-.02,sentiment:.11}
+  ];
+  function marketTick(){
+    var gg=game(),x=migrate(); if(!gg||!x||x.lastPhase6Day===gg.day) return;
+    x.lastPhase6Day=gg.day;
+    var m=x.globalMarket, r=rnd(gg.day+17);
+    m.worldIndex=Math.max(50,Math.min(200,m.worldIndex*(1+(r-.48)*.0025+m.sentiment*.00035)));
+    m.usdIndex=Math.max(70,Math.min(150,m.usdIndex*(1+(rnd(gg.day+31)-.49)*.0018-m.sentiment*.00015)));
+    m.tradeDemand=Math.max(.65,Math.min(1.45,m.tradeDemand+(rnd(gg.day+47)-.5)*.004));
+    m.energyCost=Math.max(.7,Math.min(1.6,m.energyCost+(rnd(gg.day+61)-.5)*.003));
+    m.risk=Math.max(.02,Math.min(.9,m.risk+(rnd(gg.day+79)-.5)*.002));
+    m.sentiment*=.992;
+    if(gg.day%30===0 && gg.day-m.lastEventDay>=30){
+      var e=EVENTS[Math.floor(rnd(gg.day+101)*EVENTS.length)];
+      m.tradeDemand=Math.max(.65,Math.min(1.45,m.tradeDemand+e.demand));
+      m.energyCost=Math.max(.7,Math.min(1.6,m.energyCost+e.energy));
+      m.risk=Math.max(.02,Math.min(.9,m.risk+e.risk));
+      m.sentiment=Math.max(-1,Math.min(1,m.sentiment+e.sentiment));
+      m.worldIndex=Math.max(50,Math.min(200,m.worldIndex*(1+e.sentiment*.035)));
+      m.lastEventDay=gg.day;
+      x.events=x.events||[]; x.events.unshift(e.name+': '+e.desc); x.events=x.events.slice(0,30);
+      if(typeof event==='function') event('حدث عالمي: '+e.name+' — '+e.desc);
+      if(typeof window.feedPush==='function') window.feedPush({cat:'world',title:'حدث عالمي: '+e.name,desc:e.desc,opts:[]});
+    }
+    if(gg.day%7===0){
+      x.marketHistory.unshift({day:gg.day,index:Math.round(m.worldIndex*100)/100,demand:Math.round(m.tradeDemand*1000)/1000,risk:Math.round(m.risk*1000)/1000});
+      if(x.marketHistory.length>52)x.marketHistory.length=52;
+    }
+  }
+  function installMarketHook(){
+    var old=window.advanceDay;
+    if(typeof old==='function'&&!old.__phase6Wrapped){
+      window.advanceDay=function(){var before=(game()||{}).day;var out=old.apply(this,arguments);var gg=game();if(gg&&gg.day>before){marketTick();try{if(typeof save==='function')save();if(document.getElementById('empireExpansion')&&document.getElementById('empireExpansion').classList.contains('active'))window.renderExpansion();}catch(e){}}return out;};
+      window.advanceDay.__phase6Wrapped=true;
+    }
+  }
+  function marketPanel(x){
+    var m=x.globalMarket;
+    return '<div class="p6-market"><div class="p6-market-head"><div><span class="p6-kicker">GLOBAL ECONOMY</span><h3>مؤشرات الاقتصاد العالمي</h3></div><span class="p6-live">محاكاة مباشرة</span></div><div class="p6-market-grid">'+
+      [['مؤشر الاقتصاد',m.worldIndex.toFixed(1),'نقطة'],['طلب التجارة',(m.tradeDemand*100).toFixed(0),'%'],['تكلفة الطاقة',(m.energyCost*100).toFixed(0),'%'],['مخاطر السوق',(m.risk*100).toFixed(0),'%']].map(function(a){return '<div class="p6-metric"><small>'+a[0]+'</small><b>'+a[1]+'</b><i>'+a[2]+'</i></div>';}).join('')+
+      '</div><p class="p6-note">المؤشرات دي بتتحسب في الفلوس: '+((window.p6TradeLine&&window.p6TradeLine())||'')+' — كل ما الطاقة تغلى الاستيراد يغلى، وكل ما الطلب العالمي يزيد التصدير يدفع أكتر. مش أسعار مالية حقيقية.</p></div>';
+  }
+  function installDashboard(){
+    var root=document.getElementById('empireExpansion'); if(!root||!root.querySelector('.hero')||root.dataset.phase6==='1')return;
+    var x=migrate();if(!x)return;
+    var hero=root.querySelector('.hero');
+    var dash=document.createElement('div');dash.className='p6-overview';dash.innerHTML=marketPanel(x)+'<div class="p6-filter-wrap"><span>عرض الأقسام</span><div class="p6-filters"><button class="p6-filter active" data-p6-filter="all">الكل</button><button class="p6-filter" data-p6-filter="business">الأعمال</button><button class="p6-filter" data-p6-filter="finance">الاستثمار</button><button class="p6-filter" data-p6-filter="life">الحياة</button><button class="p6-filter" data-p6-filter="world">العالم</button></div></div>';
+    hero.insertAdjacentElement('afterend',dash);
+    var cards=[].slice.call(root.querySelectorAll('.card'));
+    cards.forEach(function(card){
+      var t=(card.querySelector('h2')||{}).textContent||'';var cat='business';
+      if(/صناديق|سندات|تأمين|التجارة الدولية/.test(t))cat='finance';
+      if(/الأسرة|القانون|المحامون/.test(t))cat='life';
+      if(/الأحداث العالمية|الخريطة|قطاعات استراتيجية|النفوذ/.test(t))cat='world';
+      card.dataset.p6Category=cat;
+    });
+    dash.addEventListener('click',function(ev){var b=ev.target.closest('[data-p6-filter]');if(!b)return;var f=b.dataset.p6Filter;dash.querySelectorAll('.p6-filter').forEach(function(q){q.classList.toggle('active',q===b)});cards.forEach(function(c){c.style.display=(f==='all'||c.dataset.p6Category===f)?'':'none'});});
+    root.dataset.phase6='1';
+  }
+  function installLegalPanel(){var root=document.getElementById('empireExpansion');if(!root)return;var card=[].slice.call(root.querySelectorAll('.card')).find(function(c){return ((c.querySelector('h2')||{}).textContent||'').indexOf('القانون والمحامون')>=0;});if(!card||card.querySelector('.p6-legal-tools'))return;var x=migrate();var box=document.createElement('div');box.className='p6-legal-tools';box.innerHTML='<div class="p6-legal-head"><b>ملفات النزاعات والاستئناف</b><span>سجل قانوني مستقل</span></div><button class="btn alt" onclick="expFileLegalCase()">فتح ملف نزاع تجاري — 12,000 ج.م</button><div class="p6-legal-list">'+(x.legal.active.length?x.legal.active.map(function(c){return '<div class="item"><div class="row"><b>'+escText(c.type)+'</b><span class="pill">'+escText(c.status)+'</span></div><small>رقم الملف '+escText(c.id)+' • يوم '+c.day+'</small><button class="btn alt" onclick="expResolveLegalCase(\''+escText(c.id)+'\')">متابعة وإغلاق الملف</button></div>';}).join(''):'<div class="empty">لا توجد نزاعات مفتوحة حالياً.</div>')+'</div>';card.appendChild(box);}
+  function paint(){var x=migrate();if(!x)return;var root=document.getElementById('empireExpansion');if(root&&root.dataset.phase6==='1'){var p=root.querySelector('.p6-market');if(p)p.outerHTML=marketPanel(x);}}
+  window.expPhase6State=migrate;
+  window.expFileLegalCase=function(){var x=migrate();if(!x)return;var cost=12000;if((game().cash||0)<cost){toast('السيولة لا تكفي لفتح ملف قانوني');return;}game().cash-=cost;x.legal.active.push({id:'L'+game().day+'-'+(x.legal.active.length+1),day:game().day,type:'نزاع تجاري',status:'قيد المراجعة',cost:cost});x.legal.record+=1;if(typeof tx==='function')tx('فتح ملف نزاع تجاري',cost);if(typeof event==='function')event('تم فتح ملف نزاع تجاري؛ راجع المستندات وموقفك القانوني.');save();if(window.renderExpansion)window.renderExpansion();};
+  window.expResolveLegalCase=function(id){var x=migrate();if(!x)return;var i=x.legal.active.findIndex(function(c){return c.id===id});if(i<0)return;var c=x.legal.active.splice(i,1)[0],success=rnd(game().day+id.length)>.35;c.status=success?'تمت التسوية':'خسارة النزاع';c.closedDay=game().day;x.legal.closed.unshift(c);if(!success){game().rep=Math.max(0,(game().rep||0)-2);}else{game().rep=Math.min(100,(game().rep||0)+1);}if(typeof event==='function')event('نتيجة الملف القانوني: '+c.status);save();if(window.renderExpansion)window.renderExpansion();};
+  var oldRender=window.renderExpansion;
+  if(typeof oldRender==='function'&&!oldRender.__phase6Wrapped){window.renderExpansion=function(){var root=document.getElementById('empireExpansion');if(root)root.dataset.phase6='0';var out=oldRender.apply(this,arguments);try{installDashboard();installLegalPanel();paint();}catch(e){}return out;};window.renderExpansion.__phase6Wrapped=true;}
+  migrate();installMarketHook();
+  setTimeout(function(){installMarketHook();},300);
+  setTimeout(function(){if(document.getElementById('empireExpansion')&&document.getElementById('empireExpansion').classList.contains('active')){installDashboard();installLegalPanel();paint();}},900);
+})();
+</script>
+<script>/* PHASE6 THEME SWITCH: their navy/ivory/gold skin is Dd's call, so it is opt-in.
+   Off by default (classic look); the switch lives in «المزيد» and survives reload. */
+(function(){
+  var KEY='empire_tycoon_theme';
+  function on(){try{return localStorage.getItem(KEY)==='p6'}catch(e){return false}}
+  function apply(v){try{document.documentElement.classList.toggle('p6-theme',!!v);localStorage.setItem(KEY,v?'p6':'classic')}catch(e){}paint()}
+  function paint(){var b=document.getElementById('themeEntry');if(!b)return;
+    var v=on();
+    b.innerHTML='<span class="mi">◐</span><span class="mt"><b>شكل الواجهة</b><i>'+(v?'التنفيذي (كحلي وذهبي) — اضغط للرجوع للكلاسيك':'الكلاسيكي — اضغط للتجربة التنفيذي (كحلي وذهبي)')+'</i></span><span class="ma">‹</span>';}
+  function add(){var more=document.getElementById('more');if(!more||document.getElementById('themeEntry'))return;
+    var list=more.querySelector('.morelist');if(!list)return;
+    var b=document.createElement('button');b.id='themeEntry';b.className='moreitem';
+    b.addEventListener('click',function(){apply(!on());if(typeof toast==='function')toast(on()?'الواجهة التنفيذية':'الواجهة الكلاسيكية')});
+    list.appendChild(b);paint();}
+  try{if(on())document.documentElement.classList.add('p6-theme')}catch(e){}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(add,1200)});else setTimeout(add,1200);
+  setTimeout(add,2600);
+  window.p6Theme={on:on,set:apply};
+})();
+</script>
+<script>/* EVENT FEED: nothing that happens on a day tick or a month roll may take the play surface.
+   Events land in g.pending and a badge in the header counts them; the player opens the feed when he wants,
+   and the choice travels with the event. */
+(function(){
+  function G(){try{return typeof g!=='undefined'?g:null}catch(e){return null}}
+  function ensure(){var gg=G();if(!gg)return null;if(!Array.isArray(gg.pending))gg.pending=[];return gg.pending}
+  function save(){try{if(typeof save==='function')save()}catch(e){}}
+  function render(){try{if(typeof render==='function')render()}catch(e){}}
+  function ev(t){try{if(typeof event==='function')event(t);else if(typeof note==='function')note(t)}catch(e){}}
+  function toast(t){try{if(typeof toast==='function')toast(t)}catch(e){}}
+  function tx(l,a,ty){try{if(typeof tx==='function')tx(l,a,ty)}catch(e){}}
+  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])})}
+  function uid(){return 'ev'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36)}
+
+  window.feedPush=function(item){
+    var p=ensure();if(!p)return null;
+    var it={id:item.id||uid(),cat:item.cat||'market',title:item.title||'',desc:item.desc||'',
+            opts:item.opts||[],day:(G().day||0)};
+    p.unshift(it);if(p.length>20)p.length=20;
+    paint();save();return it;
+  };
+  function count(){var p=ensure();return p?p.length:0}
+
+  var CSS='#feedBadge{display:none;align-items:center;gap:5px;border:1px solid rgba(181,139,80,.55);background:#231a12;color:#f3e6cf;font:inherit;font-size:10.5px;font-weight:700;padding:7px 10px;border-radius:20px;white-space:nowrap}'+
+  '#feedBadge b{display:inline-block;min-width:16px;height:16px;line-height:16px;text-align:center;border-radius:9px;background:#b58b50;color:#1a1208;font-size:10px}'+
+  '#feedBadge.on{display:inline-flex}'+
+  '.feedrow{background:rgba(255,255,255,.04);border:1px solid rgba(181,139,80,.22);border-radius:13px;padding:11px;margin:9px 0}'+
+  '.feedrow h3{margin:0 0 4px;font-size:13.5px}'+
+  '.feedrow p{margin:0 0 8px;font-size:11.5px;line-height:1.7;opacity:.85}'+
+  '.feedrow .fday{font-size:9px;letter-spacing:.08em;opacity:.6;margin-bottom:3px}'+
+  '.feedrow .btn{height:40px;margin-top:6px}';
+  function style(){if(document.getElementById('feedCSS'))return;var s=document.createElement('style');s.id='feedCSS';s.textContent=CSS;document.head.appendChild(s)}
+
+  function paint(){
+    style();
+    var b=document.getElementById('feedBadge');if(!b)return;
+    var n=count();b.classList.toggle('on',n>0);
+    b.innerHTML='أحداث <b>'+n+'</b>';
+  }
+  function badge(){
+    if(document.getElementById('feedBadge'))return;
+    var brand=document.querySelector('header .brand');if(!brand)return;
+    var b=document.createElement('button');b.id='feedBadge';b.type='button';
+    b.addEventListener('click',openFeed);
+    var day=document.getElementById('day');
+    if(day&&day.parentElement===brand)brand.insertBefore(b,day);else brand.appendChild(b);
+    paint();
+  }
+
+  var EFFECTS={
+    campaign:function(){var gg=G();if((gg.cash||0)<600){toast('السيولة لا تكفي');return false}gg.cash-=600;gg.rep=Math.min(100,(gg.rep||0)+7);tx('حملة علاقات عامة',600);ev('واجهت منافساً جديداً ورددت بحملة رفعت سمعتك.');return true},
+    ignoreRival:function(){var gg=G();gg.rep=Math.max(0,(gg.rep||0)-2);ev('تجاهلت المنافس الجديد وخسرت نقطتين من السمعة.');return true},
+    repair:function(){var gg=G();if((gg.cash||0)<900){toast('السيولة لا تكفي للإصلاح');return false}gg.cash-=900;tx('إصلاح طارئ',900);gg.rep=Math.min(100,(gg.rep||0)+3);ev('أصلحت العطل بسرعة وحافظت على ثقة المستأجرين.');return true},
+    postpone:function(){var gg=G();if((gg.owned||[]).length)gg.owned[0].rent=Math.max(0,Math.round(gg.owned[0].rent*.8));gg.rep=Math.max(0,(gg.rep||0)-4);ev('تأجيل الصيانة خفّض دخل أحد أصولك وأثر على السمعة.');return true},
+    opp:function(){var gg=G();if((gg.cash||0)<400){toast('السيولة لا تكفي');return false}gg.cash-=400;tx('تسويق فرصة استثمارية',400);var reward=Math.round(400+Math.random()*900);gg.cash+=reward;tx('عائد فرصة استثمارية',reward,'in');gg.rep=Math.min(100,(gg.rep||0)+2);ev('استفدت من فرصة استثمارية قصيرة وحققت عائداً إضافياً ('+reward+').');return true},
+    refuse:function(){ev('رفضت فرصة استثمارية واحتفظت بالسيولة لمشروعك الأساسي.');return true}
+  };
+
+  window.feedChoose=function(id,i){
+    var p=ensure();if(!p)return;
+    var k=p.findIndex(function(x){return x.id===id});if(k<0)return;
+    var it=p[k],o=it.opts[i];
+    if(!o){return}
+    var ok=true;
+    try{ok=EFFECTS[o.key]?EFFECTS[o.key]():true}catch(e){ok=true}
+    if(ok===false){return}
+    p.splice(k,1);save();render();paint();
+    try{closeDialog()}catch(e){}
+    toast('تم تسجيل قرارك في سجل الشركة');
+    if(count()>0)setTimeout(openFeed,260);
+  };
+  window.feedDrop=function(id){
+    var p=ensure();if(!p)return;var k=p.findIndex(function(x){return x.id===id});if(k<0)return;
+    p.splice(k,1);save();render();paint();
+    try{closeDialog()}catch(e){}
+    if(count()>0)setTimeout(openFeed,200);
+  };
+
+  function openFeed(){
+    var p=ensure()||[];
+    var b=document.getElementById('dialogBody'),d=document.getElementById('dialog');
+    if(!b||!d)return;
+    var h='<div class="eyebrow">أحداث بانتظارك</div><h2 style="font-size:17px;margin:6px 0 4px">قرارات معلّقة ('+p.length+')</h2>'+
+      '<p class="muted" style="font-size:11.5px;line-height:1.8;margin:0 0 6px">مفيش حاجة بتوقف اللعب — اليوم والشهر بيمشوا عادي. افتح الحدث وقت ما تحب، والقرار بيتسجل في الدفتر.</p>'+
+      '<button class="btn alt" style="height:40px" onclick="closeDialog()">أغلق الشريط</button>';
+    if(!p.length)h+='<div class="feedrow"><p style="margin:0">لا توجد أحداث معلّقة.</p></div>';
+    p.forEach(function(it){
+      h+='<div class="feedrow"><div class="fday">يوم '+it.day+'</div><h3>'+esc(it.title)+'</h3><p>'+esc(it.desc)+'</p>';
+      it.opts.forEach(function(o,i){h+='<button class="btn '+(i===0?'green':'alt')+'" onclick="feedChoose(\''+it.id+'\','+i+')">'+esc(o.label)+'</button>'});
+      h+='<button class="btn alt" style="opacity:.75" onclick="feedDrop(\''+it.id+'\')">أجّل القرار</button></div>';
+    });
+    h+='<button class="btn green" style="height:44px;margin-top:8px" onclick="closeDialog()">تمام</button><div style="height:2px"></div>';
+    b.innerHTML=h;d.style.display='flex';
+  }
+  window.openFeed=openFeed;
+
+  /* the day tick used to stop the player with a modal; it now files the event instead */
+  window.triggerMarketEvent=function(){
+    var gg=G();if(!gg)return;
+    var pool=[
+      {cat:'market',title:'منافس جديد في السوق',desc:'شركة منافسة تعرض سعراً أقل لخطف عملائك. حملة علاقات عامة بترجع ثقة السوق.',
+       opts:[{label:'حملة علاقات عامة (600 ج.م)',key:'campaign'},{label:'تجاهل المنافس',key:'ignoreRival'}]},
+      {cat:'market',title:'عطل طارئ في أحد العقارات',desc:'ظهر عطل صيانة في أحد أصولك. إصلاحه الآن يحافظ على الإيجار والسمعة.',
+       opts:[{label:'إصلاح فوري (900 ج.م)',key:'repair'},{label:'تأجيل الإصلاح',key:'postpone'}]},
+      {cat:'market',title:'فرصة استثمارية سريعة',desc:'مالك يعرض عليك فرصة وساطة حصرية مقابل مصاريف تسويق بسيطة.',
+       opts:[{label:'ادفع 400 ج.م للتسويق',key:'opp'},{label:'ارفض الفرصة',key:'refuse'}]}
+    ].filter(function(c){return !(/عطل/.test(c.title)&&!(gg.owned||[]).length)});
+    var e=pool[Math.floor(Math.random()*pool.length)];
+    var pend=ensure()||[];
+    if(pend.some(function(x){return x.title===e.title})){return}   /* one open item per kind */
+    window.feedPush(e);
+    toast('حدث جديد في شريط الأحداث');
+  };
+
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){badge();paint()},600)});
+  else setTimeout(function(){badge();paint()},600);
+  setTimeout(function(){badge();paint()},2200);
+  setInterval(paint,4000);
 })();
 </script>
 <script>/* STARTING CASH: a new game always starts at 150,000 pounds, and no old save can leak a bigger
