@@ -4895,6 +4895,11 @@ refill();render();
     ['المنصورة', ['المشاية', 'توريل']],
     ['الفيوم', ['وسط البلد', 'بحيرة قارون']]
   ];
+  /* The margin a development has to clear: gross value lands between 1.23 and 1.38 of land+build,
+     the sale takes SALE_FEE off it, so the net lands between about +20% and +35% of what was spent.
+     Wide enough that the player does not know the exact exit, narrow enough that building is worth doing. */
+  var SWING_LO = 1.23, SWING_HI = 1.38, SALE_FEE = 0.025;
+
   /* real-world bands in pounds: what these things actually cost */
   var TYPE = {
     flat: { ar: 'شقة', min: 1200000, max: 9000000, rooms: [1, 2, 3, 4] },
@@ -4990,11 +4995,11 @@ refill();render();
       p.left--;
       if (p.left === 0) {
         /* the finished asset is worth what the market says, not what it cost: it can lose money */
-        var swing = 0.82 + Math.random() * 0.6;   /* 0.82 to 1.42 of cost */
+        var swing = SWING_LO + Math.random() * (SWING_HI - SWING_LO);   /* gross of land+build, before the sale fee */
         p.value = Math.round((p.land + p.buildCost) * swing);
         p.rent = Math.round(p.value * (p.kind === 'shop' ? 0.007 : 0.0045));
         d.built++;
-        try { event('خلص مشروع ' + p.title + ' — قيمته السوقية ' + money(p.value) + (p.value < p.spent ? ' (أقل من اللي اتصرف)' : '')); } catch (e) { }
+        try { event('خلص مشروع ' + p.title + ' — قيمته السوقية ' + money(p.value) + ' وصافي البيع بعد السعي ' + money(Math.round(p.value * (1 - SALE_FEE))) + ' على ' + money(p.spent) + ' اتصرفوا'); } catch (e) { }
       }
     });
     try { save(); } catch (e) { }
@@ -5005,11 +5010,13 @@ refill();render();
   window.__devSell = function (id) {
     var gg = G(), d = D(); if (!gg || !d) return;
     var p = d.projects.filter(function (x) { return x.id === id; })[0]; if (!p || !p.value) return;
-    gg.cash += p.value;
+    var fee = Math.round(p.value * SALE_FEE), net = p.value - fee;
+    gg.cash += net;
     try { tx('بيع ' + p.title, p.value, 'in'); } catch (e) { }
-    d.earned += p.value;
+    try { tx('سعي بيع التطوير ' + Math.round(SALE_FEE * 100) + '%', fee); } catch (e) { }
+    d.earned += net;
     d.projects = d.projects.filter(function (x) { return x.id !== id; });
-    try { event('بعت ' + p.title + ' بـ' + money(p.value) + ' — ' + (p.value >= p.spent ? 'مكسب ' + money(p.value - p.spent) : 'خسارة ' + money(p.spent - p.value))); } catch (e) { }
+    try { event('بعت ' + p.title + ' بـ' + money(p.value) + ' — سعي ' + money(fee) + ' — صافي ' + money(net) + ' — ' + (net >= p.spent ? 'مكسب ' + money(net - p.spent) : 'خسارة ' + money(p.spent - net)) + ' على ' + money(p.spent) + ' اتصرفوا'); } catch (e) { }
     try { save(); render(); } catch (e) { }
     paint();
   };
@@ -5047,7 +5054,7 @@ refill();render();
     var lands = (gg.listings || []).filter(function (x) { return x.type === 'land' && !x.closed; })
       .sort(function (a, b) { return a.price - b.price; }).slice(0, 6);
     var h = '<div class="card"><div class="row"><h2>شركة التطوير</h2><span class="pill">' + d.built + ' مشروع خلص</span></div>' +
-      '<p class="muted" style="font-size:11.5px;line-height:1.8">بتشتري أرض، بتبني عليها شهور، وبعدين تبيع أو تأجّر. البناء بيسحب من الكاش كل شهر، والقيمة النهائية بتبع السوق — يعني المشروع ممكن يخسر.</p></div>';
+      '<p class="muted" style="font-size:11.5px;line-height:1.8">بتشتري أرض، بتبني عليها شهور، وبعدين تبيع أو تأجّر. البناء بيسحب من الكاش كل شهر، والبيع بياخد سعي 2.5%. الصافي بيطلع فوق التكلفة بحوالي 20% لـ 35% — بس فلوسك مربوطة شهور، وده اللي بتتقاضى عليه.</p></div>';
 
     /* running projects */
     h += '<div class="card"><h2>مشاريع شغالة</h2>';
@@ -5057,7 +5064,8 @@ refill();render();
       var done = p.left <= 0 && p.value;
       h += '<div class="citem"><div class="crow"><b style="font-size:13px">' + p.title + '</b>' +
         '<span style="font-size:12px;font-variant-numeric:tabular-nums">' + (done ? money(p.value) : p.left + ' شهر') + '</span></div>' +
-        '<div class="csmall">أرض ' + money(p.land) + ' • بناء ' + money(p.buildCost) + ' • اتصرف ' + money(p.spent) + (p.stalled ? ' • <b class="bad">متوقف: سيولة</b>' : '') + '</div>' +
+        '<div class="csmall">أرض ' + money(p.land) + ' • بناء ' + money(p.buildCost) + ' • الإجمالي ' + money(p.land + p.buildCost) + ' • اتصرف ' + money(p.spent) + (p.stalled ? ' • <b class="bad">متوقف: سيولة</b>' : '') + '</div>' +
+        (done ? '<div class="csmall" style="margin-top:2px">سعي بيع ' + Math.round(SALE_FEE * 100) + '% = ' + money(Math.round(p.value * SALE_FEE)) + ' • صافي في إيدك ' + money(Math.round(p.value * (1 - SALE_FEE))) + ' • ' + ((Math.round(p.value * (1 - SALE_FEE)) - p.spent) >= 0 ? '<b class="up">مكسب ' + money(Math.round(p.value * (1 - SALE_FEE)) - p.spent) + '</b>' : '<b class="bad">خسارة ' + money(p.spent - Math.round(p.value * (1 - SALE_FEE))) + '</b>') + '</div>' : '') +
         (done
           ? '<div class="grid2"><button class="btn green smallbtn" onclick="__devSell(\'' + p.id + '\')">بيع ' + money(p.value) + '</button>' +
           '<button class="btn alt smallbtn" onclick="__devLease(\'' + p.id + '\')">تأجير ' + money(p.rent) + '/يوم</button></div>'
@@ -5072,7 +5080,8 @@ refill();render();
       var cost = Math.round(l.price * 1.3);
       h += '<div class="citem"><div class="crow"><b style="font-size:13px">' + l.title + '</b>' +
         '<span style="font-size:12px;font-variant-numeric:tabular-nums"><span dir="ltr">' + nf(l.price) + '</span> ج.م</span></div>' +
-        '<div class="csmall">' + (l.area || '') + ' • تكلفة البناء التقديرية ' + money(cost) + '</div>' +
+        '<div class="csmall">' + (l.area || '') + ' • أرض ' + money(l.price) + ' + بناء ' + money(cost) + ' = ' + money(l.price + cost) + '</div>' +
+        '<div class="csmall" style="margin-top:2px">البيع المتوقع بعد السعي: من ' + money(Math.round((l.price + cost) * SWING_LO * (1 - SALE_FEE))) + ' لـ ' + money(Math.round((l.price + cost) * SWING_HI * (1 - SALE_FEE))) + ' — يعني مكسب من ' + money(Math.round((l.price + cost) * (SWING_LO * (1 - SALE_FEE) - 1))) + ' لـ ' + money(Math.round((l.price + cost) * (SWING_HI * (1 - SALE_FEE) - 1))) + '</div>' +
         '<button class="btn alt smallbtn" style="width:100%;margin-top:6px" onclick="__devStart(' + l.id + ')">اشتري الأرض وابدأ</button></div>';
     });
     h += '</div>';
