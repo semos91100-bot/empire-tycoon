@@ -1839,10 +1839,13 @@ refill();render();
         window.render = tRender; window.save = tSave;
       }
       __mark('days');
-      window.__monthLedger = (g.ledger || []).slice(0, Math.max(0, (g.ledger || []).length - ledgerAtStart));
       var cHook = g.cash;
       if (window.__monthHooks) { for (var hI = 0; hI < window.__monthHooks.length; hI++) { try { window.__monthHooks[hI](days); } catch (eH) { } } }
       var hd = g.cash - cHook; if (hd < 0) outSum += -hd; else inSum += hd;
+      /* the month's lines are whatever the ledger holds once every hook has run: the monthly property
+         hooks (instalments, late fees, the bank's rent hold) write their own lines after the day loop,
+         and capturing the window before them left those charges outside the month's own record. */
+      window.__monthLedger = (g.ledger || []).slice(0, Math.max(0, (g.ledger || []).length - ledgerAtStart));
       __mark('hooks');
       var b = snap();
       g.__salesAtRoll = g.sales || 0; g.__commAtRoll = g.commissions || 0;
@@ -1915,29 +1918,35 @@ refill();render();
   function buildSummary(a, b, days, inSum, outSum, evs, stop, evHTML) {
     /* the month's money comes from the ledger, so every payment the cards take is inside the P&L */
     try {
-      var lin = 0, lout = 0;
+      var lin = 0, lout = 0, ledgerCash = 0;
       (window.__monthLedger || g.ledger || []).forEach(function (e) {
-        if (/رأس المال/.test(e.label || '')) return;   /* the starting capital is not this month's income */
-        if (e.type === 'in') lin += (e.amount || 0); else lout += (e.amount || 0);
+        var amt = (e.amount || 0);
+        var fin = /رأس المال|تمويل بنكي/.test(e.label || '');
+        /* what the account did, from the lines themselves — the check every other number answers to */
+        ledgerCash += (e.type === 'in' ? amt : -amt);
+        if (fin) return;   /* the opening capital and bank financing are cash, not income */
+        if (e.type === 'in') lin += amt; else lout += amt;
       });
-      var cashD0 = b.cash - a.cash, gap0 = cashD0 - (lin - lout);
+      var cashD0 = b.cash - a.cash, gap0 = cashD0 - ledgerCash;
       /* the ledger is the month's own record: never invent an expense to make the columns add up.
          A cash move that has no line is recorded under its own honest name, so the lines, the cells
          and the account still agree, and the size of the gap is exposed for the test that fails the
          build when it is not zero. */
+      /* NEVER invent a line to close a difference. If the ledger and the account disagree, the report
+         says so in its own cell and the test fails; the player's ledger stays a record of what happened. */
       window.__monthGap = Math.round(gap0);
-      if (Math.abs(gap0) >= 1) {
-        try {
-          if (gap0 < 0) { tx('تسوية: حركة نقدية من غير سطر', -gap0, 'out'); lout += -gap0; }
-          else { tx('تسوية: حركة نقدية من غير سطر', gap0, 'in'); lin += gap0; }
-        } catch (e) { }
-      }
-      inSum = lin; outSum = lout;
+      window.__monthLedgerCash = Math.round(ledgerCash);
+      window.__monthCashDelta = Math.round(cashD0);
+      inSum = lin; outSum = lout; window.__monthCash = Math.round(ledgerCash);
     } catch (e) { }
     var netD = b.net - a.net, cashD = b.cash - a.cash;
     /* the three numbers on this screen have to satisfy income - expense = net, by construction:
        the net is the sum of the cells, not a second cash reading taken on a different window */
-    var netMove = Math.round(inSum - outSum);
+    /* the month's movement is what the account did: operating cells above, financing folded in here */
+    /* the month's number is the month's ledger: the same list the ledger screen draws, including anything
+       the player did before the tick. One month, one number, whichever screen asks. */
+    var netMove = (window.__monthLedgerCash === undefined || window.__monthLedgerCash === null) ? Math.round(cashD) : Math.round(window.__monthLedgerCash);
+    var recordGap = (window.__monthGap === undefined || window.__monthGap === null) ? 0 : Math.round(window.__monthGap);
     var pillCol = netD >= 0 ? '#7EC089' : '#D97B6D';
     var h = '<div class="eyebrow">ملخص الشهر</div><h2 style="font-size:18px;margin:4px 0 2px">' + calStr(a.day) + '</h2>' +
       '<p class="muted" style="margin:0 0 14px;font-size:11px">شهر كامل' + (stop ? ' — توقف: ' + stop : '') + '</p>';
@@ -1963,6 +1972,7 @@ refill();render();
       cell2('النقد الآن', compact(b.cash)) +
       cell2('صفقات الشهر', b.dealsMonth) +
       cell2('السمعة', b.rep + ' / 100', b.rep >= a.rep ? '#7EC089' : '#D97B6D') +
+
       '</div>';
     var gapv = Math.round(cashD - (inSum - outSum));
     window.__monthGapAfter = gapv;
@@ -2115,7 +2125,7 @@ refill();render();
         gg.loan = Math.round(((gg.loan || 0) + d) * 100) / 100;
         try { tx('عجز سيولة: البنك غطّى العجز كتمويل', d, 'debt'); } catch (e1) { }
         try { event('رصيدك نزل تحت الصفر، فالبنك غطّى العجز ' + fmt(d) + ' ج.م كتمويل عليك — الرصيد رجع صفر.'); } catch (e2) { }
-        try { toast('عجز سيولة ' + fmt(d) + ' ج.م — اتحوّل لتمويل، الرصيد صفر.'); } catch (e3) { }
+        try { toast('عجز سيولة ' + nf(d) + ' ج.م — اتحوّل لتمويل، الرصيد صفر.'); } catch (e3) { }
       }
     } catch (e) { }
     return base.apply(this, arguments);
@@ -2835,8 +2845,11 @@ refill();render();
     return out;
   }
   function monthBlock(label, list) {
-    var rs = fold(rowsOf(list)), net = 0;
-    rs.forEach(function (e) { net += (e.type === 'in' ? (e.amount || 0) : -(e.amount || 0)); });
+    /* the month's total is the whole month: the forty-row window below is what the screen draws, and
+       summing it instead of the month is what made the header and its own first row disagree */
+    var net = 0;
+    (list || []).forEach(function (e) { if ((e.amount || 0) !== 0) net += (e.type === 'in' ? e.amount : -e.amount); });
+    var rs = fold(rowsOf(list));
     if (!rs.length) return '';
     var h = '<div class="row" style="justify-content:space-between;border-bottom:1px solid #33222A;padding:8px 0 6px;margin-top:6px">' +
       '<b style="font-size:12px;color:#C9A24A">' + label + '</b>' +
@@ -2847,7 +2860,7 @@ refill();render();
       var em = parseInt(e.m || 0, 10) || 0, dd = dn - em * 30;
       if (!(dd >= 1 && dd <= 30)) dd = ((dn - 1) % 30) + 1;
       h += '<div class="row" style="justify-content:space-between;padding:9px 0;border-bottom:1px solid #241820">' +
-        '<div style="max-width:64%"><div style="font-size:12px;color:#F4EEE2">' + (e.label || '') + (e.folded ? ' <span style="font-size:10px;color:#A5928F">· اتكررت ' + e.n + ' مرة</span>' : '') + '</div>' +
+        '<div style="max-width:64%"><div style="font-size:12px;color:#F4EEE2">' + (e.label || '') + (e.folded ? ' <span style="font-size:10px;color:#A5928F">· اتكررت ' + e.n + ((e.n >= 3 && e.n <= 10) ? ' مرات' : ' مرة') + '</span>' : '') + '</div>' +
         (e.folded ? '' : '<div style="font-size:10px;color:#A5928F">يوم ' + dd + ' من الشهر</div>') + '</div>' +
         '<b dir="ltr" style="font-size:13px;font-weight:600;color:' + (inc ? '#7EC089' : '#D97B6D') + '">' + (inc ? '+' : '-') + money(e.amount) + '</b></div>';
     });
@@ -2891,7 +2904,7 @@ refill();render();
         if (kk.length) {
           mn = 0; (book[kk[0]] || []).forEach(function (e) { mn += (e.type === 'in' ? (e.amount || 0) : -(e.amount || 0)); });
           var nn = String(kk[0]).replace(/\D/g, '');
-          mnLab = nn === '0' ? 'قبل أول شهر' : monLabel(nn);
+          mnLab = nn === '0' ? 'قبل أول شهر' : ('آخر شهر مسجّل — ' + monLabel(nn));
         }
         var d = document.createElement('details'); d.id = 'accNums';
         d.style.cssText = 'margin:0 0 8px';
@@ -3373,6 +3386,9 @@ refill();render();
     if (!l || l.closed) { try { toast('العقار مش متاح دلوقتي'); } catch (e) { } return; }
     if (gg.cash < down) { try { toast('محتاج مقدم ' + Math.round(down).toLocaleString('en-US') + ' ج.م'); } catch (e) { } return; }
     var before = (gg.owned || []).length;
+    /* H6: the bank's money arriving is a real cash movement and gets its own line, so the ledger can
+       explain the balance. It is financing, not income: the month report keeps it out of the income cell. */
+    try { tx('تمويل بنكي لشراء ' + (l.title || 'وحدة'), loan, 'in'); } catch (e0) { }
     gg.cash += loan;
     var saved = window.confirm;
     window.confirm = function () { return true; };
@@ -3380,13 +3396,16 @@ refill();render();
     if ((gg.owned || []).length > before) {
       var p = gg.owned[gg.owned.length - 1];
       p.mortgage = { balance: total, inst: inst, missed: 0, principal: loan, down: down };
+      /* ONE SCHEDULE. p.due is the old delivery-instalment field and its monthly tick charged a second
+         instalment on the same property: the confirm quoted 9,128 and the month charged 67,119 plus a
+         late fee. The mortgage schedule owns the payments from here on. */
+      p.due = 0;
+      /* the purchase line keeps the full price the seller received: the deposit left the player's cash
+         and the bank paid the rest, and both halves are now visible. Rewriting it down to the deposit
+         is what left the bank's credit with no line behind it. */
       var line = null;
       (gg.ledger || []).forEach(function (e) { if (!line && /شراء/.test(e.label || '') && Math.abs((e.amount || 0) - l.price) < 1) line = e; });
-      if (line) {
-        line.label = 'مقدم شراء ' + p.title;
-        line.amount = down;
-        if (gg.monthOut) gg.monthOut = Math.max(0, gg.monthOut - (l.price - down));
-      }
+      if (line) { line.label = 'شراء ' + p.title + ' (كامل السعر)'; }
       try { event('تمويل ' + p.title + ': مقدم ' + down.toLocaleString('en-US') + '، المتبقي للبنك ' + total.toLocaleString('en-US') + '، القسط ' + inst.toLocaleString('en-US') + ' شهرياً'); } catch (e) { }
       if (window.__mlEnsure) window.__mlEnsure();
     } else {
@@ -4768,14 +4787,18 @@ refill();render();
        the client's current offer, accepting is impossible by construction: it must not be the gold
        button, and it must not be offered as a live choice at all. The action that can move the deal
        (counter higher) takes the primary slot. */
-    var canAccept = !(b.floorKnown && b.floor > b.lastOffer);
+    /* the screen does not need to show the floor to know the deal cannot close: if the seller's floor is
+       above what the client is offering, accepting is impossible, so it must not be the gold button and
+       must not cost the client patience. When the floor is unknown the number stays hidden — only the
+       consequence is stated. */
+    var canAccept = !(b.floor > b.lastOffer + 1);   /* a one-pound rounding edge is still a deal */
     if (canAccept) {
       h += '<button class="btn green" style="height:46px" onclick="__negAccept()">اقبل ' + money(b.lastOffer) + '</button>' +
         '<button class="btn alt" style="height:44px;margin-top:6px" onclick="__negCounter()">قابل بسعر أعلى</button>';
     } else {
       h += '<div class="notice" style="margin:8px 0;font-size:11.5px">مش هينفع تقبل ' + money(b.lastOffer) +
-        ' — أرضية البايع ' + money(b.floor) + '، يعني ناقص ' + money(b.floor - b.lastOffer) +
-        ' قبل ما الصفقة تمشي.</div>' +
+        ' — ' + (b.floorKnown ? ('أرضية البايع ' + money(b.floor) + '، يعني ناقص ' + money(b.floor - b.lastOffer)) : ('عرضه أقل من اللي البايع هيقبله')) +
+        ' قبل ما الصفقة تمشي. قرّب الاتنين الأول.</div>' +
         '<button class="btn green" style="height:46px" onclick="__negCounter()">قابل بسعر أعلى</button>' +
         '<button class="btn alt" style="height:44px;margin-top:6px;opacity:.5" disabled>اقبل ' + money(b.lastOffer) + '</button>';
     }
@@ -7073,7 +7096,7 @@ window.expBid=function(){var x=state(),fee=5000;if(!spend(fee,'رسوم دخول
 window.expAuction=function(){var x=state(),fee=12000;if(!spend(fee,'رسوم مزاد'))return;if(Math.random()<.48){var value=19000+Math.round(Math.random()*4000),fees=2500;g.owned.push({source:900000+(g.owned.length||0),title:'أصل من مزاد حكومي',area:'القاهرة',value:value,baseValue:value,rent:Math.round(value*.0003),maintenance:90,condition:85,marketTrend:0});if(typeof tx==='function'){tx('أصل مزاد حكومي (دخل المحفظة)',value,'asset');tx('رسوم نقل ومصاريف المزاد',fees);}g.cash-=fees;x.contracts.push('فزت بأصل في المزاد قيمته '+money(value)+' بعد '+money(fees)+' مصاريف نقل');note('فزت بأصل في المزاد: دخل محفظتك بقيمة '+money(value)+' ومصاريف النقل '+money(fees));}else{x.contracts.push('لم تفز بالمزاد؛ رسوم المشاركة غير مستردة.');note('لم تفز بالمزاد هذه المرة');}persist()};
 window.expInsure=function(kind){var x=state();if(x.insurance.some(a=>a.name===kind)){toast('هذا النشاط مؤمّن بالفعل');return}
  if(kind==='العقارات'&&!(g.owned||[]).length){toast('مفيش عقارات في محفظتك تتأمن — اشتري وحدة الأول');return}
- if(kind==='المصانع'&&!x.factories.length){toast('مفيش مصانع تتأمن — ابني مصنع الأول');return}var premium=kind==='العقارات'?Math.max(100,Math.round(g.owned.reduce((s,p)=>s+p.value,0)*.00004)):Math.max(150,x.factories.length*250);if(!spend(premium*30,'قسط تأمين مقدم لمدة 30 يوماً'))return;x.insurance.push({name:kind,cover:kind==='العقارات'?g.owned.reduce((s,p)=>s+p.value,0)*.65:x.factories.length*50000,premium:Math.ceil(premium/30)});note('تم تفعيل تغطية تأمينية لـ'+kind);persist()};
+ if(kind==='المصانع'&&!x.factories.length){toast('مفيش مصانع تتأمن — ابني مصنع الأول');return}var premium=kind==='العقارات'?Math.max(100,Math.round(g.owned.reduce((s,p)=>s+p.value,0)*.00004)):Math.max(150,x.factories.length*250);if(!spend(premium*30,'قسط تأمين مقدم لمدة 30 يوماً'))return;x.insurance.push({name:kind,cover:kind==='العقارات'?g.owned.reduce((s,p)=>s+p.value,0)*.65:x.factories.length*50000,premium:0});   /* ONE PRICE: the 30 days are paid up front, so the policy itself charges nothing per day */note('تم تفعيل تغطية تأمينية لـ'+kind);persist()};
 window.expMarry=function(){var x=state();if(x.family.spouse){toast('أنت متزوج بالفعل');return}if(!spend(12000,'مصاريف زواج ومناسبة عائلية'))return;x.family.spouse='شريك الحياة';note('تكوين أسرة جديدة');persist()};
 window.expChild=function(){var x=state();if(!x.family.spouse){toast('تحتاج إلى تكوين أسرة أولاً');return}if(x.family.children.length>=5){toast('وصلت للحد الأقصى للأبناء في هذه النسخة');return}x.family.children.push({name:'الابن '+(x.family.children.length+1),born:g.day});note('انضم فرد جديد إلى العائلة');persist()};
 window.expLuxury=function(name,cost){var x=state();if(!spend(cost,'شراء '+name,'asset'))return;x.luxury.push({name:name,value:cost});x.achievements.push('امتلاك '+name);note('أصبحت تمتلك '+name);persist()};
@@ -7488,8 +7511,8 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     try { net = Math.round(netWorth()); } catch (e) { }
     try { cash = Math.round((G() || {}).cash || 0); } catch (e) { }
     var want = '<div style="flex:1;background:rgba(201,162,74,.09);border:1px solid rgba(201,162,74,.38);border-radius:12px;padding:8px 11px">' +
-        '<div style="font-size:9.5px;letter-spacing:1.1px;color:#A5928F">صافي الثروة</div>' +
-        '<div dir="ltr" style="font-size:17px;font-weight:700;color:#C9A24A;font-variant-numeric:tabular-nums;line-height:1.35">' + fm(net) + ' ج.م</div></div>' +
+        '<div style="font-size:9.5px;letter-spacing:1.1px;color:#A5928F">' + (net < 0 ? 'صافي الثروة — عليك مديونية' : 'صافي الثروة') + '</div>' +
+        '<div dir="ltr" style="font-size:17px;font-weight:700;color:' + (net < 0 ? '#D97B6D' : '#C9A24A') + ';font-variant-numeric:tabular-nums;line-height:1.35">' + fm(net) + ' ج.م</div></div>' +
         '<div style="flex:1;background:rgba(255,255,255,.04);border:1px solid #33222A;border-radius:12px;padding:8px 11px">' +
         '<div style="font-size:9.5px;letter-spacing:1.1px;color:#A5928F">النقد المتاح</div>' +
         '<div dir="ltr" style="font-size:15px;font-weight:700;color:#F4EEE2;font-variant-numeric:tabular-nums;line-height:1.5">' + fm(cash) + ' ج.م</div></div>';
