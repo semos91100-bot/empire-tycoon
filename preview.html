@@ -268,13 +268,16 @@ header .brand{gap:8px}
    respects the safe-area inset. */
 :root{--navh:64px;--sab:env(safe-area-inset-bottom,0px)}
 .tabs{padding-bottom:var(--sab)}
-#advBar{position:fixed;left:0;right:0;bottom:calc(var(--navh) + var(--sab) + 22px);z-index:20;max-width:620px;margin:0 auto;padding:0 13px;pointer-events:none}
+#advBar{position:fixed;left:0;right:0;bottom:calc(var(--navh) + var(--sab));z-index:20;max-width:620px;margin:0 auto;padding:0 13px;pointer-events:none}
 #advBar>*{pointer-events:auto}
 #advBar .btn{box-shadow:0 -6px 20px rgba(0,0,0,.55)}
 .app{padding-bottom:calc(var(--navh) + var(--sab) + 170px)}
 
-/* the floating bar needs its own backing so the day counter is readable over page content */
-#advBar{background:linear-gradient(180deg,rgba(10,6,7,0) 0%,rgba(10,6,7,.90) 26%,rgba(10,6,7,.97) 100%);padding-top:14px;border-radius:0 0 4px 4px}
+/* the floating bar is a solid bottom bar: fully opaque, edge to edge, so no page content shows through
+   the day counter and nothing a player needs is half-visible behind it */
+#advBar{background:#0A0607;border-top:1px solid var(--line);padding:9px 13px 22px;border-radius:0;
+  box-shadow:0 -14px 28px rgba(0,0,0,.65)}
+.app{padding-bottom:calc(var(--navh) + var(--sab) + 210px)}
 </style></head>
 <body><div class="app">
 <header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
@@ -6450,7 +6453,7 @@ refill();render();
     if (!host) {
       host = document.createElement('div');
       host.id = 'advBar';
-      host.style.cssText = 'position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px) + 22px);z-index:20;max-width:620px;margin:0 auto;padding:0 13px';
+      host.style.cssText = 'position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:20;max-width:620px;margin:0 auto;padding:0 13px';
       dash.appendChild(host);
     }
     /* always render it: a duplicate control is harmless, a missing one stops the game */
