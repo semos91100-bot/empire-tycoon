@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · 02f5c4b54a34</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · b2b042a8d095</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -1366,7 +1366,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="02f5c4b54a34";</script>
+<script>window.__DIR="A";window.__BUILD="b2b042a8d095";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -3590,8 +3590,14 @@ refill();render();
             if (pay > 0) { gg.cash -= pay; try { tx('سداد تمويل — ' + p.title, pay); } catch (e2) { } }
             var short = bal - pay;
             p.mortgage = null;
-            notes.push('اتسدد تمويل ' + p.title + ' ' + Math.round(pay) + ' ج.م' + (short > 0 ? ' — باقي ' + Math.round(short) + ' ج.م مش مغطى' : ''));
-            try { ev('بعت ' + p.title + ' واتسدد التمويل ' + Math.round(pay) + ' ج.م' + (short > 0 ? '، وباقي ' + Math.round(short) + ' ج.م على الكاش' : '') + '.'); } catch (e3) { }
+            /* A SHORTFALL IS A DEBT, NOT A DISAPPEARANCE: if the proceeds and the cash cannot clear the
+               bank, the rest becomes a loan on the books with its own line, so nothing vanishes. */
+            if (short > 0) {
+              gg.loan = Math.round((gg.loan || 0) + short);
+              try { tx('فرق سداد تمويل — ' + p.title, short, 'debt'); } catch (e4) { }
+            }
+            notes.push('اتسدد تمويل ' + p.title + ' ' + Math.round(pay) + ' ج.م' + (short > 0 ? ' — فرق ' + Math.round(short) + ' ج.م اتحوّل لقرض' : ''));
+            try { ev('بعت ' + p.title + ' واتسدد التمويل ' + Math.round(pay) + ' ج.م' + (short > 0 ? '، وفرق ' + Math.round(short) + ' ج.م اتحوّل لقرض عليك' : '') + '.'); } catch (e3) { }
           }
           var idx = gg.owned.indexOf(p); if (idx > -1) gg.owned.splice(idx, 1);
           notes.push('اتباعت ' + p.title + ' بـ ' + Math.round(price));
@@ -8104,15 +8110,18 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     try { var s = document.getElementById('bankSelect'); if (s && s.value) bank = s.value; } catch (e) { }
     var rate = 0.003;                                   /* the daily rate the game charges */
     var monthRate = Math.round((Math.pow(1 + rate, 30) - 1) * 1000) / 10;
-    var firstMonth = Math.round(amount * rate * 30);
+    /* THE SHEET SHOWS THE DAILY CHARGE, NOT A MADE-UP MONTH. A fixed «first month» figure was wrong the
+       moment the month rolled 31 days instead of 30 (the sheet said 900, the month charged 956). The
+       day line is exact: it is the same ceil the day engine takes. */
+    var dayCharge = Math.ceil(amount * rate);
     var h = '<div class="eyebrow">طلب تمويل</div><h2 style="font-size:17px;margin:4px 0 8px">' + bank + '</h2>' +
       '<div class="row"><span class="muted">المبلغ</span><b dir="ltr">' + nf(amount) + ' ج.م</b></div>' +
       /* «في اليوم» was rewritten to «في الشهر» by the month-language sweep, which made a 0.3% daily rate read as 0.3% a month next to a 9.4% month figure: a 30x lie on the sheet that decides the loan. */
       '<div class="row"><span class="muted">الفايدة</span><b dir="ltr">' + (rate * 100).toFixed(1) + '% كل يوم</b></div>' +
       '<div class="row"><span class="muted">يعني في الشهر</span><b dir="ltr">≈' + monthRate + '%</b></div>' +
-      '<div class="row"><span class="muted">أول شهر فايدة</span><b dir="ltr">' + nf(firstMonth) + ' ج.م</b></div>' +
+      '<div class="row"><span class="muted">الفايدة على المبلغ كل يوم</span><b dir="ltr">' + nf(dayCharge) + ' ج.م</b></div>' +
       '<div class="row"><span class="muted">إجمالي مديونيتك بعد الطلب</span><b dir="ltr">' + nf((gg.loan || 0) + amount) + ' ج.م</b></div>' +
-      '<div class="muted" style="font-size:11.5px;line-height:1.8;margin-top:8px">الفايدة بتتراكم على الرصيد، والسداد من السوق ← بنك. المبلغ بيتحول لحسابك فوراً.</div>' +
+      '<div class="muted" style="font-size:11.5px;line-height:1.8;margin-top:8px">الفايدة بتتحسب كل يوم على الرصيد اللي باقي وبتتراكم عليه، فأول شهر بيختلف حسب عدد أيامه. السداد من السوق ← بنك، والمبلغ بيتحول لحسابك فوراً.</div>' +
       '<button class="btn green" style="height:46px;margin-top:10px" onclick="window.__loanGo()">اطلب التمويل</button>' +
       '<button class="btn alt" style="height:44px;margin-top:6px" onclick="closeDialog()">إلغاء</button>';
     var b = document.getElementById('dialogBody'), d = document.getElementById('dialog');
