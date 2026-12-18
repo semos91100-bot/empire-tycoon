@@ -1922,13 +1922,19 @@ refill();render();
         /* the starting capital is not this month's income: it opens the account before month 1.
            Kept as its own block so the month's net equals the month's cash movement, exactly as the
            month report counts it — otherwise month 1 reads +143,000 on this screen and -6,800 there. */
-        var __bl = (g.ledger || []).slice(), __cap = [];
-        __bl = __bl.filter(function (e) {
-          if (/رأس المال/.test(e.label || '')) { __cap.push(e); return false; }
-          return true;
+        /* A LINE GOES IN THE BLOCK OF THE MONTH IT WAS POSTED IN, not in whatever block happens to be
+           closing. An entry written at day 30 for the month that is starting belongs to that month, and
+           filing it with the old block is what made a mail say month 6 while its lines sat in month 5. */
+        var __bl = [], __rest = [], __cap = [];
+        (g.ledger || []).forEach(function (e) {
+          if (/رأس المال/.test(e.label || '')) { __cap.push(e); return; }
+          var dEnd = (typeof a !== 'undefined' && a && a.day) ? a.day : (g.day || 1);
+          var mEnd = Math.floor((dEnd - 1) / 30), mLine = Math.floor(((e.day || 1) - 1) / 30);
+          if (mLine === mEnd) __bl.push(e); else __rest.push(e);
         });
         if (__cap.length) { g.ledgerBook['m0'] = (g.ledgerBook['m0'] || []).concat(__cap); }
         g.ledgerBook[mk] = __bl;
+        g.ledger = __rest;   /* what belongs to the next month waits for it */
         var keys = Object.keys(g.ledgerBook);
         if (keys.length > 60) {
           /* 'm0' is the opening balance, not a month: it stays, and it never counts as an older month */
@@ -3623,13 +3629,24 @@ refill();render();
         if (p.saleIn === 0) {
           var price = p.salePrice || p.value;
           gg.cash += price;
-          try { tx('بيع ' + p.title, price, 'in'); } catch (e) { }
+          /* SALE (spec 1.5B): the cash comes in as capital-in, the asset leaves the books on its own
+             non-cash line, and the realized gain or loss gets a P&L line so the month shows it. */
+          try { window.post('capin', { label: 'بيع ' + p.title, amount: price }); } catch (e) { }
+          try { window.post('ncbs', { label: 'بيع: خروج الأصل — ' + p.title, amount: Math.round(p.value || 0), dir: -1 }); } catch (eX) { }
+          try {
+            var gain = Math.round(price - (p.value || 0));
+            window.post('ncpnl', { label: (gain >= 0 ? 'ربح بيع — ' : 'خسارة بيع — ') + p.title, amount: Math.abs(gain), dir: gain >= 0 ? 1 : -1 });
+          } catch (eG) { }
           /* THE BANK IS PAID OUT OF THE SALE. The unit and its mortgage both disappeared while the
              balance stayed unpaid, so a player could borrow, sell, and keep the bank's money. */
           if (p.mortgage && p.mortgage.balance > 0) {
             var bal = Math.round(p.mortgage.balance);
             var pay = Math.min(bal, Math.max(0, Math.round(gg.cash)));
-            if (pay > 0) { gg.cash -= pay; try { tx('سداد تمويل — ' + p.title, pay); } catch (e2) { } }
+            if (pay > 0) {
+              gg.cash -= pay;
+              try { window.post('capout', { label: 'سداد تمويل — ' + p.title, amount: pay }); } catch (e2) { }
+              try { window.post('ncbs', { label: 'سداد تمويل — ' + p.title, amount: pay, dir: -1 }); } catch (e2b) { }
+            }
             var short = bal - pay;
             p.mortgage = null;
             /* A SHORTFALL IS A DEBT, NOT A DISAPPEARANCE: if the proceeds and the cash cannot clear the
@@ -4305,15 +4322,22 @@ refill();render();
   function chargeInst(gg, s) {
     (gg.owned || []).forEach(function (p) {
       if (!p.mortgage || !(p.mortgage.balance > 0)) return;
-      if (p.mortgage.doneAt === s.mcount) return;
+      /* ONCE A MONTH, and the marker is the month key itself: the tick and the ensure hook both call
+         this, and a counter that moves between the two calls charged the instalment twice. */
+      var mkIdx = Math.floor(((gg.day || 1) - 1) / 30);
+      if (p.mortgage.doneIdx === mkIdx || p.mortgage.doneAt === s.mcount) return;
+      p.mortgage.doneIdx = mkIdx;
       var due = instOf(p);
       p.mortgage.doneAt = s.mcount;
       var cash = Math.max(0, gg.cash || 0);
       var pay = Math.min(due, cash);
       /* SPEC 1.4 R7: the interest is a line of its own every month (expense up, liability up), and the
          instalment pays the liability down. Without the interest line the balance grows on its own. */
-      var rate = (p.mortgage.rate != null) ? p.mortgage.rate : 0.001;   /* 0.1% a month = 12% flat over the term */
-      var interest = Math.round((p.mortgage.balance || 0) * rate * 100) / 100;
+      /* FLAT INTEREST ON THE PRINCIPAL: 12% once, split over the instalments (17,850 ÷ 120 = 148.75 a
+         month), never a percentage of the declining balance. The sheet sells a fixed schedule, so the
+         engine charges a fixed schedule. */
+      var principal0 = (p.mortgage.principal != null) ? p.mortgage.principal : (p.mortgage.balance || 0);
+      var interest = Math.round(principal0 * 0.001 * 100) / 100;
       if (interest > 0 && (p.mortgage.balance || 0) > 0) {
         p.mortgage.balance = Math.round(((p.mortgage.balance || 0) + interest) * 100) / 100;
         try { window.post('ncpnl', { label: 'فايدة تمويل — ' + p.title, amount: interest, dir: -1 }); } catch (eI) { }
