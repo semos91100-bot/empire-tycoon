@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · 09c0b37c044d</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · 2a19e4296002</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -1366,7 +1366,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="09c0b37c044d";</script>
+<script>window.__DIR="A";window.__BUILD="2a19e4296002";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -5520,9 +5520,13 @@ refill();render();
     if (!l || l.closed) { try { toast('قطعة الأرض مش متاحة'); } catch (e) { } return; }
     if (l.type !== 'land') { try { toast('التطوير بيبدأ من أرض'); } catch (e) { } return; }
     if (gg.cash < l.price) { try { toast('محتاج ' + money(l.price) + ' لشراء الأرض'); } catch (e) { } return; }
-    var kind = pick(['flat', 'villa', 'shop']);
-    var buildCost = Math.round(l.price * (kind === 'villa' ? 1.5 : kind === 'shop' ? 1.1 : 1.3));
-    var months = BUILD_MONTHS[kind];
+    /* ONE PLAN PER LISTING: the sheet shows a plan, and the confirm must build that same plan —
+       re-rolling the type on the second call promised a villa and delivered a shop at another cost. */
+    if (!l.__devPlan) {
+      var k0 = pick(['flat', 'villa', 'shop']);
+      l.__devPlan = { kind: k0, buildCost: Math.round(l.price * (k0 === 'villa' ? 1.5 : k0 === 'shop' ? 1.1 : 1.3)), months: BUILD_MONTHS[k0] };
+    }
+    var kind = l.__devPlan.kind, buildCost = l.__devPlan.buildCost, months = l.__devPlan.months;
     /* THE COST BEFORE HE COMMITS: land + build, what it draws each month, and what it should sell for */
     if (window.__sheet && !window.__devConfirmed) {
       var lo = Math.round((l.price + buildCost) * SWING_LO * (1 - SALE_FEE));
@@ -5537,7 +5541,7 @@ refill();render();
           ['البيع المتوقع بعد السعي', money(lo) + ' – ' + money(hi)]
         ],
         note: 'البناء بيسحب كل شهر من الكاش، ولو الكاش خلص المشروع بيقف. القيمة النهائية بتبع السوق.',
-        go: 'ابدأ بـ ' + money(l.price) + ' ج.م',
+        go: 'ابدأ بـ ' + money(l.price),
         onGo: function () { window.__devConfirmed = 1; try { window.__devStart(listingId); } catch (e) { } window.__devConfirmed = 0; }
       });
       if (shown) return;
