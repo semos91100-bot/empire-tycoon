@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · e0dc936a9964</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · 02f5c4b54a34</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -1366,7 +1366,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="e0dc936a9964";</script>
+<script>window.__DIR="A";window.__BUILD="02f5c4b54a34";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -3582,6 +3582,17 @@ refill();render();
           var price = p.salePrice || p.value;
           gg.cash += price;
           try { tx('بيع ' + p.title, price, 'in'); } catch (e) { }
+          /* THE BANK IS PAID OUT OF THE SALE. The unit and its mortgage both disappeared while the
+             balance stayed unpaid, so a player could borrow, sell, and keep the bank's money. */
+          if (p.mortgage && p.mortgage.balance > 0) {
+            var bal = Math.round(p.mortgage.balance);
+            var pay = Math.min(bal, Math.max(0, Math.round(gg.cash)));
+            if (pay > 0) { gg.cash -= pay; try { tx('سداد تمويل — ' + p.title, pay); } catch (e2) { } }
+            var short = bal - pay;
+            p.mortgage = null;
+            notes.push('اتسدد تمويل ' + p.title + ' ' + Math.round(pay) + ' ج.م' + (short > 0 ? ' — باقي ' + Math.round(short) + ' ج.م مش مغطى' : ''));
+            try { ev('بعت ' + p.title + ' واتسدد التمويل ' + Math.round(pay) + ' ج.م' + (short > 0 ? '، وباقي ' + Math.round(short) + ' ج.م على الكاش' : '') + '.'); } catch (e3) { }
+          }
           var idx = gg.owned.indexOf(p); if (idx > -1) gg.owned.splice(idx, 1);
           notes.push('اتباعت ' + p.title + ' بـ ' + Math.round(price));
         }
@@ -8096,7 +8107,8 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     var firstMonth = Math.round(amount * rate * 30);
     var h = '<div class="eyebrow">طلب تمويل</div><h2 style="font-size:17px;margin:4px 0 8px">' + bank + '</h2>' +
       '<div class="row"><span class="muted">المبلغ</span><b dir="ltr">' + nf(amount) + ' ج.م</b></div>' +
-      '<div class="row"><span class="muted">الفايدة</span><b dir="ltr">' + (rate * 100).toFixed(1) + '% في اليوم</b></div>' +
+      /* «في اليوم» was rewritten to «في الشهر» by the month-language sweep, which made a 0.3% daily rate read as 0.3% a month next to a 9.4% month figure: a 30x lie on the sheet that decides the loan. */
+      '<div class="row"><span class="muted">الفايدة</span><b dir="ltr">' + (rate * 100).toFixed(1) + '% كل يوم</b></div>' +
       '<div class="row"><span class="muted">يعني في الشهر</span><b dir="ltr">≈' + monthRate + '%</b></div>' +
       '<div class="row"><span class="muted">أول شهر فايدة</span><b dir="ltr">' + nf(firstMonth) + ' ج.م</b></div>' +
       '<div class="row"><span class="muted">إجمالي مديونيتك بعد الطلب</span><b dir="ltr">' + nf((gg.loan || 0) + amount) + ' ج.م</b></div>' +
