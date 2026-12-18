@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · d0be3558b9bc</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · 2eb453b06b70</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -1366,7 +1366,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="d0be3558b9bc";</script>
+<script>window.__DIR="A";window.__BUILD="2eb453b06b70";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -3501,14 +3501,20 @@ refill();render();
     if (!l || l.closed) { try { toast('العقار مش متاح دلوقتي'); } catch (e) { } return; }
     if (gg.cash < down) { try { toast('محتاج مقدم ' + Math.round(down).toLocaleString('en-US') + ' ج.م'); } catch (e) { } return; }
     var before = (gg.owned || []).length;
-    /* H6: the bank's money arriving is a real cash movement and gets its own line, so the ledger can
-       explain the balance. It is financing, not income: the month report keeps it out of the income cell. */
-    try { tx('تمويل بنكي لشراء ' + (l.title || 'وحدة'), loan, 'in'); } catch (e0) { }
     gg.cash += loan;
     var saved = window.confirm;
     window.confirm = function () { return true; };
-    try { window.buyProperty(id); } finally { window.confirm = saved; }
+    /* the in-game sheet wraps buyProperty, and calling the wrapper here opened a second sheet instead of
+       buying: the unit was never added, cash was rolled back and the bank line stayed. __buyRaw is the
+       purchase itself, with the rent stamping and without the sheet. */
+    var buy = window.__buyRaw || window.buyProperty;
+    try { buy(id); } finally { window.confirm = saved; }
     if ((gg.owned || []).length > before) {
+      /* H6: the bank's money arriving is a real cash movement and gets its own line, so the ledger can
+         explain the balance. Written only now, once the unit is actually owned: a line for a purchase
+         that failed is a phantom in the book. It is financing, not income: the month report keeps it
+         out of the income cell. */
+      try { tx('تمويل بنكي لشراء ' + (l.title || 'وحدة'), loan, 'in'); } catch (e0) { }
       var p = gg.owned[gg.owned.length - 1];
       p.mortgage = { balance: total, inst: inst, missed: 0, principal: loan, down: down, doneAt: ((gg.monthlife && gg.monthlife.mcount) || 0) };
       /* ONE SCHEDULE. p.due is the old delivery-instalment field and its monthly tick charged a second
@@ -3696,7 +3702,10 @@ refill();render();
     });
     if (salary) lines.push({ k: 'salary', label: 'رواتب الفريق', amount: salary, reason: (gg.staff || []).length + ' موظف: ' + roles.join('، ') });
     var upkeep = 0, propCount = 0;
-    (gg.owned || []).forEach(function (p) { upkeep += (p.maintenance || 0); propCount++; });
+    /* ONE RULE: a unit that is not delivered yet earns nothing, so it costs nothing. The month's
+       «صيانة الأصول» line uses the same test; before this, dailyCost charged upkeep for an off-plan unit
+       while the maintenance line skipped it, and the difference hid inside the operating line. */
+    (gg.owned || []).forEach(function (p) { if (!(p.deliverIn > 0)) { upkeep += (p.maintenance || 0); propCount++; } });
     if (upkeep) lines.push({ k: 'upkeep', label: 'صيانة الأصول', amount: upkeep, reason: propCount + ' عقار — صيانة كل نوع مختلفة (شاليه أغلى من شقة)' });
     /* marketing and the commission split are monthly charges, taken once in the month roll, not here */
     var vent = ((gg.ventures || []).length) * 40;
@@ -8178,6 +8187,8 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
 
   /* ---------- 1. buying a unit for cash: the price, what it pays, what it costs to hold ---------- */
   var _buy = window.buyProperty;
+  /* the financing path must be able to buy without opening this sheet again */
+  window.__buyRaw = _buy;
   if (typeof _buy === 'function') window.buyProperty = function (id) {
     var gg = G();
     var l = gg && (gg.listings || []).filter(function (x) { return x.id === id; })[0];
