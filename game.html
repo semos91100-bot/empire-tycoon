@@ -1830,6 +1830,17 @@ refill();render();
   function row(label, val, cls) {
     return '<div class="row"><span class="muted">' + label + '</span><b class="' + (cls || '') + '">' + val + '</b></div>';
   }
+  /* DIAGNOSTIC: force the guard to fire so it can be shown working, not just read as code. It removes one
+     cash row from the month's live ledger; the next close then sees a movement with no row and refuses. */
+  window.__forceGap = function (amount) {
+    var gg = (typeof g !== 'undefined') ? g : null; if (!gg) return false;
+    var a = Math.abs(amount || 500);
+    if (!gg.ledger) gg.ledger = [];
+    /* a cash row dated in the NEXT month: the wallet moves now, the block cannot show it — exactly the
+       shape of the bug the guard exists for */
+    gg.ledger.unshift({ day: (gg.day || 1) + 15, label: 'تشخيص: حركة بلا صف في الشهر', amount: a, type: 'out', nc: 0 });
+    return true;
+  };
   function advanceMonth() {
     try { if (window.__installCashGate) window.__installCashGate(); } catch (eG0) { }
 

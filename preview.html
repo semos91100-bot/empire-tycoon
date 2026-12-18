@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · 9b105ebeed91</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · 42284aaa5295</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -1390,7 +1390,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="9b105ebeed91";</script>
+<script>window.__DIR="A";window.__BUILD="42284aaa5295";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -1830,6 +1830,17 @@ refill();render();
   function row(label, val, cls) {
     return '<div class="row"><span class="muted">' + label + '</span><b class="' + (cls || '') + '">' + val + '</b></div>';
   }
+  /* DIAGNOSTIC: force the guard to fire so it can be shown working, not just read as code. It removes one
+     cash row from the month's live ledger; the next close then sees a movement with no row and refuses. */
+  window.__forceGap = function (amount) {
+    var gg = (typeof g !== 'undefined') ? g : null; if (!gg) return false;
+    var a = Math.abs(amount || 500);
+    if (!gg.ledger) gg.ledger = [];
+    /* a cash row dated in the NEXT month: the wallet moves now, the block cannot show it — exactly the
+       shape of the bug the guard exists for */
+    gg.ledger.unshift({ day: (gg.day || 1) + 15, label: 'تشخيص: حركة بلا صف في الشهر', amount: a, type: 'out', nc: 0 });
+    return true;
+  };
   function advanceMonth() {
     try { if (window.__installCashGate) window.__installCashGate(); } catch (eG0) { }
 
