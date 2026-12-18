@@ -1969,6 +1969,12 @@ refill();render();
           if (__r && __r.posted) { try { save(); } catch (eS) { } }
           try { if (window.__syncCashToBooks) window.__syncCashToBooks(); } catch (eC) { }
           /* then settle any sale the month produced: cash and lines together, after the books are settled */
+          /* the twelfth month closes a year: the summary goes to the mail on this path too */
+          try {
+            var __mkIdx = (g.monthlife && g.monthlife.mcount) || 0;
+            if (__mkIdx > 0 && __mkIdx % 12 === 0 && window.__yearSummaryMail) window.__yearSummaryMail();
+          } catch (eYS) { }
+          try { if (window.__processOverdue) window.__processOverdue(); } catch (ePO) { }
           try { if (window.__processPendingSeizures) window.__processPendingSeizures(); } catch (ePZ) { }
           try { if (window.__processPendingSales) window.__processPendingSales(); } catch (ePS1) { }
           /* cash never sits below zero: a negative wallet is a debt with a reason, never a silent minus */
@@ -8450,6 +8456,34 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     setTimeout(step, 20);
   };
 
+  /* THE YEAR SUMMARY IS NOT THE BUTTON'S PRIVATE REWARD: when the twelfth month closes on the month
+     tab, the same summary lands in the mail. */
+  window.__yearSummaryMail = function () {
+    var gg = G(); if (!gg) return null;
+    var yIdx = Math.max(1, Math.floor(((gg.day || 1) - 1) / 360));
+    var yr = window.yearList ? window.yearList(yIdx) : [];
+    var ys = window.sumRows(yr);
+    var closeCash = Math.round((gg.cash || 0) * 100) / 100;
+    var openCash = Math.round((closeCash - ys.cash) * 100) / 100;
+    var identity = Math.round((openCash + ys.income - ys.expense + ys.capin - ys.capout) * 100) / 100;
+    var closes = Math.abs(identity - closeCash) < 0.01;
+    var bsEnd = window.balanceSheet ? window.balanceSheet() : { assets: 0, liabilities: 0 };
+    var nwCalc = Math.round((closeCash + bsEnd.assets - bsEnd.liabilities) * 100) / 100;
+    var nwGame = Math.round((window.netWorth ? window.netWorth() : 0) * 100) / 100;
+    var h = '<div class="eyebrow">سنة كاملة</div><h2 style="font-size:17px;margin:4px 0 10px">ملخص السنة ' + yIdx + '</h2>' +
+      '<div class="row"><span class="muted">كاش أول السنة</span><b dir="ltr">' + nf(openCash) + ' ج.م</b></div>' +
+      '<div class="row"><span class="muted">الدخل</span><b class="good" dir="ltr">' + (ys.income ? '+' : '') + nf(ys.income) + ' ج.م</b></div>' +
+      '<div class="row"><span class="muted">المصروف</span><b class="bad" dir="ltr">' + (ys.expense ? '−' : '') + nf(ys.expense) + ' ج.م</b></div>' +
+      '<div class="row"><span class="muted">رأس مال داخل (بيع/تمويل)</span><b dir="ltr">' + (ys.capin ? '+' : '') + nf(ys.capin) + ' ج.م</b></div>' +
+      '<div class="row"><span class="muted">رأس مال خارج (شراء/سداد)</span><b dir="ltr">' + (ys.capout ? '−' : '') + nf(ys.capout) + ' ج.م</b></div>' +
+      '<div class="row" style="border-top:1px solid #33222A;padding-top:6px"><span class="muted">كاش آخر السنة (بالحساب)</span><b dir="ltr">' + nf(identity) + ' ج.م</b></div>' +
+      '<div class="row"><span class="muted">كاش آخر السنة (في اللعبة)</span><b dir="ltr">' + nf(closeCash) + ' ج.م</b></div>' +
+      '<div class="row"><span class="muted">الهوية</span><b class="' + (closes ? 'good' : 'bad') + '" dir="ltr">' + (closes ? 'مقفولة ✓' : 'مش مقفولة — فرق ' + nf(identity - closeCash)) + '</b></div>' +
+      '<div class="row"><span class="muted">صافي الثروة = كاش ' + nf(closeCash) + ' + أصول ' + nf(bsEnd.assets) + ' − دين ' + nf(bsEnd.liabilities) + '</span><b class="' + (Math.abs(nwCalc - nwGame) < 0.01 ? 'good' : 'bad') + '" dir="ltr">' + nf(nwCalc) + ' ج.م ' + (Math.abs(nwCalc - nwGame) < 0.01 ? '✓' : '') + '</b></div>';
+    try { if (window.__mailAdd) window.__mailAdd('ملخص السنة ' + yIdx, h, gg.day || 1); } catch (e) { }
+    return { y: yIdx, closes: closes };
+  };
+
   function paintBtn() { makeButton(); }
   ['render', 'nav'].forEach(function (fn) {
     var orig = window[fn];
@@ -8705,6 +8739,25 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     return { posted: posted };
   };
 
+  /* A UNIT THREE INSTALMENTS BEHIND IS TAKEN, checked after the tick so the lines survive. */
+  window.__processOverdue = function () {
+    var gg = G(); if (!gg) return { seized: 0 };
+    var seized = 0, mk = Math.floor((gg.day || 1) / 30);
+    (gg.owned || []).forEach(function (p) {
+      if (!p || !p.mortgage || (p.mortgage.missed || 0) < 3) return;
+      if (gg.__lastRepo === mk) return;
+      gg.__lastRepo = mk;
+      gg.__pendingSeizures = gg.__pendingSeizures || [];
+      gg.__pendingSeizures.push({ title: p.title, value: Math.round(p.value || 0), balance: Math.round(p.mortgage.balance || 0) });
+      gg.owned = (gg.owned || []).filter(function (x) { return x !== p; });
+      try { event('البنك استولى على ' + p.title + ' بعد 3 أقساط متأخرة.'); } catch (e) { }
+      try { if (window.__mailAdd) window.__mailAdd('البنك استولى على ' + p.title, '<p class="muted" style="font-size:12.5px;line-height:1.85">البنك استولى على ' + p.title + ' بعد 3 أقساط متأخرة — ضاع المقدم والعقار.</p>', gg.day || 1); } catch (e2) { }
+      seized++;
+    });
+    if (seized && window.__processPendingSeizures) window.__processPendingSeizures();
+    return { seized: seized };
+  };
+
   /* CASH TRACING (diagnostic): every write to g.cash records before, after, the difference and the
      stack that made it, so a movement with no line can be found by measurement instead of guesswork. */
   window.__traceCash = function () {
@@ -8747,7 +8800,7 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
   setInterval(function () {
     try {
       var gg = G();
-      if (gg && !window.__monthBusy) { try { window.__processPendingSeizures && window.__processPendingSeizures(); } catch (eS) { } }
+      if (gg && !window.__monthBusy) { try { window.__processOverdue && window.__processOverdue(); } catch (eO) { } }
       if (gg && gg.__pendingSales && gg.__pendingSales.length && !window.__monthBusy) {
         window.__processPendingSales();
         try { save(); } catch (e) { }
