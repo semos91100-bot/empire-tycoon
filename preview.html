@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · 817338cfb9e1</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · 2688ab3ba53b</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -1366,7 +1366,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="817338cfb9e1";</script>
+<script>window.__DIR="A";window.__BUILD="2688ab3ba53b";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -2091,6 +2091,7 @@ refill();render();
       '<button class="tab" data-id="dash" onclick="nav(\'dash\')"><b>⌂</b>الرئيسية</button>' +
       '<button class="tab" data-id="properties" onclick="nav(\'properties\')"><b>▦</b>العقارات</button>' +
       '<button class="tab primary" data-id="month" onclick="window.__monthTick()"><b>◎</b>عدّي الشهر</button>' +
+      '<button class="tab" data-id="year" onclick="window.__advanceYear()"><b>⏩</b>سنة</button>' +
       '<button class="tab" data-id="leads" onclick="nav(\'leads\')"><b>☰</b>العملاء</button>' +
       '<button class="tab" data-id="market" onclick="nav(\'market\')"><b>▤</b>السوق</button>';
     var head = document.querySelector('header .brand');
@@ -8230,6 +8231,100 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
   var _nav = window.nav;
   if (typeof _nav === 'function') window.nav = function (id) { var r = _nav.apply(this, arguments); if (id === 'empire') { try { paint(); } catch (e) { } } return r; };
   setTimeout(paint, 700); setTimeout(paint, 1900);
+})();
+</script>
+<script>/* «عدّي سنة»: twelve months in one press, and the screen never stops to ask anything.
+   Each month is the same month engine the month tab runs, so instalments, interest, bills and events
+   all happen twelve times; the only thing the year changes is that the twelve month reports become one
+   year report and the events resolve themselves instead of opening a dialog. */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  function nf(n) { return Math.round(n || 0).toLocaleString('en-US'); }
+  function f(n) { try { return fmt(Math.round(n)); } catch (e) { return nf(n); } }
+
+  var btn = null;
+  function makeButton() {
+    if (document.getElementById('yearBtn')) return document.getElementById('yearBtn');
+    var bar = document.querySelector('.tabsin'); if (!bar) return null;
+    var b = document.createElement('button');
+    b.id = 'yearBtn';
+    b.type = 'button';
+    b.textContent = 'عدّي سنة ⏩';
+    b.style.cssText = 'position:fixed;left:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:60;pointer-events:auto;' +
+      'height:34px;padding:0 12px;border-radius:17px;border:1px solid #C9A24A;background:#1b1216;color:#E9D8A6;' +
+      'font-family:inherit;font-size:11.5px;font-weight:600;box-shadow:0 3px 10px rgba(0,0,0,.45)';
+    b.onclick = function () { window.__advanceYear(); };
+    document.body.appendChild(b);
+    return b;
+  }
+
+  window.__advanceYear = function () {
+    var gg = G();
+    if (!gg || window.__yearBusy) return;
+    if (typeof window.advanceMonth !== 'function') { try { toast('محرك الشهر مش جاهز'); } catch (e) { } return; }
+    btn = makeButton();
+    window.__yearBusy = 1;
+    var wasFast = window.__fastMonth, wasNoEv = window.__noMonthEvent;
+    window.__yearMode = 1;
+    window.__noMonthEvent = false;      /* the events must still happen, they just must not stop the year */
+    var start = { cash: gg.cash || 0, day: gg.day || 1, rep: gg.rep || 0, owned: (gg.owned || []).length, loan: gg.loan || 0 };
+    var inSum = 0, outSum = 0, done = 0, months = [];
+    var mail0 = window.__mailAdd;
+    /* one report for the year, not twelve in the inbox */
+    window.__mailAdd = function () { return null; };
+    var label = btn ? btn.textContent : '';
+    function step() {
+      if (done >= 12) return finish();
+      var c0 = (G() || {}).cash || 0, d0 = (G() || {}).day || 1;
+      try { window.advanceMonth(); } catch (e) { }
+      var gg2 = G() || {};
+      var d = (gg2.cash || 0) - c0;
+      if (d >= 0) inSum += d; else outSum -= d;
+      months.push({ from: d0, to: gg2.day || d0, cash: gg2.cash || 0 });
+      done++;
+      if (btn) btn.textContent = 'عدّي سنة ' + done + '/12';
+      setTimeout(step, 16);
+    }
+    function finish() {
+      window.__mailAdd = mail0;
+      window.__yearMode = 0;
+      window.__yearBusy = 0;
+      window.__noMonthEvent = wasNoEv;
+      window.__fastMonth = wasFast;
+      if (btn) btn.textContent = label || 'عدّي سنة ⏩';
+      var g2 = G() || {};
+      var net = (g2.cash || 0) - start.cash;
+      var evs = (g2.events || []).length;
+      var h = '<div class="eyebrow">سنة كاملة</div><h2 style="font-size:17px;margin:4px 0 10px">ملخص السنة</h2>' +
+        '<div class="row"><span class="muted">الشهور</span><b dir="ltr">12</b></div>' +
+        '<div class="row"><span class="muted">الكاش أول السنة</span><b dir="ltr">' + nf(start.cash) + ' ج.م</b></div>' +
+        '<div class="row"><span class="muted">الكاش آخر السنة</span><b dir="ltr">' + nf(g2.cash || 0) + ' ج.م</b></div>' +
+        '<div class="row"><span class="muted">الداخل خلال السنة</span><b class="good" dir="ltr">+' + nf(inSum) + ' ج.م</b></div>' +
+        '<div class="row"><span class="muted">الخارج خلال السنة</span><b class="bad" dir="ltr">-' + nf(outSum) + ' ج.م</b></div>' +
+        '<div class="row"><span class="muted">صافي السنة</span><b class="' + (net >= 0 ? 'good' : 'bad') + '" dir="ltr">' + (net >= 0 ? '+' : '') + nf(net) + ' ج.م</b></div>' +
+        '<div class="row"><span class="muted">الأصول</span><b dir="ltr">' + (g2.owned || []).length + ' وحدة</b></div>' +
+        '<div class="row"><span class="muted">الديون</span><b dir="ltr">' + nf(g2.loan || 0) + ' ج.م</b></div>' +
+        '<p class="muted" style="font-size:11.5px;line-height:1.85;margin-top:8px">كل شهر ليه سطره في الدفتر — السنة مش مدمجة في رقم واحد. الأقساط والفوايد والفواتير اتحسبت 12 مرة، والأحداث حصلت 12 مرة من غير ما توقف الشاشة.</p>';
+      try {
+        if (window.__mailAdd) window.__mailAdd('ملخص السنة', h, g2.day || 1);
+        else if (window.showSummary) { }
+      } catch (e) { }
+      try { if (window.__mailPaint) window.__mailPaint(); } catch (e) { }
+      try { render(); } catch (e) { }
+      try { if (window.__ledgerPaint) window.__ledgerPaint(); } catch (e) { }
+      try { save(); } catch (e) { }
+      try { toast('خلصت سنة كاملة — الملخص في البريد'); } catch (e) { }
+    }
+    setTimeout(step, 20);
+  };
+
+  function paintBtn() { makeButton(); }
+  ['render', 'nav'].forEach(function (fn) {
+    var orig = window[fn];
+    if (typeof orig === 'function') window[fn] = function () { var r = orig.apply(this, arguments); try { paintBtn(); } catch (e) { } return r; };
+  });
+  setTimeout(paintBtn, 800);
+  setTimeout(paintBtn, 2200);
 })();
 </script>
 <script>/* STARTING CASH: a new game always starts at 150,000 pounds, and no old save can leak a bigger
