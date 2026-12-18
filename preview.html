@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · 2a19e4296002</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · d0be3558b9bc</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -1366,7 +1366,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="2a19e4296002";</script>
+<script>window.__DIR="A";window.__BUILD="d0be3558b9bc";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -3279,7 +3279,10 @@ refill();render();
     office:    { ar: 'مكتب إداري', band: [1200000, 8000000], yield: 0.00062, upkeep: 0.0012, liq: 4, sens: 0.8, cities: ['القاهرة', 'التجمع الخامس', 'الشيخ زايد', 'الإسكندرية', 'المعادي'] },
     land:      { ar: 'أرض فضاء', band: [500000, 12000000], yield: 0.00005, upkeep: 0.00025, liq: 1, sens: 1.35, cities: ['العلمين الجديدة', 'الساحل الشمالي', 'قنا', 'المنصورة', 'الغردقة', 'مرسى علم'] },
     warehouse: { ar: 'مخزن ولوجستيات', band: [800000, 7000000], yield: 0.00080, upkeep: 0.0008, liq: 3, sens: 0.9, cities: ['الإسكندرية', 'المنصورة', 'قنا', 'القاهرة', 'السويس'] },
-    tower:     { ar: 'برج أو كومباوند', band: [8000000, 60000000], yield: 0.00048, upkeep: 0.0010, liq: 2, sens: 0.95, cities: ['القاهرة', 'التجمع الخامس', 'الشيخ زايد', 'العلمين الجديدة', 'الإسكندرية'] }
+    tower:     { ar: 'برج أو كومباوند', band: [8000000, 60000000], yield: 0.00048, upkeep: 0.0010, liq: 2, sens: 0.95, cities: ['القاهرة', 'التجمع الخامس', 'الشيخ زايد', 'العلمين الجديدة', 'الإسكندرية'] },
+    /* HOTELS: the biggest ticket in the game and the slowest to turn back into cash. The yield is
+       declared at the market band's own ceiling, so the card shows what the month actually pays. */
+    hotel:     { ar: 'فندق', band: [45000000, 400000000], yield: 0.00026, upkeep: 0.0018, liq: 1, sens: 0.7, cities: ['الغردقة', 'شرم الشيخ', 'الجونة', 'مرسى علم', 'الساحل الشمالي', 'القاهرة'] }
   };
   var PLACES = [
     ['القاهرة', 1.00, 1.00], ['التجمع الخامس', 1.35, 1.10], ['المعادي', 1.15, 0.95], ['مدينة نصر', 0.92, 1.05],
@@ -3331,6 +3334,7 @@ refill();render();
   function typesFor(city) { var out = []; for (var k in TYPES) { var t = TYPES[k]; if (t.cities === 'all' || t.cities.indexOf(city) > -1) out.push(k); } return out; }
   function byTitle(title) {
     var t = String(title || '');
+    if (/فندق|منتجع|hotel/i.test(t)) return 'hotel';
     if (/شاليه|سياحية/.test(t)) return 'chalet';
     if (/فيلا/.test(t)) return 'villa';
     if (/محل/.test(t)) return 'shop';
