@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · 802e3087dc3b</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · 09c0b37c044d</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -534,7 +534,7 @@ function begin(){let n=$('name').value.trim();if(!n){toast('اكتب اسمك أ
 function nav(id){document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.id===id));if(id==='market')renderMarket();else if(id==='properties')renderProperties();else if(id==='business')renderBusiness();else if(id==='ledger')renderLedger();else if(id==='leads')renderLeads();else render()}
 function netWorth(){return Math.round(g.cash+g.owned.reduce((a,p)=>a+p.value,0)+stockPortfolioValue()-(g.loan||0)-g.owned.reduce((a,p)=>a+(p.mortgage&&p.mortgage.balance>0?p.mortgage.balance/1.12:0),0))}
 function stockPortfolioValue(){return Object.entries(g.shares||{}).reduce((a,[k,v])=>a+(g.stocks?.[k]||0)*v,0)+Object.entries(g.globalShares||{}).reduce((a,[k,v])=>a+(g.globalStocks?.[k]||0)*v*(g.fx?.USD||50),0)+Object.entries(g.fxHoldings||{}).reduce((a,[k,v])=>a+(g.fx?.[k]||0)*v,0)+(g.gold?.grams||0)*(g.gold?.price||0)}
-function dailyIncome(){return g.owned.reduce((a,p)=>a+p.rent,0)}
+function dailyIncome(){return g.owned.reduce((a,p)=>a+((p.deliverIn>0)?0:p.rent),0)}
 function dailyCost(){var sal=0;(g.staff||[]).forEach(function(s){sal+=((s&&s.salary)?Math.round(s.salary/30):450)});return 250+sal+g.owned.reduce((a,p)=>a+p.maintenance,0)}
 function levelName(){return g.rep<20?'وسيط عقاري مبتدئ':g.rep<45?'وسيط عقاري معروف':g.rep<70?'مدير شركة عقارية':'مستثمر عقاري كبير'}
 function beginMeet(id){let l=g.leads.find(x=>x.id===id);if(!l)return;try{if(window.inJail&&window.inJail()){toast('مش هتقدر تقابل عميل وإنت في الحبس');return}}catch(e){}if(g.cash<100){toast('تحتاج 100 جنيه لمقابلة العميل');return}if(l.met){toast('أنت تعرفت على العميل بالفعل');return}l.met=true;l.trust=20;g.rep=Math.min(100,g.rep+2);event('قابلت '+l.name+'، '+l.job+'، وعرفت أنه يبحث عن '+l.need+'.');tx('مصاريف مقابلة العميل',100);g.cash-=100;save();render();toast('بدأت علاقة جديدة مع '+l.name)}
@@ -561,7 +561,7 @@ function upgrade(){let ot=(g.officeTier||1);let cost=ot===1?8000:25000;if(ot>=3)
 function openVenture(type){let configs={hotel:{name:'إدارة فندق صغير',cost:120000,desc:'ادخل قطاع الضيافة وحقق دخلاً شهرياً أعلى.'},factory:{name:'ورشة تجهيز أثاث',cost:80000,desc:'نشاط إنتاجي صغير يجهز وحدات العقارات.'},trade:{name:'شركة تجارة مواد بناء',cost:60000,desc:'شراء مواد بالجملة وبيعها بهامش ربح.'}};
 let c=configs[type];if(g.ventures?.includes(type)){toast('هذا المشروع مملوك بالفعل');return}if(netWorth()<100000||g.cash<c.cost){toast('تحتاج صافي ثروة 100 ألف وسيولة '+fmt(c.cost));return}
 if(!confirm('تأسيس '+c.name+' بتكلفة '+fmt(c.cost)+'؟'))return;g.cash-=c.cost;g.ventures=g.ventures||[];g.ventures.push(type);g.businessIncome=(g.businessIncome||0)+(type==='hotel'?850:type==='factory'?550:450);tx('تأسيس '+c.name,c.cost);event('أسست '+c.name+'. بدأت إمبراطوريتك تتوسع خارج الوساطة العقارية.');save();render();toast('تم تأسيس المشروع')}
-function advanceDay(){let cost=dailyCost(),inc=dailyIncome()+(g.businessIncome||0);let d0=g.cash;let real=0,paid=0;if(g.cash+inc<cost){event('عجز سيولة: مصاريف اليوم اتأجلت');g.cash=0;}else{g.cash+=inc-cost;}real=Math.round((g.cash-d0)*100)/100;paid=Math.round((inc-real)*100)/100;tx('دخل الإيجارات والمشاريع',inc,'in');tx('مصاريف تشغيل ورواتب',paid);g.day++;updateMarket();if(g.cash>7000&&Math.random()<.06&&typeof window.feedPush==='function'){window.feedPush({cat:'market',title:'عرض استثماري مشبوه',desc:'وسيط مجهول بيعرض عائد كبير في وقت قصير. لو دخلت، الخسارة ممكنة — القرار قرارك.',opts:[{label:'ادخل بـ 5,000 ج.م',key:'scamRisk'},{label:'ارفض العرض',key:'refuse'}]});}if(false){let loss=0;event('تعرضت للاحتيال في صفقة استثمارية وخسرت '+fmt(loss)+'. يمكنك الإبلاغ ومحاولة استرداد جزء من المبلغ.');}if(g.loan>0){let interest=Math.ceil(g.loan*(g.loanRate||.003));g.loan+=interest;tx('فوائد القرض اليومية',interest,'out',1);event('أضيفت فوائد يومية للقرض بقيمة '+fmt(interest)+'.')}if(g.day%7===0){let bonus=g.rep*35;g.cash+=bonus;if(bonus>0)tx('مكافأة السمعة الأسبوعية',bonus,'in');event('سمعتك في السوق جلبت لك إحالات وعملاء جدد بقيمة '+fmt(bonus)+'.')}
+function advanceDay(){let cost=dailyCost(),inc=dailyIncome()+(g.businessIncome||0);let d0=g.cash;let real=0,paid=0;if(g.cash+inc<cost){event('عجز سيولة: مصاريف اليوم اتأجلت');g.cash=0;}else{g.cash+=inc-cost;}real=Math.round((g.cash-d0)*100)/100;paid=Math.round((inc-real)*100)/100;tx('دخل الإيجارات والمشاريع',inc,'in');var __upk=g.owned.reduce(function(a,p){return a+((p.deliverIn>0)?0:(p.maintenance||0))},0);var __upPay=Math.min(paid,__upk);if(__upPay>0)tx('صيانة الأصول',__upPay);var __ops=paid-__upPay;if(__ops>0)tx('مصاريف تشغيل ورواتب',__ops);g.day++;updateMarket();if(g.cash>7000&&Math.random()<.06&&typeof window.feedPush==='function'){window.feedPush({cat:'market',title:'عرض استثماري مشبوه',desc:'وسيط مجهول بيعرض عائد كبير في وقت قصير. لو دخلت، الخسارة ممكنة — القرار قرارك.',opts:[{label:'ادخل بـ 5,000 ج.م',key:'scamRisk'},{label:'ارفض العرض',key:'refuse'}]});}if(false){let loss=0;event('تعرضت للاحتيال في صفقة استثمارية وخسرت '+fmt(loss)+'. يمكنك الإبلاغ ومحاولة استرداد جزء من المبلغ.');}if(g.loan>0){let interest=Math.ceil(g.loan*(g.loanRate||.003));g.loan+=interest;tx('فوائد القرض اليومية',interest,'out',1);event('أضيفت فوائد يومية للقرض بقيمة '+fmt(interest)+'.')}if(g.day%7===0){let bonus=g.rep*35;g.cash+=bonus;if(bonus>0)tx('مكافأة السمعة الأسبوعية',bonus,'in');event('سمعتك في السوق جلبت لك إحالات وعملاء جدد بقيمة '+fmt(bonus)+'.')}
 if(Math.random()<.28){let e=['ارتفع الطلب على الوحدات السكنية في القاهرة هذا الأسبوع.','أعلنت شركة تطوير عن مشروع جديد في الساحل الشمالي.','زيادة تكاليف الصيانة أثرت على بعض الملاك.','موسم السياحة يرفع الاهتمام بالعقارات الساحلية.'][Math.floor(Math.random()*4)];event('خبر السوق: '+e)}
 save();render();toast('السنة '+Math.floor((Math.floor(((g.day-1)/30))/12)+1)+' • شهر '+((Math.floor((g.day-1)/30))%12+1)+' • صافي حركة الشهر '+fmt((inc-cost)*30));if(Math.random()<.65)triggerMarketEvent()}
 function triggerMarketEvent(){
@@ -625,7 +625,7 @@ const active=document.querySelector('.screen.active')?.id||'dash';if(active==='l
 function renderLeads(){let el=$('leadList');el.innerHTML='';if(!g.leads.length){el.innerHTML='<div class="empty">لا يوجد عملاء في دفتر العلاقات بعد. ابحث عن عميل جديد أو ابدأ بمقابلة العملاء المتاحين.</div>'}
 g.leads.forEach(l=>{let p=g.listings.find(x=>x.id===l.match);let d=document.createElement('div');d.className='card';d.innerHTML=`<div class="row"><h3>${esc(l.name)}</h3><span class="pill">${l.closed?'تمت الصفقة':l.met?'تم التعارف':'عميل محتمل'}</span></div><p class="muted">${esc(l.job)} • ${esc(l.desc)}</p><p class="muted">الاحتياج: ${esc(l.need)} • الميزانية: <b class="money">${fmt(l.budget)}</b></p>${l.met?`<div class="row"><span class="muted">مستوى الثقة</span><b>${l.trust}%</b></div><div class="bar"><i style="width:${l.trust}%"></i></div>`:''}<button class="btn ${l.met?'alt':''}" ${l.met||l.closed?'disabled':''} onclick="beginMeet(${l.id})">${l.met?'تم التعارف':'قابل العميل (100 ج.م)'}</button><button class="btn green" ${!l.met||l.closed?'disabled':''} onclick="negotiate(${l.id})">بدء التفاوض على العقار المناسب</button>`;el.appendChild(d)})}
 function renderProperties(){let el=$('listingList');el.innerHTML='';g.listings.forEach(p=>{let match=g.leads.some(l=>l.match===p.id&&l.met&&!l.closed);let d=document.createElement('div');d.className='item';d.innerHTML=`<div class="row"><h3>${esc(p.title)}</h3><span class="pill">${esc(p.kind)}</span></div><p class="muted">${esc(p.area)} • المالك: ${esc(p.owner)}</p><div class="row"><span class="muted">سعر العرض</span><b class="money">${fmt(p.price)}</b></div><div class="row"><span class="muted">عمولة الوساطة 2%</span><b class="good">${fmt(p.commission==null?Math.round((p.price||0)*0.02):p.commission)}</b></div><button class="btn alt" onclick="buyProperty(${p.id})">شراء لحسابي</button>${match?'<div class="small good">يوجد عميل معروف مناسب لهذا العقار.</div>':''}`;el.appendChild(d)});
-let own=$('ownedList');own.innerHTML='';if(!g.owned.length)own.innerHTML='<div class="empty">لم تشترِ عقارات بعد. أول عمولة ناجحة قد تكون بداية محفظتك الاستثمارية.</div>';g.owned.forEach((p,i)=>{let d=document.createElement('div');d.className='item';d.innerHTML=`<h3>${esc(p.title)}</h3><p class="muted">${esc(p.area)}</p><div class="row"><span class="muted">القيمة التقديرية</span><b class="money">${fmt(p.value)}</b></div><div class="row"><span class="muted">إيجار يومي</span><b class="good">${fmt(p.rent)}</b></div><div class="row"><span class="muted">الحالة</span><b>${p.condition}%</b></div><div class="row"><span class="muted">تغير قيمة السوق</span><b class="${(p.marketTrend||0)>=0?'good':'bad'}">${((p.marketTrend||0)*100).toFixed(2)}%</b></div><button class="btn alt" onclick="renovate(${i})">تجديد العقار – 2,500 ج.م</button>`;own.appendChild(d)})}
+let own=$('ownedList');own.innerHTML='';if(!g.owned.length)own.innerHTML='<div class="empty">لم تشترِ عقارات بعد. أول عمولة ناجحة قد تكون بداية محفظتك الاستثمارية.</div>';g.owned.forEach((p,i)=>{let d=document.createElement('div');d.className='item';d.innerHTML=`<h3>${esc(p.title)}</h3><p class="muted">${esc(p.area)}</p><div class="row"><span class="muted">القيمة التقديرية</span><b class="money">${fmt(p.value)}</b></div><div class="row"><span class="muted">إيجار شهري</span><b class="good">${fmt(p.rent*30)}</b></div><div class="row"><span class="muted">الحالة</span><b>${p.condition}%</b></div><div class="row"><span class="muted">تغير قيمة السوق</span><b class="${(p.marketTrend||0)>=0?'good':'bad'}">${((p.marketTrend||0)*100).toFixed(2)}%</b></div><button class="btn alt" onclick="renovate(${i})">تجديد العقار – 2,500 ج.م</button>`;own.appendChild(d)})}
 function renderBusiness(){ $('staffList').innerHTML=g.staff.length?g.staff.map(x=>'<div class="feed">'+esc(x)+' • الراتب 13,500 ج.م/شهر</div>').join(''):'<div class="empty">أنت تعمل بمفردك حالياً.</div>';let v=[['hotel','فندق صغير','120,000 ج.م','قطاع الضيافة'],['factory','ورشة تجهيز أثاث','80,000 ج.م','قطاع الإنتاج'],['trade','شركة تجارة مواد بناء','60,000 ج.م','قطاع التجارة']];$('ventures').innerHTML=v.map(x=>`<div class="item"><div class="row"><b>${x[1]}</b><span class="pill">${x[3]}</span></div><p class="muted">تكلفة التأسيس: ${x[2]}</p><button class="btn alt" onclick="openVenture('${x[0]}')">${(g.ventures||[]).includes(x[0])?'مشروع مملوك':'تأسيس المشروع'}</button></div>`).join('')}
 function renderLedger(){$('commissions').textContent=fmt(g.commissions);$('assetValue').textContent=fmt(g.owned.reduce((a,p)=>a+p.value,0));$('payroll').textContent=fmt((g.staff||[]).reduce(function(a,s){return a+((s&&s.salary)?Math.round(s.salary/30):450)},0));$('rents').textContent=fmt(dailyIncome());$('ledgerList').innerHTML=g.ledger.filter(e=>(e.amount||0)!==0).slice(0,40).map(x=>`<div class="row" style="padding:8px 0;border-bottom:1px solid #2d4057"><div><b style="font-size:11px">${esc(x.label)}</b><div class="small">اليوم ${x.day}</div></div><b class="${x.type==='in'?'good':'bad'}">${x.type==='in'?'+':'-'}${fmt(x.amount)}</b></div>`).join('')}
 load();if(g.name){$('intro').style.display='none';render()}else $('intro').style.display='flex';
@@ -1366,7 +1366,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="802e3087dc3b";</script>
+<script>window.__DIR="A";window.__BUILD="09c0b37c044d";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -3300,6 +3300,33 @@ refill();render();
     for (var i = 0; i < PLACES.length; i++) if (a.indexOf(PLACES[i][0]) > -1) return PLACES[i][0];
     return 'القاهرة';
   }
+  /* ONE RENT FORMULA, ONE PLACE. The contract, the unit's stamp and the month's income all call this,
+     so they cannot disagree. Defined inside the closure because TYPES/placeMult/cityOf live here. */
+  function rentFor(price, type, area) {
+    var t = TYPES[type] || TYPES.apartment;
+    var pmx = placeMult(cityOf(area || ''));
+    var raw = Math.round((price || 0) * t.yield * pmx[2]);
+    /* the month clamps every rent into the market band (pipeline.normalize); the contract has to quote
+       that same clamped figure, or he signs on a number the month never pays */
+    var band = window.__rentBand ? window.__rentBand(price) : null;
+    if (!band) {
+      var v = Math.round(price || 0);
+      band = { floor: Math.max(25, Math.round(v * 0.00020)), ceil: Math.max(30, Math.round(v * 0.00026)) };
+    }
+    if (!(raw >= band.floor)) raw = band.floor;
+    if (raw > band.ceil) raw = band.ceil;
+    return raw;
+  }
+  window.__rentOf = function (price, type, area) { return rentFor(price, type, area); };
+  /* one upkeep formula too: the purchase, the type card and the month all use this */
+  function maintFor(price, type, area) {
+    var t = TYPES[type] || TYPES.apartment;
+    var pmx = placeMult(cityOf(area || ''));
+    var d = Math.max(1, Math.round((price || 0) * t.upkeep * (0.85 + pmx[1] * 0.15) / 30));
+    var cap = Math.max(2, Math.round((price || 0) * 0.00009) + 2);
+    return Math.min(d, cap);
+  }
+  window.__maintOf = function (price, type, area) { return maintFor(price, type, area); };
   function placeMult(city) { for (var i = 0; i < PLACES.length; i++) if (PLACES[i][0] === city) return PLACES[i]; return PLACES[0]; }
   function typesFor(city) { var out = []; for (var k in TYPES) { var t = TYPES[k]; if (t.cities === 'all' || t.cities.indexOf(city) > -1) out.push(k); } return out; }
   function byTitle(title) {
@@ -3339,7 +3366,7 @@ refill();render();
         stamp(o, true);
         var t = TYPES[o.type] || TYPES.apartment, d = DEALS[o.deal] || DEALS.cash;
         var pm2 = placeMult(cityOf(o.area));
-        o.rent = Math.round((o.value || 0) * t.yield * pm2[2]);
+        o.rent = rentFor(o.value, o.type, o.area);
         o.maintenance = Math.max(1, Math.round((o.value || 0) * t.upkeep * (0.85 + pm2[1] * 0.15) / 30));
         o.deliverIn = o.deal === 'offplan' ? 3 + Math.floor(Math.random() * 7) : (o.deal === 'distress' ? 2 : 0);
         o.rentLocked = o.deal === 'tenanted' ? 12 : 0;
@@ -3416,8 +3443,8 @@ refill();render();
       var t = TYPES[p.type] || TYPES.apartment;
       var d = DEALS[p.deal] || DEALS.cash;
       var pmx = placeMult(cityOf(l ? l.area : p.area));
-      p.rent = Math.round(p.value * t.yield * pmx[2]);
-      p.maintenance = Math.max(1, Math.round(p.value * t.upkeep * (0.85 + pmx[1] * 0.15) / 30));
+      p.rent = rentFor(p.value, p.type, p.area);
+      p.maintenance = maintFor(p.value, p.type, p.area);
       p.deliverIn = p.deal === 'offplan' ? 3 + Math.floor(Math.random() * 7) : (p.deal === 'distress' ? 2 : 0);
       p.rentLocked = p.deal === 'tenanted' ? 12 : 0;
       p.paid = Math.round(p.value * d.upfront);
@@ -3498,7 +3525,7 @@ refill();render();
     }
     try { save(); render(); } catch (e) { }
   };
-  window.__VAR = { TYPES: TYPES, PLACES: PLACES, DEALS: DEALS, cityOf: cityOf, placeMult: placeMult, typesFor: typesFor, seedPlaces: seedPlaces, ensureAll: ensureAll };
+  window.__VAR = { TYPES: TYPES, PLACES: PLACES, DEALS: DEALS, cityOf: cityOf, placeMult: placeMult, typesFor: typesFor, seedPlaces: seedPlaces, ensureAll: ensureAll, rentFor: rentFor, maintFor: maintFor };
 })();
 
 /* ---------- monthly life of a property: delivery, instalments, tenant lock, sale, upkeep ---------- */
@@ -3519,7 +3546,7 @@ refill();render();
       }
       if (p.deliverIn > 0) {
         p.deliverIn -= 1;
-        if (p.deliverIn === 0) { p.rent = Math.round(p.value * t.yield); notes.push('تسلمت ' + p.title + ' وبدأ إيجارها ' + Math.round(p.rent*30) + ' شهرياً'); }
+        if (p.deliverIn === 0) { p.rent = X.rentFor(p.value, p.type, p.area); notes.push('تسلمت ' + p.title + ' وبدأ إيجارها ' + Math.round(p.rent*30) + ' شهرياً'); }
       }
       if (p.rentLocked > 0) p.rentLocked -= 1;
       if (p.saleIn > 0) {
@@ -3566,9 +3593,15 @@ refill();render();
     var rows = '';
     for (var k in T) {
       var t = T[k];
-      var ann = (t.yield * 360 * 100).toFixed(1), upM = (t.upkeep * 100).toFixed(2);
+      /* the number shown is the number the month pays: the same rentFor the contract and the card use,
+         at the middle of the type's price band, after the market clamp */
+      var mid = Math.round((t.band[0] + t.band[1]) / 2);
+      var city0 = (t.cities === 'all' ? 'القاهرة' : t.cities[0]);
+      var rentD = X.rentFor(mid, k, city0), maintD = X.maintFor(mid, k, city0);
+      var mPct = rentD * 30 / mid * 100, ann = (mPct * 12).toFixed(1);
+      var upM = (maintD * 30 / mid * 100).toFixed(2);
       rows += '<div class="citem"><div class="crow"><b>' + t.ar + '</b>' + chip('عائد سنوي \u2066' + ann + '%\u2069', 'up') + '</div>' +
-        '<div class="csmall">إيجار شهري ' + (t.yield * 30 * 100).toFixed(2) + '% من القيمة • صيانة شهرية ' + upM + '% • صافي شهري ' + ((t.yield * 30 - t.upkeep) * 100).toFixed(2) + '% • سيولة ' + t.liq + '/5 • حساسية ×' + t.sens + '</div></div>';
+        '<div class="csmall">إيجار شهري ' + mPct.toFixed(2) + '% من القيمة • صيانة شهرية ' + upM + '% • صافي شهري ' + (mPct - maintD * 30 / mid * 100).toFixed(2) + '% • سيولة ' + t.liq + '/5 • حساسية ×' + t.sens + '</div></div>';
     }
     box.innerHTML = '<div class="row"><h2>أنواع العقارات</h2><span class="pill">' + Object.keys(T).length + ' أنواع</span></div>' +
       '<p class="muted">كل نوع بيختلف في العائد والصيانة وسرعة البيع وحساسيته لدورة السوق.</p>' + rows;
@@ -3582,7 +3615,7 @@ refill();render();
       if (!l) return;
       var t = T[l.type] || T.apartment, d = D[l.deal] || D.cash;
       var pm = X.placeMult(l.city || X.cityOf(l.area));
-      var rent = Math.round(l.price * t.yield * pm[2]), up = Math.round(l.price * t.upkeep * (0.85 + pm[1] * 0.15));
+      var rent = X.rentFor(l.price, l.type, l.area), up = X.maintFor(l.price, l.type, l.area);
       var box2 = document.createElement('div');
       box2.className = 'vartags';
       box2.innerHTML = chip(t.ar, 'flat') + chip(d.ar, l.deal === 'cash' ? 'flat' : 'up') +
@@ -3622,15 +3655,6 @@ refill();render();
   /* ONE RENT NUMBER. The contract, the property card and the month's income must be the same figure.
      The purchase writes p.rent = value * type yield * place multiplier, so that is what the contract
      quotes — quoting buyProperty's flat 0.035% was the number that made the card look 690 light. */
-  window.__rentOf = function (price, type, area) {
-    /* this function sits outside the module's closure, where TYPES/placeMult/cityOf do not exist:
-       reading them bare threw a ReferenceError and killed every «شراء بتمويل» tap before its confirm */
-    var V = window.__VAR;
-    if (!V || !V.TYPES || !V.placeMult) return Math.round((price || 0) * 0.00035);
-    var t = V.TYPES[type] || V.TYPES.apartment;
-    var pmx = V.placeMult(V.cityOf(area || ''));
-    return Math.round((price || 0) * t.yield * pmx[2]);
-  };
   window.__paintVariety = paint;
   var _rp = window.renderProperties;
   if (typeof _rp === 'function') window.renderProperties = function () { var r = _rp.apply(this, arguments); try { paint(); } catch (e) { } return r; };
@@ -3754,6 +3778,7 @@ refill();render();
     return gg.sidework;
   }
   function nf(n) { return Math.round(n).toLocaleString('en-US'); }
+  window.__swCard = function (key) { var b = BIZ[key]; return b ? { ar: b.ar, capital: b.capital, income: b.income, ramp: b.ramp, mgr: b.mgr, costRate: b.costRate, max: b.max } : null; };
   window.swOpen = function (key) {
     var gg = G(), s = S(), b = BIZ[key]; if (!gg || !s || !b) return;
     if (s.biz[key]) { try { toast('المشروع مفتوح بالفعل'); } catch (e) { } return; }
@@ -5498,6 +5523,25 @@ refill();render();
     var kind = pick(['flat', 'villa', 'shop']);
     var buildCost = Math.round(l.price * (kind === 'villa' ? 1.5 : kind === 'shop' ? 1.1 : 1.3));
     var months = BUILD_MONTHS[kind];
+    /* THE COST BEFORE HE COMMITS: land + build, what it draws each month, and what it should sell for */
+    if (window.__sheet && !window.__devConfirmed) {
+      var lo = Math.round((l.price + buildCost) * SWING_LO * (1 - SALE_FEE));
+      var hi = Math.round((l.price + buildCost) * SWING_HI * (1 - SALE_FEE));
+      var shown = window.__sheet({
+        eyebrow: 'مشروع تطوير', title: TYPE[kind].ar + ' على أرض في ' + (l.district || l.city || l.area || ''),
+        rows: [
+          ['ثمن الأرض', money(l.price)],
+          ['تكاليف البناء', money(buildCost)],
+          ['إجمالي الاستثمار', money(l.price + buildCost)],
+          ['سحب شهري من الكاش', money(Math.round(buildCost / months)) + ' × ' + months + ' شهور'],
+          ['البيع المتوقع بعد السعي', money(lo) + ' – ' + money(hi)]
+        ],
+        note: 'البناء بيسحب كل شهر من الكاش، ولو الكاش خلص المشروع بيقف. القيمة النهائية بتبع السوق.',
+        go: 'ابدأ بـ ' + money(l.price) + ' ج.م',
+        onGo: function () { window.__devConfirmed = 1; try { window.__devStart(listingId); } catch (e) { } window.__devConfirmed = 0; }
+      });
+      if (shown) return;
+    }
     gg.cash -= l.price;
     l.closed = true;
     try { tx('شراء أرض — ' + l.title, l.price); } catch (e) { }
@@ -5934,12 +5978,18 @@ refill();render();
   /* ---------- 3. property numbers: rent beats maintenance, and it appreciates ---------- */
   /* rent floor 0.030% of value per day (about 0.9% a month, 11% a year gross);
      maintenance ceiling 0.009% of value per day plus 2 pounds (about 3% a year) */
+  /* THE RENT BAND, ONE DEFINITION. The month's normalize clamps every rent into it, and the purchase
+     contract quotes through it, so the contract, the unit card and the income line are the same number. */
+  window.__rentBand = function (value) {
+    var v = Math.round(value || 0);
+    return { floor: Math.max(25, Math.round(v * 0.00020)), ceil: Math.max(30, Math.round(v * 0.00026)) };
+  };
   function normalize(gg) {
     (gg.owned || []).forEach(function (p) {
       var v = Math.round(p.value || 0); if (!v) return;
       /* a 2,000,000 flat rents for 12,000-15,600 a month (0.6% to 0.78% of value) and its upkeep
          stays under 5,500 a year: rent always clears maintenance, and the office is a separate bill */
-      var floor = Math.max(25, Math.round(v * 0.00020)), ceil = Math.max(30, Math.round(v * 0.00026));
+      var band = window.__rentBand(v), floor = band.floor, ceil = band.ceil;
       var cap = Math.max(2, Math.round(v * 0.00009) + 2);
       if (!(p.rent >= floor)) p.rent = floor;
       if (p.rent > ceil) p.rent = ceil;
@@ -8086,4 +8136,143 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
   window.__START_CASH = START;
 })();
 </script>
-</body></html>
+<script>/* ONE SHEET FOR EVERY COMMITMENT. The game asks "sure?" with a native browser confirm, which is not
+   the game: it cannot be styled, it prints nothing but one line, and a headless drive can't see it.
+   Every purchase or sale now opens the same in-game sheet with the numbers that decide it. */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  function nf(n) { return Math.round(n || 0).toLocaleString('en-US'); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+
+  /* o = {eyebrow, title, rows:[[label, value, cls?]], note, go, cancel, onGo} */
+  window.__sheet = function (o) {
+    var b = document.getElementById('dialogBody'), d = document.getElementById('dialog');
+    if (!b || !d) return false;
+    var h = '<div class="eyebrow">' + esc(o.eyebrow || 'تأكيد') + '</div><h2 style="font-size:17px;margin:4px 0 8px">' + esc(o.title || '') + '</h2>';
+    (o.rows || []).forEach(function (r) {
+      h += '<div class="row"><span class="muted">' + esc(r[0]) + '</span><b dir="ltr"' + (r[2] ? ' class="' + r[2] + '"' : '') + '>' + esc(r[1]) + '</b></div>';
+    });
+    if (o.note) h += '<div class="muted" style="font-size:11.5px;line-height:1.85;margin-top:8px">' + esc(o.note) + '</div>';
+    h += '<button class="btn green" style="height:46px;margin-top:10px" id="__sheetGo">' + esc(o.go || 'تم') + '</button>' +
+      '<button class="btn alt" style="height:44px;margin-top:6px" onclick="closeDialog()">' + esc(o.cancel || 'رجوع') + '</button>';
+    b.innerHTML = h; d.style.display = 'flex';
+    window.__sheetOpen = o.title || '';
+    var go = document.getElementById('__sheetGo');
+    if (go) go.onclick = function () { try { closeDialog(); } catch (e) { } window.__sheetOpen = ''; try { o.onGo(); } catch (e) { } };
+    return true;
+  };
+  /* run an action that may still ask the native confirm, with the answer already given */
+  function withoutConfirm(fn) {
+    var saved = window.confirm;
+    window.confirm = function () { return true; };
+    try { return fn(); } finally { window.confirm = saved; }
+  }
+
+  /* ---------- 1. buying a unit for cash: the price, what it pays, what it costs to hold ---------- */
+  var _buy = window.buyProperty;
+  if (typeof _buy === 'function') window.buyProperty = function (id) {
+    var gg = G();
+    var l = gg && (gg.listings || []).filter(function (x) { return x.id === id; })[0];
+    if (!l || l.closed) return _buy.apply(this, arguments);
+    var rentD = window.__rentOf ? window.__rentOf(l.price, l.type, l.area) : Math.round(l.price * 0.00026);
+    var maintD = window.__maintOf ? window.__maintOf(l.price, l.type, l.area) : 0;
+    var deal = l.deal || 'cash';
+    var note = '';
+    if (deal === 'offplan') note = 'أوف بلان: بتستلم بعد 3-9 شهور، ومفيش إيجار قبل التسليم.';
+    else if (deal === 'distress') note = 'بائع مضغوط: الوحدة محتاجة شهرين تشطيب قبل ما تأجر.';
+    else if (deal === 'auction') note = 'مزاد: بتدفع تأمين 10% والباقي عند الرسو.';
+    else if (deal === 'tenanted') note = 'وحدة مؤجرة: عقد ثابت 12 شهر، الإيجار مش بيتحرك مع السوق.';
+    var self = this, args = arguments;
+    var ok = window.__sheet({
+      eyebrow: 'شراء وحدة', title: l.title + ' — ' + l.area,
+      rows: [
+        ['السعر', nf(l.price) + ' ج.م'],
+        ['إيجار شهري', nf(rentD * 30) + ' ج.م', 'good'],
+        ['صيانة شهرية', nf(maintD * 30) + ' ج.م'],
+        ['صافي شهري', nf((rentD - maintD) * 30) + ' ج.م', (rentD - maintD) >= 0 ? 'good' : 'bad'],
+        ['الكاش بعد الشراء', nf((gg.cash || 0) - l.price) + ' ج.م']
+      ],
+      note: note, go: 'اشتري بـ ' + nf(l.price) + ' ج.م',
+      onGo: function () { withoutConfirm(function () { _buy.apply(self, args); }); }
+    });
+    if (!ok) return _buy.apply(this, arguments);
+  };
+
+  /* ---------- 2. financing: deposit, instalment, and the rent against it ---------- */
+  var _vm = window.vmortgage;
+  if (typeof _vm === 'function') window.vmortgage = function (id) {
+    var gg = G();
+    var l = gg && (gg.listings || []).filter(function (x) { return x.id === id; })[0];
+    if (!l || l.closed) return _vm.apply(this, arguments);
+    var down = Math.round(l.price * 0.15), loan = l.price - down;
+    var total = Math.round(loan * 1.12), inst = Math.round(total / 120);
+    var rentD = window.__rentOf ? window.__rentOf(l.price, l.type, l.area) : Math.round(l.price * 0.00026);
+    var rentM = rentD * 30, gap = rentM - inst;
+    var self = this, args = arguments;
+    var ok = window.__sheet({
+      eyebrow: 'شراء بتمويل', title: l.title + ' — ' + l.area,
+      rows: [
+        ['السعر', nf(l.price) + ' ج.م'],
+        ['المقدم (15%)', nf(down) + ' ج.م'],
+        ['مبلغ البنك', nf(loan) + ' ج.م'],
+        ['إجمالي المسدد للبنك', nf(total) + ' ج.م'],
+        ['القسط الشهري (120 شهر)', nf(inst) + ' ج.م'],
+        ['إيجار شهري بعد الشراء', nf(rentM) + ' ج.م', 'good'],
+        [gap >= 0 ? 'الفرق لصالحك' : 'الفرق عليك', nf(Math.abs(gap)) + ' ج.م', gap >= 0 ? 'good' : 'bad']
+      ],
+      note: gap >= 0 ? 'الوحدة بتغطي قسطها من أول شهر.' : 'الوحدة مش بتغطي قسطها — الفرق بيتدفع من كاشك كل شهر.',
+      go: 'اشترِ بمقدم ' + nf(down) + ' ج.م',
+      onGo: function () { withoutConfirm(function () { _vm.apply(self, args); }); }
+    });
+    if (!ok) return _vm.apply(this, arguments);
+  };
+
+  /* ---------- 3. selling a development project: gross, the 2.5% fee, the net ---------- */
+  var _ds = window.__devSell;
+  if (typeof _ds === 'function') window.__devSell = function (id) {
+    var gg = G();
+    var d = gg && gg.dev, p = d && (d.projects || []).filter(function (x) { return x.id === id; })[0];
+    if (!p || !p.value) return _ds.apply(this, arguments);
+    var fee = Math.round(p.value * 0.025), net = p.value - fee, spent = p.spent || 0;
+    var self = this, args = arguments;
+    var ok = window.__sheet({
+      eyebrow: 'بيع مشروع', title: p.title,
+      rows: [
+        ['سعر البيع', nf(p.value) + ' ج.م'],
+        ['سعي البيع 2.5%', '− ' + nf(fee) + ' ج.م'],
+        ['صافي في إيدك', nf(net) + ' ج.م', 'good'],
+        ['اتصرف على المشروع', nf(spent) + ' ج.م'],
+        [net >= spent ? 'مكسب' : 'خسارة', nf(Math.abs(net - spent)) + ' ج.م', net >= spent ? 'good' : 'bad'],
+        ['إيجار شهري هيتوقف', nf((p.rent || 0) * 30) + ' ج.م']
+      ],
+      go: 'بيع بصافي ' + nf(net) + ' ج.م',
+      onGo: function () { withoutConfirm(function () { _ds.apply(self, args); }); }
+    });
+    if (!ok) return _ds.apply(this, arguments);
+  };
+
+  /* ---------- 4. opening a side business: capital, what it pays, the ramp ---------- */
+  var _so = window.swOpen;
+  if (typeof _so === 'function') window.swOpen = function (key) {
+    var gg = G();
+    var card = null;
+    try { card = window.__swCard ? window.__swCard(key) : null; } catch (e) { }
+    if (!card) return _so.apply(this, arguments);
+    var self = this, args = arguments;
+    var ok = window.__sheet({
+      eyebrow: 'فتح مشروع', title: card.ar,
+      rows: [
+        ['رأس المال المطلوب', nf(card.capital) + ' ج.م'],
+        ['الدخل الشهري المستهدف', nf(card.income) + ' ج.م', 'good'],
+        ['مدة الإقلاع', card.ramp + ' شهور'],
+        ['مدير شهري (اختياري)', nf(card.mgr) + ' ج.م'],
+        ['الكاش بعد الفتح', nf((gg.cash || 0) - card.capital) + ' ج.م']
+      ],
+      note: 'من غير مدير الإنتاج 70% — المشروع بيبدأ يربح بعد ' + card.ramp + ' شهور.',
+      go: 'افتح بـ ' + nf(card.capital) + ' ج.م',
+      onGo: function () { withoutConfirm(function () { _so.apply(self, args); }); }
+    });
+    if (!ok) return _so.apply(this, arguments);
+  };
+})();
+</script></body></html>
