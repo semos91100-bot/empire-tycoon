@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · dbb4d14fa78f</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · cc41fc6e578f</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -1370,7 +1370,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="dbb4d14fa78f";</script>
+<script>window.__DIR="A";window.__BUILD="cc41fc6e578f";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -1969,6 +1969,7 @@ refill();render();
           if (__r && __r.posted) { try { save(); } catch (eS) { } }
           try { if (window.__syncCashToBooks) window.__syncCashToBooks(); } catch (eC) { }
           /* then settle any sale the month produced: cash and lines together, after the books are settled */
+          try { if (window.__processPendingSeizures) window.__processPendingSeizures(); } catch (ePZ) { }
           try { if (window.__processPendingSales) window.__processPendingSales(); } catch (ePS1) { }
           /* cash never sits below zero: a negative wallet is a debt with a reason, never a silent minus */
           try { if (g && g.cash < 0) { var __d = Math.round(-g.cash * 100) / 100; g.cash = 0; g.loan = Math.round(((g.loan || 0) + __d) * 100) / 100; window.post('ncbs', { label: 'قرض تغطية عجز سيولة', amount: __d, dir: 1 }); } } catch (eN) { }
@@ -4490,60 +4491,16 @@ refill();render();
   /* ---- consequences ---- */
   function repossess(gg, p) {
     gg.owned = gg.owned.filter(function (o) { return o !== p; });
-    /* THE UNIT CANNOT JUST DISAPPEAR: the asset leaves the book on its own line, the debt closes on
-       another, and the month's own ledger says what happened. Silence here reads as a bug. */
-    var lost = Math.round(p.value || 0);
-    var owed = Math.round((p.mortgage && p.mortgage.balance) || 0);
-    try { window.postTo(gg, 'ncbs', { label: 'مصادرة: خروج الأصل — ' + p.title, amount: lost, dir: -1 }); } catch (e0) { }
-    try { window.postTo(gg, 'ncbs', { label: 'مصادرة: سقوط الدين — ' + p.title, amount: Math.min(owed, lost), dir: -1 }); } catch (e1) { }
-    /* a shortfall stays a debt, with its reason written on the line (spec 1.5C) */
-    var shortfall = Math.max(0, Math.round((owed - lost) * 100) / 100);
-    if (shortfall > 0) { try { window.postTo(gg, 'ncbs', { label: 'فرق سداد تمويل — ' + p.title, amount: shortfall, dir: 1 }); } catch (e2) { } }
+    /* THE SEIZURE IS BOOKED AFTER THE MONTH CLOSES: a line posted inside the tick dies with the tick's
+       snapshot, which is how a unit and its loan vanished with nothing in the ledger. Queued here,
+       settled by __processPendingSeizures() once the month is closed. */
+    gg.__pendingSeizures = gg.__pendingSeizures || [];
+    gg.__pendingSeizures.push({ title: p.title, value: Math.round(p.value || 0), balance: Math.round((p.mortgage && p.mortgage.balance) || 0) });
     var line = 'البنك استولى على ' + p.title + ' بعد 3 أقساط متأخرة — ضاع المقدم والعقار.';
     ev(line);
-    /* a unit cannot leave the portfolio without the player being told where he reads */
     try { toast(line); } catch (e1) { }
     try { if (window.__mailAdd) window.__mailAdd('البنك استولى على ' + p.title, '<p class="muted" style="font-size:12.5px;line-height:1.85">' + line + '</p>', (G() || {}).day || 1); } catch (e2) { }
   }
-  /* A PLAYER CANNOT BE LEFT WALKING INTO A WALL: when the money is gone, the debts are bigger than the
-     assets and there is nothing left to sell, the game declares it once, says the numbers, and offers the
-     one way out — a fresh start. Until then a small brokerage income keeps the month moving. */
-  function checkBankruptcy(gg) {
-    if (gg.__bankrupt) return;
-    var owed = (gg.loan || 0) + (gg.owned || []).reduce(function (a, p) { return a + ((p.mortgage && p.mortgage.balance) || 0); }, 0);
-    var worth = (gg.cash || 0) + (gg.owned || []).reduce(function (a, p) { return a + (p.value || 0); }, 0);
-    /* NOTHING LEFT AT ALL: no cash, no units, no debt. The player is not bankrupt, he is just empty —
-       and an empty game with no way back is a dead end. He goes back to brokering small deals. */
-    if (!(owed > 0) && worth < 500) {
-      if (!gg.sideHustle) {
-        gg.sideHustle = 1;
-        gg.businessIncome = Math.max(gg.businessIncome || 0, 300);   /* 300 a day: a small brokerage retainer */
-        var l0 = 'مفيش عقارات ولا كاش — رجعت تشتغل وسيط حر: دخل بسيط 300 ج.م كل يوم لحد ما تبني من جديد.';
-        try { ev(l0); } catch (eS1) { }
-        try { if (window.__mailAdd) window.__mailAdd('رجعت تشتغل وسيط حر', '<p class="muted" style="font-size:12.5px;line-height:1.9">' + l0 + '</p>', gg.day || 1); } catch (eS2) { }
-      }
-      gg.__broke = 0;
-      return;
-    }
-    if (!(owed > 0) || worth > 0) { gg.__broke = 0; return; }
-    gg.__broke = (gg.__broke || 0) + 1;
-    if (gg.__broke < 2) return;
-    gg.__bankrupt = 1;
-    var line = 'إفلاس: مفيش أصول ولا كاش، وعليك ' + nf(owed) + ' ج.م. اللعبة لازم تبدأ من جديد.';
-    try { ev(line); } catch (e1) { }
-    try { if (window.__mailAdd) window.__mailAdd('إفلاس', '<p class="muted" style="font-size:12.5px;line-height:1.9">' + line + '</p>', gg.day || 1); } catch (e2) { }
-    try {
-      if (window.__sheet) window.__sheet({
-        eyebrow: 'إفلاس', title: 'خلصت اللعبة',
-        rows: [['الكاش', nf(gg.cash || 0) + ' ج.م'], ['الأصول', nf(worth - (gg.cash || 0)) + ' ج.م'], ['الديون', nf(owed) + ' ج.م']],
-        note: 'مفيش حاجة تتسدد. ابدأ من جديد بـ150,000 ج.م، أو كمّل وانت بتشوف الأرقام.',
-        go: 'ابدأ من جديد', cancel: 'كمّل كده',
-        onGo: function () { try { window.newGame(); } catch (e) { } }
-      });
-    } catch (e3) { }
-  }
-  window.__checkBankruptcy = checkBankruptcy;
-
   function missInstalment(gg, it) {
     var p = ownedBySrc(gg, it.propSrc); if (!p || !p.mortgage) return;
     p.mortgage.doneAt = S().mcount;
@@ -8657,10 +8614,10 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
         if (m.missed >= 3 && gg.__lastRepo !== mk) {
           gg.__lastRepo = mk;
           var V = Math.round(p.value || 0), B = Math.round(m.balance || 0);
-          try { window.post('ncbs', { label: 'مصادرة: خروج الأصل — ' + p.title, amount: V, dir: -1 }); posted++; } catch (e0) { }
-          try { window.post('ncbs', { label: 'مصادرة: سقوط الدين — ' + p.title, amount: Math.min(B, V), dir: -1 }); posted++; } catch (e1) { }
-          var short = Math.max(0, B - V);
-          if (short > 0) { try { window.post('ncbs', { label: 'فرق سداد تمويل — ' + p.title, amount: short, dir: 1 }); posted++; } catch (e2) { } }
+          /* queued, not posted: a line written here dies with the tick's snapshot, and that is how a unit
+             and its loan left the books with nothing in the ledger */
+          gg.__pendingSeizures = gg.__pendingSeizures || [];
+          gg.__pendingSeizures.push({ title: p.title, value: V, balance: B });
           gg.owned = (gg.owned || []).filter(function (x) { return x !== p; });
           try { if (window.__mailAdd) window.__mailAdd('البنك استولى على ' + p.title, '<p class="muted" style="font-size:12.5px;line-height:1.85">البنك استولى على ' + p.title + ' بعد 3 أقساط متأخرة — ضاع المقدم والعقار.</p>', gg.day || 1); } catch (eM) { }
           try { event('البنك استولى على ' + p.title + ' بعد 3 أقساط متأخرة.'); } catch (eV) { }
@@ -8730,6 +8687,24 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     return { posted: posted };
   };
 
+  /* SEIZURES SETTLE HERE, after the tick: asset out at book value, loan closed, shortfall kept as debt. */
+  window.__processPendingSeizures = function () {
+    var gg = G(); if (!gg || !gg.__pendingSeizures || !gg.__pendingSeizures.length) return { posted: 0 };
+    var pend = gg.__pendingSeizures; gg.__pendingSeizures = [];
+    var posted = 0;
+    pend.forEach(function (s) {
+      var V = Math.round((s.value || 0) * 100) / 100, B = Math.round((s.balance || 0) * 100) / 100;
+      try { window.post('ncbs', { label: 'مصادرة: خروج الأصل — ' + s.title, amount: V, dir: -1 }); posted++; } catch (e1) { }
+      try { window.post('ncbs', { label: 'مصادرة: سقوط الدين — ' + s.title, amount: Math.min(B, V), dir: -1 }); posted++; } catch (e2) { }
+      var short = Math.max(0, Math.round((B - V) * 100) / 100);
+      if (short > 0) {
+        gg.loan = Math.round(((gg.loan || 0) + short) * 100) / 100;
+        try { window.post('ncbs', { label: 'فرق سداد تمويل — ' + s.title, amount: short, dir: 1 }); posted++; } catch (e3) { }
+      }
+    });
+    return { posted: posted };
+  };
+
   /* CASH TRACING (diagnostic): every write to g.cash records before, after, the difference and the
      stack that made it, so a movement with no line can be found by measurement instead of guesswork. */
   window.__traceCash = function () {
@@ -8772,6 +8747,7 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
   setInterval(function () {
     try {
       var gg = G();
+      if (gg && !window.__monthBusy) { try { window.__processPendingSeizures && window.__processPendingSeizures(); } catch (eS) { } }
       if (gg && gg.__pendingSales && gg.__pendingSales.length && !window.__monthBusy) {
         window.__processPendingSales();
         try { save(); } catch (e) { }
