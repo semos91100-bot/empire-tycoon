@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · 2eb453b06b70</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · e0dc936a9964</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -557,7 +557,7 @@ function generateLead(){if(g.cash<300){toast('تحتاج 300 جنيه للتسو
 function buyProperty(id){let p=g.listings.find(x=>x.id===id);if(!p||!Number.isFinite(p.price)||p.price<=0){toast('العقار غير متاح');return}let price=p.price;if(g.cash<price){toast('رصيدك لا يكفي لشراء العقار');return}if(g.owned.some(x=>x.source===id)){toast('أنت تمتلك هذا العقار بالفعل');return}if(!confirm('شراء '+p.title+' مقابل '+fmt(price)+'؟'))return;g.cash-=price;g.owned.push({source:id,title:p.title,area:p.area,value:price,baseValue:price,rent:Math.round(price*.00035),maintenance:80,condition:80,marketTrend:0});tx('شراء '+p.title,price);event('اشتريت '+p.title+' في '+p.area+'. أصبح لديك أصل عقاري يدر إيجاراً شهرياً.');save();render();toast('تم شراء العقار وإضافته لمحفظتك')}
 function renovate(i){let p=g.owned[i];if(!p)return;if(g.cash<2500){toast('تحتاج 2,500 جنيه للتجديد');return}g.cash-=2500;p.value=Math.round(p.value*1.08);p.rent=Math.round(p.rent*1.15);p.condition=100;tx('تجديد '+p.title,2500);event('جددت '+p.title+' فزادت قيمته وإيراد إيجاره.');save();render();toast('اكتمل التجديد')}
 function hire(){if(g.staff.length>=4){toast('الحد الأقصى للفريق في هذه النسخة 4 موظفين');return}if(g.cash<1500){toast('تحتاج 1,500 جنيه لتعيين الموظف');return}g.cash-=1500;let names=['سارة – وسيطة عقارية','عمر – مسؤول مبيعات','نور – خدمة عملاء','يوسف – مدير تسويق'];let n=names[g.staff.length];g.staff.push(n);tx('تعيين '+n,1500);event('انضم '+n+' إلى فريق المكتب. زادت قدرتك على جذب العملاء.');save();render();toast('تم تعيين '+n)}
-function upgrade(){let ot=(g.officeTier||1);let cost=ot===1?8000:25000;if(ot>=3){toast('وصل المكتب لأعلى مستوى متاح حالياً');return}if(g.cash<cost){toast('رصيدك لا يكفي للترقية');return}g.cash-=cost;g.officeTier=ot+1;g.rep=Math.min(100,g.rep+5);tx('ترقية المكتب للمستوى '+g.officeTier,cost);event('تم تطوير المكتب إلى المستوى '+g.officeTier+'.');save();render();toast('تم تطوير المكتب')}
+function upgrade(){let ot=(g.officeTier||1);let cost=ot===1?8000:25000;if(ot>=3){toast('وصل المكتب لأعلى مستوى متاح حالياً');return}if(g.cash<cost){toast('رصيدك لا يكفي للترقية');return}g.cash-=cost;g.officeTier=ot+1;g.level=Math.max(g.level||1,g.officeTier);g.rep=Math.min(100,g.rep+5);tx('ترقية المكتب للمستوى '+g.officeTier,cost);event('تم تطوير المكتب إلى المستوى '+g.officeTier+'.');save();render();toast('تم تطوير المكتب')}
 function openVenture(type){let configs={hotel:{name:'إدارة فندق صغير',cost:120000,desc:'ادخل قطاع الضيافة وحقق دخلاً شهرياً أعلى.'},factory:{name:'ورشة تجهيز أثاث',cost:80000,desc:'نشاط إنتاجي صغير يجهز وحدات العقارات.'},trade:{name:'شركة تجارة مواد بناء',cost:60000,desc:'شراء مواد بالجملة وبيعها بهامش ربح.'}};
 let c=configs[type];if(g.ventures?.includes(type)){toast('هذا المشروع مملوك بالفعل');return}if(netWorth()<100000||g.cash<c.cost){toast('تحتاج صافي ثروة 100 ألف وسيولة '+fmt(c.cost));return}
 if(!confirm('تأسيس '+c.name+' بتكلفة '+fmt(c.cost)+'؟'))return;g.cash-=c.cost;g.ventures=g.ventures||[];g.ventures.push(type);g.businessIncome=(g.businessIncome||0)+(type==='hotel'?850:type==='factory'?550:450);tx('تأسيس '+c.name,c.cost);event('أسست '+c.name+'. بدأت إمبراطوريتك تتوسع خارج الوساطة العقارية.');save();render();toast('تم تأسيس المشروع')}
@@ -616,7 +616,7 @@ function newGame(){if(confirm('سيتم حذف تقدمك الحالي نهائ�
 function render(){
 if(!g)return;
 $('day').textContent='اليوم '+g.day;$('playerSub').textContent=(g.name?g.name+' • ':'')+g.office;$('hello').textContent='أهلاً يا '+g.name;$('rankline').textContent=levelName()+' • المستوى '+g.level;
-$('cash').textContent=fmt(g.cash);$('net').textContent=fmt(netWorth());$('rep').textContent=g.rep+' / 100';$('income').textContent=fmt((dailyIncome()+(g.businessIncome||0))*30);$('dailyCost').textContent=fmt(dailyCost());$('officeTier').textContent='مكتب مستوى '+g.level;
+$('cash').textContent=fmt(g.cash);$('net').textContent=fmt(netWorth());$('rep').textContent=g.rep+' / 100';$('income').textContent=fmt((dailyIncome()+(g.businessIncome||0))*30);$('dailyCost').textContent=fmt(dailyCost());$('officeTier').textContent='مكتب مستوى '+Math.max(g.level||1,g.officeTier||1);
 $('goal').textContent=g.sales===0?(g.leads.some(x=>x.met)?'أغلق أول صفقة عقارية':'قابل أول عميل محتمل'):(g.owned.length===0?'اشترِ أول عقار لحسابك':'وسّع شركتك واستثمر في قطاع جديد');
 $('goalText').textContent=g.sales===0?'تعرّف على عميل، اختر العقار المناسب، وابدأ التفاوض حتى تحصل على عمولتك.':'استخدم أرباح الوساطة لشراء الأصول وتطوير المكتب وتأسيس مشاريع جديدة.';
 $('events').innerHTML=g.events.slice(0,5).map(x=>'<div class="feed">'+esc(x)+'</div>').join('');$('officeName').textContent=g.office;$('upgradeCost').textContent=fmt(g.level===1?8000:25000);
@@ -1366,7 +1366,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="2eb453b06b70";</script>
+<script>window.__DIR="A";window.__BUILD="e0dc936a9964";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -1715,26 +1715,43 @@ refill();render();
     var bar = document.createElement('div'); bar.className = 'segbar';
     bar.innerHTML = defs.map(function (d, i) { return '<button class="seg' + (i === 0 ? ' active' : '') + '" data-seg="' + i + '">' + d.label + '</button>'; }).join('');
     if (hero && hero.nextSibling) host.insertBefore(bar, hero.nextSibling); else host.insertBefore(bar, host.firstChild);
+    /* RESOLVE THE PANELS ON EVERY SWITCH. The panels were looked up once, when the bar was built, so
+       every card another module injects afterwards (البورصة المصرية, سوق الذهب, العملات) was in no list:
+       pressing ذهب or عملات moved the highlight and left the بورصة card on screen. */
     function apply(i) {
-      defs.forEach(function (d, j) { d.nodes.forEach(function (n) { if (n) n.style.display = (i === j) ? '' : 'none'; }); });
+      defs.forEach(function (d, j) {
+        var ns = [];
+        (d.texts || []).forEach(function (t) { var c = cardByText(host, t); if (c && ns.indexOf(c) < 0) ns.push(c); });
+        (d.nodes || []).forEach(function (n) { if (n && ns.indexOf(n) < 0) ns.push(n); });
+        ns.forEach(function (n) { n.style.display = (i === j) ? '' : 'none'; });
+      });
       [].forEach.call(bar.children, function (b, k) { b.classList.toggle('active', k === i); });
     }
+    var cur = 0;
     bar.addEventListener('click', function (e) {
       var b = e.target.closest('[data-seg]'); if (!b) return;
-      apply(+b.dataset.seg); window.scrollTo(0, 0);
+      cur = +b.dataset.seg; apply(cur); window.scrollTo(0, 0);
     });
-    apply(0);
+    apply(cur);
+    /* CARDS THAT ARRIVE LATE. A panel injected after the bar was built (السوق السوداء, سوق الذهب) was
+       never hidden, so it showed on whichever tab was open. Every repaint re-applies the current tab. */
+    var _r = window.render;
+    if (typeof _r === 'function' && !window.__segWrapped) {
+      window.__segWrapped = 1;
+      window.render = function () { var r = _r.apply(this, arguments); try { apply(cur); } catch (e) { } return r; };
+    }
+    setTimeout(function () { try { apply(cur); } catch (e) { } }, 1200);
   }
   function buildSegments() {
     var m = document.getElementById('market');
     if (m && !m.querySelector('.segbar')) {
       var st = m.querySelector('.stats');
       segment('market', [
-        { label: 'بورصة', nodes: [cardByText(m, 'شركات البورصة المصرية'), cardByText(m, 'البورصات العالمية')] },
-        { label: 'بنك', nodes: [cardByText(m, 'البنوك المصرية')] },
-        { label: 'عملات', nodes: [cardByText(m, 'العملات الأجنبية')] },
-        { label: 'ذهب', nodes: [cardByText(m, 'سوق الذهب')] },
-        { label: 'مخاطر', nodes: [cardByText(m, 'السوق السوداء'), cardByText(m, 'مواقف السوق'), cardByText(m, 'النصب والاحتيال'), cardByText(m, 'الشركات المنافسة')] }
+        { label: 'بورصة', texts: ['شركات البورصة المصرية', 'البورصات العالمية', 'البورصة المصرية'] },
+        { label: 'بنك', texts: ['البنوك المصرية', 'التمويل والبنوك'] },
+        { label: 'عملات', texts: ['العملات الأجنبية', 'العملات'] },
+        { label: 'ذهب', texts: ['سوق الذهب', 'الذهب'] },
+        { label: 'مخاطر', texts: ['السوق السوداء', 'مواقف السوق', 'النصب والاحتيال', 'الشركات المنافسة'] }
       ]);
     }
     var p = document.getElementById('properties');
@@ -3342,7 +3359,7 @@ refill();render();
     if (/أرض|ارض/.test(t)) return 'land';
     if (/مخزن/.test(t)) return 'warehouse';
     if (/برج|كومباوند/.test(t)) return 'tower';
-    if (/شقة/.test(t)) return 'apartment';
+    if (/شقة|استوديو|غرفة وصالة|حجرة/.test(t)) return 'apartment';
     return null;
   }
   function pickType(price, city) {
@@ -4722,17 +4739,20 @@ refill();render();
     hard: { ar: 'مفاوض صعب', note: 'بيعدّل كل جنيه، وبيمشي لو حس إنك بتضغط عليه.' },
     first: { ar: 'أول مرة يشتري', note: 'محتاج طمأنة، وبيتحرك بالسعر أكتر من المنطقة.' }
   };
-  var TYPE_AR = { flat: 'شقة', villa: 'فيلا', land: 'أرض', hotel: 'فندق', shop: 'محل', store: 'مخزن' };
+  var TYPE_AR = { flat: 'شقة', apartment: 'شقة', villa: 'فيلا', land: 'أرض', hotel: 'فندق', shop: 'محل', store: 'مخزن' };
 
   /* a warehouse is not a flat: the title decides before any default does */
   function typeOf(p) {
-    var t = (p.title || '') + ' ' + (p.kind || '') + ' ' + (p.type || '');
+    /* THE TITLE DECIDES, THE STORED TYPE ONLY FALLS BACK. The type field is a stamp and it can be
+       wrong: a unit titled «استوديو 32 متر — فيصل» carried type 'hotel', so the match line called a
+       studio a hotel and told the player it matched a hotel brief. */
+    var t = (p.title || '') + ' ' + (p.kind || '');
     if (/فندق|hotel|منتجع/.test(t)) return 'hotel';
     if (/مخزن|مستودع|هناجر|مصنع|معرض|ورشة/.test(t)) return 'store';
     if (/فيلا|توين/.test(t)) return 'villa';
     if (/أرض|قطعة|أراضي/.test(t)) return 'land';
     if (/محل|تجاري|مكتب/.test(t)) return 'shop';
-    if (p.type && TYPE_AR[p.type]) return p.type;
+    if (p.type && TYPE_AR[p.type]) return (p.type === 'apartment' ? 'flat' : p.type);
     return 'flat';
   }
 
@@ -5086,6 +5106,17 @@ refill();render();
       if (at < 0 && b.prop) { for (var q2 = 0; q2 < gg.owned.length; q2++) { var u = gg.owned[q2]; if (u && u.title === b.prop.title && u.value === b.prop.value && (u.source || '') === (b.prop.source || '')) { at = q2; break; } } }
       if (at >= 0) gg.owned.splice(at, 1); }
     else { var l = (gg.listings || []).filter(function (x) { return x === b.prop; })[0]; if (l) l.closed = true; }
+    /* THE CLIENT WHO CLOSED IS FINISHED. His file stayed open, so a rival could «steal» him after the
+       deal was signed and the feed printed a steal for a client who had just bought. */
+    try {
+      var __books = [(gg.leads || []), ((gg.monthlife && gg.monthlife.clients) || [])];
+      __books.forEach(function (arr) {
+        arr.forEach(function (l) {
+          if (!l || !b.id || l.id !== b.id) return;
+          l.closed = true; l.met = true; l.outcome = 'won';
+        });
+      });
+    } catch (eC) { }
     gg.cash += commission;
     gg.commissions = (gg.commissions || 0) + commission;
     gg.sales = (gg.sales || 0) + 1; gg.periodSales = (gg.periodSales || 0) + 1;
