@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · c8d76e1db18a</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · 24015f4dc39e</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -459,7 +459,7 @@ const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(n).toLocaleString('en-US')+' ج.م';
 const base={
  name:'',office:'مكتب النخبة العقاري',cash:150000,rep:5,day:1,level:1,sales:0,commissions:0,
- staff:[],owned:[],leads:[],known:[],loan:0,loanBank:'',loanRate:0.003,stocks:{COMI:123,ETEL:137,SWDY:109,TMGH:83,ORAS:705,QNBE:55,EGAL:269,EAST:34,MFPC:35,HRHO:25,FWRY:17,EFIH:24,ABUK:67,PHDC:11,JUFO:20,ADIB:48,AMOC:11,SKPC:15,EMFD:16,GBCO:17},shares:{},globalStocks:{AAPL:190,MSFT:420,NVDA:125,AMZN:185,GOOGL:175,META:560,KO:62,TSLA:330,TSM:190,ORCL:180,TM:185,SONY:24,SHEL:32,HSBC:52},globalShares:{},fx:{USD:50,EUR:54,GBP:63,CHF:56,JPY:0.34,SAR:13.33,AED:13.62,KWD:163},fxHoldings:{},gold:{price:4200,grams:0},fraud:{cases:0,heat:0,stolen:0,reported:0,scammed:0},marketDay:1,competitors:[],nextCompetitorId:1,events:['افتتحت مكتبك العقاري الصغير في القاهرة. أمامك فرصة لبناء اسمك في السوق.'],
+ staff:[],owned:[],leads:[],known:[],loan:0,loanBank:'',loanRate:0.0006,stocks:{COMI:123,ETEL:137,SWDY:109,TMGH:83,ORAS:705,QNBE:55,EGAL:269,EAST:34,MFPC:35,HRHO:25,FWRY:17,EFIH:24,ABUK:67,PHDC:11,JUFO:20,ADIB:48,AMOC:11,SKPC:15,EMFD:16,GBCO:17},shares:{},globalStocks:{AAPL:190,MSFT:420,NVDA:125,AMZN:185,GOOGL:175,META:560,KO:62,TSLA:330,TSM:190,ORCL:180,TM:185,SONY:24,SHEL:32,HSBC:52},globalShares:{},fx:{USD:50,EUR:54,GBP:63,CHF:56,JPY:0.34,SAR:13.33,AED:13.62,KWD:163},fxHoldings:{},gold:{price:4200,grams:0},fraud:{cases:0,heat:0,stolen:0,reported:0,scammed:0},marketDay:1,competitors:[],nextCompetitorId:1,events:['افتتحت مكتبك العقاري الصغير في القاهرة. أمامك فرصة لبناء اسمك في السوق.'],
  ledger:[{day:1,label:'رأس المال الابتدائي',amount:150000,type:'in'}],
  listings:[
  {id:1,title:'شقة 3 غرف',area:'مدينة نصر – القاهرة',price:800000,commission:16000,kind:'سكني',owner:'أستاذ سامح',need:'سكن عائلي'},
@@ -494,7 +494,7 @@ function initGameData(){
  g.stocks=g.stocks||{};
  if(g.stocks.NILE!==undefined){g.stocks={...Object.fromEntries(STOCKS.map(x=>[x[0],x[3]])),...g.stocks};delete g.stocks.NILE;delete g.stocks.REDSEA;delete g.stocks.CAIRO}
  STOCKS.forEach(x=>{if(!Number.isFinite(g.stocks[x[0]]))g.stocks[x[0]]=x[3]});
- g.shares=g.shares||{};g.loanBank=g.loanBank||'';g.loanRate=Number.isFinite(g.loanRate)&&g.loanRate>0?g.loanRate:0.003;
+ g.shares=g.shares||{};g.loanBank=g.loanBank||'';g.loanRate=Number.isFinite(g.loanRate)&&g.loanRate>0?g.loanRate:0.0006;
  g.competitors=Array.isArray(g.competitors)?g.competitors:[];g.nextCompetitorId=g.nextCompetitorId||1;
  if(!g.competitors.length){for(let i=0;i<12;i++)addCompetitor(false)}
  g.globalStocks=g.globalStocks||{};GLOBAL_STOCKS.forEach(x=>{if(!Number.isFinite(g.globalStocks[x[0]]))g.globalStocks[x[0]]={AAPL:190,MSFT:420,NVDA:125,AMZN:185,GOOGL:175,META:560,KO:62,TSLA:330,TSM:190,ORCL:180,TM:185,SONY:24,SHEL:32,HSBC:52,BMW:90,MBG:65,SIE:180,AZN:75,NESN:110,7203:190,6758:25,7974:65}[x[0]]});
@@ -561,7 +561,7 @@ function upgrade(){let ot=(g.officeTier||1);let cost=ot===1?8000:25000;if(ot>=3)
 function openVenture(type){let configs={hotel:{name:'إدارة فندق صغير',cost:120000,desc:'ادخل قطاع الضيافة وحقق دخلاً شهرياً أعلى.'},factory:{name:'ورشة تجهيز أثاث',cost:80000,desc:'نشاط إنتاجي صغير يجهز وحدات العقارات.'},trade:{name:'شركة تجارة مواد بناء',cost:60000,desc:'شراء مواد بالجملة وبيعها بهامش ربح.'}};
 let c=configs[type];if(g.ventures?.includes(type)){toast('هذا المشروع مملوك بالفعل');return}if(netWorth()<100000||g.cash<c.cost){toast('تحتاج صافي ثروة 100 ألف وسيولة '+fmt(c.cost));return}
 if(!confirm('تأسيس '+c.name+' بتكلفة '+fmt(c.cost)+'؟'))return;g.cash-=c.cost;g.ventures=g.ventures||[];g.ventures.push(type);g.businessIncome=(g.businessIncome||0)+(type==='hotel'?850:type==='factory'?550:450);tx('تأسيس '+c.name,c.cost);event('أسست '+c.name+'. بدأت إمبراطوريتك تتوسع خارج الوساطة العقارية.');save();render();toast('تم تأسيس المشروع')}
-function advanceDay(){let cost=dailyCost(),inc=dailyIncome()+(g.businessIncome||0);let d0=g.cash;let real=0,paid=0;if(g.cash+inc<cost){event('عجز سيولة: مصاريف اليوم اتأجلت');g.cash=0;}else{g.cash+=inc-cost;}real=Math.round((g.cash-d0)*100)/100;paid=Math.round((inc-real)*100)/100;tx('دخل الإيجارات والمشاريع',inc,'in');var __upk=g.owned.reduce(function(a,p){return a+((p.deliverIn>0)?0:(p.maintenance||0))},0);var __upPay=Math.min(paid,__upk);if(__upPay>0)tx('صيانة الأصول',__upPay);var __ops=paid-__upPay;if(__ops>0)tx('مصاريف تشغيل ورواتب',__ops);g.day++;updateMarket();if(g.cash>7000&&Math.random()<.06&&typeof window.feedPush==='function'){window.feedPush({cat:'market',title:'عرض استثماري مشبوه',desc:'وسيط مجهول بيعرض عائد كبير في وقت قصير. لو دخلت، الخسارة ممكنة — القرار قرارك.',opts:[{label:'ادخل بـ 5,000 ج.م',key:'scamRisk'},{label:'ارفض العرض',key:'refuse'}]});}if(false){let loss=0;event('تعرضت للاحتيال في صفقة استثمارية وخسرت '+fmt(loss)+'. يمكنك الإبلاغ ومحاولة استرداد جزء من المبلغ.');}if(g.loan>0){let interest=Math.ceil(g.loan*(g.loanRate||.003));g.loan+=interest;tx('فوائد القرض اليومية',interest,'out',1);event('أضيفت فوائد يومية للقرض بقيمة '+fmt(interest)+'.')}if(g.day%7===0){let bonus=g.rep*35;g.cash+=bonus;if(bonus>0)tx('مكافأة السمعة الأسبوعية',bonus,'in');event('سمعتك في السوق جلبت لك إحالات وعملاء جدد بقيمة '+fmt(bonus)+'.')}
+function advanceDay(){let cost=dailyCost(),inc=dailyIncome()+(g.businessIncome||0);let d0=g.cash;let real=0,paid=0;if(g.cash+inc<cost){event('عجز سيولة: مصاريف اليوم اتأجلت');g.cash=0;}else{g.cash+=inc-cost;}real=Math.round((g.cash-d0)*100)/100;paid=Math.round((inc-real)*100)/100;tx('دخل الإيجارات والمشاريع',inc,'in');var __upk=g.owned.reduce(function(a,p){return a+((p.deliverIn>0)?0:(p.maintenance||0))},0);var __upPay=Math.min(paid,__upk);if(__upPay>0)tx('صيانة الأصول',__upPay);var __ops=paid-__upPay;if(__ops>0)tx('مصاريف تشغيل ورواتب',__ops);g.day++;updateMarket();if(g.cash>7000&&Math.random()<.06&&typeof window.feedPush==='function'){window.feedPush({cat:'market',title:'عرض استثماري مشبوه',desc:'وسيط مجهول بيعرض عائد كبير في وقت قصير. لو دخلت، الخسارة ممكنة — القرار قرارك.',opts:[{label:'ادخل بـ 5,000 ج.م',key:'scamRisk'},{label:'ارفض العرض',key:'refuse'}]});}if(false){let loss=0;event('تعرضت للاحتيال في صفقة استثمارية وخسرت '+fmt(loss)+'. يمكنك الإبلاغ ومحاولة استرداد جزء من المبلغ.');}if(g.loan>0){let interest=Math.ceil(g.loan*(g.loanRate||.0006));g.loan+=interest;tx('فوائد القرض اليومية',interest,'out',1);event('أضيفت فوائد يومية للقرض بقيمة '+fmt(interest)+'.')}if(g.day%7===0){let bonus=g.rep*35;g.cash+=bonus;if(bonus>0)tx('مكافأة السمعة الأسبوعية',bonus,'in');event('سمعتك في السوق جلبت لك إحالات وعملاء جدد بقيمة '+fmt(bonus)+'.')}
 if(Math.random()<.28){let e=['ارتفع الطلب على الوحدات السكنية في القاهرة هذا الأسبوع.','أعلنت شركة تطوير عن مشروع جديد في الساحل الشمالي.','زيادة تكاليف الصيانة أثرت على بعض الملاك.','موسم السياحة يرفع الاهتمام بالعقارات الساحلية.'][Math.floor(Math.random()*4)];event('خبر السوق: '+e)}
 save();render();toast('السنة '+Math.floor((Math.floor(((g.day-1)/30))/12)+1)+' • شهر '+((Math.floor((g.day-1)/30))%12+1)+' • صافي حركة الشهر '+fmt((inc-cost)*30));if(Math.random()<.65)triggerMarketEvent()}
 function triggerMarketEvent(){
@@ -592,7 +592,7 @@ function updateMarket(){
  if(Math.random()<0.38)addCompetitor(true);
  if(Math.random()<0.07)addCompetitor(true);
  }}
-function takeLoan(){var loanCap=Math.round((50000+Math.round((g.rep||0)*3000)+(g.owned||[]).length*5000)*(g.legacy?1.2:1)*(1+0.03*((g.level||1)-1)));if(g.loan>=loanCap){toast('وصلت للحد الأقصى للقرض ('+fmt(loanCap)+')');return}const bank=$('bankSelect')?.value||BANKS[0];if(g.loan>0&&g.loanBank!==bank){toast('سدد التمويل الحالي قبل تغيير البنك');return}let amount=Math.min(10000,50000-g.loan);g.cash+=amount;g.loan+=amount;g.loanBank=bank;g.loanRate=0.003;tx('تمويل من '+bank,amount,'debt');event('حصلت على تمويل داخل اللعبة من '+bank+' بقيمة '+fmt(amount)+'.');save();render();toast('تم تسجيل التمويل')}
+function takeLoan(){var loanCap=Math.round((50000+Math.round((g.rep||0)*3000)+(g.owned||[]).length*5000)*(g.legacy?1.2:1)*(1+0.03*((g.level||1)-1)));if(g.loan>=loanCap){toast('وصلت للحد الأقصى للقرض ('+fmt(loanCap)+')');return}const bank=$('bankSelect')?.value||BANKS[0];if(g.loan>0&&g.loanBank!==bank){toast('سدد التمويل الحالي قبل تغيير البنك');return}let amount=Math.min(10000,50000-g.loan);g.cash+=amount;g.loan+=amount;g.loanBank=bank;g.loanRate=0.0006;tx('تمويل من '+bank,amount,'in');event('حصلت على تمويل داخل اللعبة من '+bank+' بقيمة '+fmt(amount)+'.');save();render();toast('تم تسجيل التمويل')}
 function repayLoan(){if(!g.loan){toast('ليس عليك قروض حالياً');return}let amount=Math.min(5000,g.loan,g.cash);if(amount<=0){toast('السيولة غير كافية للسداد');return}g.cash-=amount;g.loan-=amount;tx('سداد تمويل '+(g.loanBank||'البنك'),amount,'debt');if(g.loan===0)g.loanBank='';event('سددت '+fmt(amount)+' من المديونية البنكية.');save();render();toast('تم تسجيل السداد')}
 function tradeStock(code,side){let price=g.stocks[code],owned=(g.shares||{})[code]||0;if(!Number.isFinite(price))return;if(side==='buy'){if(g.cash<price*10){toast('السيولة لا تكفي لشراء 10 أسهم');return}g.cash-=price*10;g.shares[code]=owned+10;tx('شراء 10 أسهم '+code,price*10)}else{if(owned<10){toast('لا تملك 10 أسهم للبيع');return}g.cash+=price*10;g.shares[code]=owned-10;tx('بيع 10 أسهم '+code,price*10,'in')}save();render();toast(side==='buy'?'تم شراء الأسهم':'تم بيع الأسهم')}
 function globalExchange(code){return ['AAPL','MSFT','NVDA','AMZN','GOOGL','META','TSLA'].includes(code)?'NASDAQ':(['KO','ORCL','HSBC','TSM'].includes(code)?'NYSE':(['BMW','MBG','SIE','NESN'].includes(code)?'Frankfurt / SIX':(['AZN','SHEL'].includes(code)?'London / NYSE ADR':'Tokyo / NYSE ADR')))}
@@ -612,7 +612,7 @@ function renderMarket(){if(!$('stockList'))return;$('loanValue').textContent=fmt
 function closeDialog(){$('dialog').style.display='none'}
 function exportSave(){let blob=new Blob([JSON.stringify(g,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='empire-tycoon-save.json';a.click();URL.revokeObjectURL(a.href);toast('تم تجهيز النسخة الاحتياطية')}
 function importSave(e){let f=e.target.files[0];if(!f)return;if(f.size>2*1024*1024){toast('حجم ملف الحفظ أكبر من المسموح');e.target.value='';return}let r=new FileReader();r.onload=()=>{try{let data=JSON.parse(r.result);if(!validSave(data))throw Error('invalid');if(data&&typeof data.age==='number'&&typeof data.birthDay==='number'&&data.__cal!=='y360'){data.birthDay=data.day-(data.age-25)*360;data.__cal='y360'};g={...fresh(),...data};save();render();$('intro').style.display='none';toast('تم استيراد الحفظ بنجاح')}catch(err){toast('ملف الحفظ غير صالح أو تالف')}e.target.value=''};r.onerror=()=>toast('تعذر قراءة الملف');r.readAsText(f)}
-function newGame(){if(confirm('سيتم حذف تقدمك الحالي نهائياً من هذا المتصفح. هل تريد المتابعة؟')){localStorage.removeItem('empire_tycoon_v2');location.reload()}}
+function newGame(){if(confirm('سيتم حذف تقدمك الحالي نهائياً من هذا المتصفح. هل تريد المتابعة؟')){try{localStorage.removeItem('empire_tycoon_v2');localStorage.removeItem('ledgerAll');localStorage.removeItem('stkIntro');}catch(e){}location.reload()}}
 function render(){
 if(!g)return;
 $('day').textContent='اليوم '+g.day;$('playerSub').textContent=(g.name?g.name+' • ':'')+g.office;$('hello').textContent='أهلاً يا '+g.name;$('rankline').textContent=levelName()+' • المستوى '+g.level;
@@ -1366,7 +1366,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="c8d76e1db18a";</script>
+<script>window.__DIR="A";window.__BUILD="24015f4dc39e";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -3309,17 +3309,17 @@ refill();render();
    swings with the market phase. */
 (function () {
   var TYPES = {
-    apartment: { ar: 'شقة سكنية', band: [600000, 3500000], yield: 0.00042, upkeep: 0.0009, liq: 5, sens: 1.0, cities: 'all' },
-    villa:     { ar: 'فيلا', band: [4000000, 25000000], yield: 0.00034, upkeep: 0.0016, liq: 3, sens: 1.1, cities: ['التجمع الخامس', 'الشيخ زايد', 'العلمين الجديدة', 'الغردقة', 'شرم الشيخ'] },
-    chalet:    { ar: 'شاليه ساحلي', band: [1500000, 9000000], yield: 0.00055, upkeep: 0.0013, liq: 3, sens: 1.6, cities: ['الغردقة', 'شرم الشيخ', 'الساحل الشمالي', 'الجونة', 'مرسى علم'] },
-    shop:      { ar: 'محل تجاري', band: [900000, 6000000], yield: 0.00075, upkeep: 0.0011, liq: 4, sens: 1.2, cities: 'all' },
-    office:    { ar: 'مكتب إداري', band: [1200000, 8000000], yield: 0.00062, upkeep: 0.0012, liq: 4, sens: 0.8, cities: ['القاهرة', 'التجمع الخامس', 'الشيخ زايد', 'الإسكندرية', 'المعادي'] },
-    land:      { ar: 'أرض فضاء', band: [500000, 12000000], yield: 0.00005, upkeep: 0.00025, liq: 1, sens: 1.35, cities: ['العلمين الجديدة', 'الساحل الشمالي', 'قنا', 'المنصورة', 'الغردقة', 'مرسى علم'] },
-    warehouse: { ar: 'مخزن ولوجستيات', band: [800000, 7000000], yield: 0.00080, upkeep: 0.0008, liq: 3, sens: 0.9, cities: ['الإسكندرية', 'المنصورة', 'قنا', 'القاهرة', 'السويس'] },
-    tower:     { ar: 'برج أو كومباوند', band: [8000000, 60000000], yield: 0.00048, upkeep: 0.0010, liq: 2, sens: 0.95, cities: ['القاهرة', 'التجمع الخامس', 'الشيخ زايد', 'العلمين الجديدة', 'الإسكندرية'] },
+    apartment: { ar: 'شقة سكنية', band: [600000, 3500000], yield: 0.00026111, upkeep: 0.0009, liq: 5, sens: 1.0, cities: 'all' },
+    villa:     { ar: 'فيلا', band: [4000000, 25000000], yield: 0.00026111, upkeep: 0.0016, liq: 3, sens: 1.1, cities: ['التجمع الخامس', 'الشيخ زايد', 'العلمين الجديدة', 'الغردقة', 'شرم الشيخ'] },
+    chalet:    { ar: 'شاليه ساحلي', band: [1500000, 9000000], yield: 0.00031944, upkeep: 0.0013, liq: 3, sens: 1.6, cities: ['الغردقة', 'شرم الشيخ', 'الساحل الشمالي', 'الجونة', 'مرسى علم'] },
+    shop:      { ar: 'محل تجاري', band: [900000, 6000000], yield: 0.00030556, upkeep: 0.0011, liq: 4, sens: 1.2, cities: 'all' },
+    office:    { ar: 'مكتب إداري', band: [1200000, 8000000], yield: 0.00027778, upkeep: 0.0012, liq: 4, sens: 0.8, cities: ['القاهرة', 'التجمع الخامس', 'الشيخ زايد', 'الإسكندرية', 'المعادي'] },
+    land:      { ar: 'أرض فضاء', band: [500000, 12000000], yield: 0.00019444, upkeep: 0.00025, liq: 1, sens: 1.35, cities: ['العلمين الجديدة', 'الساحل الشمالي', 'قنا', 'المنصورة', 'الغردقة', 'مرسى علم'] },
+    warehouse: { ar: 'مخزن ولوجستيات', band: [800000, 7000000], yield: 0.00033333, upkeep: 0.0008, liq: 3, sens: 0.9, cities: ['الإسكندرية', 'المنصورة', 'قنا', 'القاهرة', 'السويس'] },
+    tower:     { ar: 'برج أو كومباوند', band: [8000000, 60000000], yield: 0.00026944, upkeep: 0.0010, liq: 2, sens: 0.95, cities: ['القاهرة', 'التجمع الخامس', 'الشيخ زايد', 'العلمين الجديدة', 'الإسكندرية'] },
     /* HOTELS: the biggest ticket in the game and the slowest to turn back into cash. The yield is
        declared at the market band's own ceiling, so the card shows what the month actually pays. */
-    hotel:     { ar: 'فندق', band: [45000000, 400000000], yield: 0.00026, upkeep: 0.0018, liq: 1, sens: 0.7, cities: ['الغردقة', 'شرم الشيخ', 'الجونة', 'مرسى علم', 'الساحل الشمالي', 'القاهرة'] }
+    hotel:     { ar: 'فندق', band: [45000000, 400000000], yield: 0.00036111, upkeep: 0.0018, liq: 1, sens: 0.7, cities: ['الغردقة', 'شرم الشيخ', 'الجونة', 'مرسى علم', 'الساحل الشمالي', 'القاهرة'] }
   };
   var PLACES = [
     ['القاهرة', 1.00, 1.00], ['التجمع الخامس', 1.35, 1.10], ['المعادي', 1.15, 0.95], ['مدينة نصر', 0.92, 1.05],
@@ -3345,16 +3345,13 @@ refill();render();
   function rentFor(price, type, area) {
     var t = TYPES[type] || TYPES.apartment;
     var pmx = placeMult(cityOf(area || ''));
+    /* EACH TYPE EARNS ITS OWN YIELD. The market band used to clamp every type onto one ceiling, so a
+       villa, a shop and a warehouse all paid the same 9.4% a year and the declared yields were a lie.
+       The declared number is the rent now; only a floor keeps a rent from collapsing to nothing. */
     var raw = Math.round((price || 0) * t.yield * pmx[2]);
-    /* the month clamps every rent into the market band (pipeline.normalize); the contract has to quote
-       that same clamped figure, or he signs on a number the month never pays */
     var band = window.__rentBand ? window.__rentBand(price) : null;
-    if (!band) {
-      var v = Math.round(price || 0);
-      band = { floor: Math.max(25, Math.round(v * 0.00020)), ceil: Math.max(30, Math.round(v * 0.00026)) };
-    }
-    if (!(raw >= band.floor)) raw = band.floor;
-    if (raw > band.ceil) raw = band.ceil;
+    var floor = band ? band.floor : Math.max(25, Math.round((price || 0) * 0.00002));
+    if (!(raw >= floor)) raw = floor;
     return raw;
   }
   window.__rentOf = function (price, type, area) { return rentFor(price, type, area); };
@@ -3707,6 +3704,13 @@ refill();render();
         (p.deliverIn > 0 ? chip('تسليم بعد ' + p.deliverIn + ' شهر', 'dn') : '') +
         (p.rentLocked > 0 ? chip('عقد ثابت ' + p.rentLocked + ' شهر', 'flat') : '') +
         (p.due > 0 ? chip('متبقي أقساط ' + Math.round(p.due), 'dn') : '') +
+        /* a hotel says how full it is and what a night goes for: a bigger hotel runs a little fuller */
+        (p.type === 'hotel' ? (function () {
+          var rooms = parseInt((String(p.title || '').match(/(\d+)\s*غرفة/) || [])[1], 10) || 40;
+          var occ = Math.min(88, 55 + Math.round(rooms / 4));
+          var night = Math.max(1, Math.round(((p.rent || 0) * 30) / (30 * rooms * (occ / 100))));
+          return chip('إشغال ' + occ + '% • ' + Math.round(night).toLocaleString('en-US') + ' ج.م/ليلة', 'up');
+        })() : '') +
         (p.saleIn > 0 ? chip('معروض للبيع • ' + p.saleIn + ' شهر', 'up') : '') +
         '<div class="csmall">صيانة ' + Math.round(p.maintenance * 30) + ' شهرياً • سيولة ' + t.liq + '/5</div>';
       var sell = document.createElement('button');
@@ -3851,10 +3855,42 @@ refill();render();
     if (s.biz[key]) { try { toast('المشروع مفتوح بالفعل'); } catch (e) { } return; }
     if (gg.cash < b.capital) { try { toast('محتاج ' + nf(b.capital) + ' ج.م لفتح ' + b.ar); } catch (e) { } return; }
     gg.cash -= b.capital;
-    s.biz[key] = { level: 1, months: 0, manager: false, hist: [] };
+    s.biz[key] = { level: 1, months: 0, manager: false, hist: [], invested: b.capital };
     try { tx('تأسيس ' + b.ar, b.capital); event('فتحت ' + b.ar + ' بـ ' + nf(b.capital) + ' ج.م — محتاج شهور تبدأ تربح.'); save(); } catch (e) { }
     try { renderBusiness(); } catch (e) { }
   };
+  /* SELLING A SIDE BUSINESS: the same 2.5% fee a development project pays, on the money that went in. */
+  window.swSell = function (key) {
+    var gg = G(), s = S(), b = BIZ[key], o = s && s.biz[key];
+    if (!gg || !o || !b) return;
+    var book = Math.round(o.invested || b.capital);
+    var fee = Math.round(book * 0.025), net = book - fee;
+    if (window.__sheet) {
+      var shown = window.__sheet({
+        eyebrow: 'بيع مشروع', title: b.ar,
+        rows: [['قيمة الدفتر (اللي دخل فيه)', nf(book) + ' ج.م'], ['سعي البيع 2.5%', '− ' + nf(fee) + ' ج.م'],
+               ['صافي في إيدك', nf(net) + ' ج.م', 'good'], ['الدخل الشهري هيتوقف', nf(b.income) + ' ج.م']],
+        go: 'بيع بصافي ' + nf(net) + ' ج.م',
+        onGo: function () { window.swSellGo(key); }
+      });
+      if (shown) return;
+    }
+    window.swSellGo(key);
+  };
+  window.swSellGo = function (key) {
+    var gg = G(), s = S(), b = BIZ[key], o = s && s.biz[key];
+    if (!gg || !o || !b) return;
+    var book = Math.round(o.invested || b.capital);
+    var fee = Math.round(book * 0.025), net = book - fee;
+    gg.cash += net;
+    try { tx('بيع ' + b.ar, book, 'in'); } catch (e) { }
+    try { tx('سعي بيع ' + b.ar + ' 2.5%', fee); } catch (e) { }
+    delete s.biz[key];
+    try { event('بعت ' + b.ar + ' بصافي ' + nf(net) + ' ج.م بعد سعي 2.5% — الدخل الشهري بتاعه وقف.'); save(); } catch (e2) { }
+    try { renderBusiness(); } catch (e3) { }
+    try { render(); } catch (e4) { }
+  };
+
   window.swManager = function (key) {
     var s = S(), b = BIZ[key], o = s && s.biz[key]; if (!o || !b) return;
     o.manager = !o.manager;
@@ -3866,7 +3902,7 @@ refill();render();
     if (o.level >= b.max) { try { toast('وصل لأقصى مستوى'); } catch (e) { } return; }
     var cost = Math.round(b.capital * 0.6 * o.level);
     if (gg.cash < cost) { try { toast('محتاج ' + nf(cost) + ' ج.م للتوسع'); } catch (e) { } return; }
-    gg.cash -= cost; o.level++;
+    gg.cash -= cost; o.level++; o.invested = Math.round((o.invested || 0) + cost);
     try { tx('توسيع ' + b.ar, cost); event('وسّعت ' + b.ar + ' للمستوى ' + o.level + '.'); save(); } catch (e) { }
     try { renderBusiness(); } catch (e) { }
   };
@@ -3950,7 +3986,8 @@ refill();render();
           '<span class="mvchg ' + (last >= 0 ? 'up' : 'dn') + '" style="font-variant-numeric:tabular-nums"><span dir="ltr">' + (last >= 0 ? '+' : '−') + nf(Math.abs(last)) + '</span>/شهر</span></div>' +
           '<div class="csmall">' + (o.manager ? 'مدير متعيّن' : 'بلا مدير — إنتاج 70%') + ' • ' + b.link + '</div>' +
           '<div class="grid2"><button class="btn alt smallbtn" onclick="swManager(\'' + k + '\')">' + (o.manager ? 'اسحب المدير' : 'عيّن مدير') + '</button>' +
-          '<button class="btn alt smallbtn" onclick="swUpgrade(\'' + k + '\')">توسيع</button></div></div>';
+          '<button class="btn alt smallbtn" onclick="swUpgrade(\'' + k + '\')">توسيع</button></div>' +
+          '<button class="btn alt smallbtn" style="width:100%;margin-top:4px" onclick="swSell(\'' + k + '\')">بيع المشروع</button></div>';
       });
     }
     box.innerHTML = h;
@@ -8128,7 +8165,7 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     if (amount <= 0) return _tl.apply(this, arguments);
     var bank = 'البنك';
     try { var s = document.getElementById('bankSelect'); if (s && s.value) bank = s.value; } catch (e) { }
-    var rate = 0.003;                                   /* the daily rate the game charges */
+    var rate = (gg && gg.loanRate) ? gg.loanRate : 0.0006;   /* the daily rate the game charges, read from the same field the month uses */
     var monthRate = Math.round((Math.pow(1 + rate, 30) - 1) * 1000) / 10;
     /* THE SHEET SHOWS THE DAILY CHARGE, NOT A MADE-UP MONTH. A fixed «first month» figure was wrong the
        moment the month rolled 31 days instead of 30 (the sheet said 900, the month charged 956). The
@@ -8364,6 +8401,75 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
       onGo: function () { withoutConfirm(function () { _so.apply(self, args); }); }
     });
     if (!ok) return _so.apply(this, arguments);
+  };
+
+  /* ---------- 5. the base venture (فندق صغير / ورشة / تجارة) ---------- */
+  var _ov = window.openVenture;
+  if (typeof _ov === 'function') window.openVenture = function (type) {
+    var gg = G();
+    var cfg = { hotel: { name: 'إدارة فندق صغير', cost: 120000, draw: 850 }, factory: { name: 'ورشة تجهيز أثاث', cost: 80000, draw: 550 }, trade: { name: 'شركة تجارة مواد بناء', cost: 60000, draw: 450 } }[type];
+    if (!cfg) return _ov.apply(this, arguments);
+    var self = this, args = arguments;
+    var ok = window.__sheet({
+      eyebrow: 'تأسيس مشروع', title: cfg.name,
+      rows: [['التكلفة', nf(cfg.cost) + ' ج.م'], ['الدخل الشهري', nf(cfg.draw) + ' ج.م', 'good'],
+             ['الكاش بعد التأسيس', nf(((gg || {}).cash || 0) - cfg.cost) + ' ج.م']],
+      note: 'المشروع بيدخل ضمن دخل الشهر، ومصاريفه في بند تشغيل المشاريع.',
+      go: 'أسّس بـ ' + nf(cfg.cost) + ' ج.م',
+      onGo: function () { withoutConfirm(function () { _ov.apply(self, args); }); }
+    });
+    if (!ok) return _ov.apply(this, arguments);
+  };
+
+  /* ---------- 6. selling a unit from the base list (3% fee) ---------- */
+  var _sp = window.sellProperty;
+  if (typeof _sp === 'function') window.sellProperty = function (i) {
+    var gg = G(), p = gg && (gg.owned || [])[i];
+    if (!p) return _sp.apply(this, arguments);
+    var v = Math.round((p.value || 0) * 0.97), fee = Math.round((p.value || 0) * 0.03);
+    var self = this, args = arguments;
+    var ok = window.__sheet({
+      eyebrow: 'بيع وحدة', title: p.title || 'وحدة',
+      rows: [['القيمة السوقية', nf(p.value) + ' ج.م'], ['مصاريف البيع 3%', '− ' + nf(fee) + ' ج.م'],
+             ['صافي في إيدك', nf(v) + ' ج.م', 'good'],
+             ['إيجار شهري هيتوقف', nf((p.rent || 0) * 30) + ' ج.م']],
+      note: (p.mortgage && p.mortgage.balance > 0) ? 'عليها تمويل: البيع بيسدد البنك الأول والباقي ليك.' : '',
+      go: 'بيع بصافي ' + nf(v) + ' ج.م',
+      onGo: function () { withoutConfirm(function () { _sp.apply(self, args); }); }
+    });
+    if (!ok) return _sp.apply(this, arguments);
+  };
+
+  /* ---------- 7. acquiring a competitor ---------- */
+  var _ac = window.acquire;
+  if (typeof _ac === 'function') window.acquire = function (id) {
+    var gg = G();
+    var c = gg && (gg.competitors || []).filter(function (x) { return x.id === id; })[0];
+    if (!c) return _ac.apply(this, arguments);
+    var cost = Math.round((c.capital || 0) * 1.5), inc = Math.round((c.capital || 0) * 0.004);
+    var self = this, args = arguments;
+    var ok = window.__sheet({
+      eyebrow: 'استحواذ', title: c.name || 'شركة منافسة',
+      rows: [['السعر', nf(cost) + ' ج.م'], ['الدخل اليومي بعد الاستحواذ', nf(inc) + ' ج.م', 'good'],
+             ['الكاش بعد الاستحواذ', nf(((gg || {}).cash || 0) - cost) + ' ج.م']],
+      go: 'استحوذ بـ ' + nf(cost) + ' ج.م',
+      onGo: function () { withoutConfirm(function () { _ac.apply(self, args); }); }
+    });
+    if (!ok) return _ac.apply(this, arguments);
+  };
+
+  /* ---------- 8. a new game: the confirm that wipes a save ---------- */
+  var _ng = window.newGame;
+  if (typeof _ng === 'function') window.newGame = function () {
+    var self = this, args = arguments;
+    var ok = window.__sheet({
+      eyebrow: 'لعبة جديدة', title: 'هيبدأ كل حاجة من الأول',
+      rows: [['الكاش الابتدائي', '150,000 ج.م'], ['الملف المحفوظ', 'بيتمسح نهائياً']],
+      note: 'مفيش رجوع بعد التأكيد.',
+      go: 'امسح وابدأ من جديد', cancel: 'رجوع',
+      onGo: function () { withoutConfirm(function () { _ng.apply(self, args); }); }
+    });
+    if (!ok) return _ng.apply(this, arguments);
   };
 })();
 </script></body></html>
