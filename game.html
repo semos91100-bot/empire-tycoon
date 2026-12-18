@@ -565,7 +565,8 @@ function upgrade(){let cost=g.level===1?8000:25000;if(g.level>=3){toast('وصل 
 function openVenture(type){let configs={hotel:{name:'إدارة فندق صغير',cost:120000,desc:'ادخل قطاع الضيافة وحقق دخلاً شهرياً أعلى.'},factory:{name:'ورشة تجهيز أثاث',cost:80000,desc:'نشاط إنتاجي صغير يجهز وحدات العقارات.'},trade:{name:'شركة تجارة مواد بناء',cost:60000,desc:'شراء مواد بالجملة وبيعها بهامش ربح.'}};
 let c=configs[type];if(g.ventures?.includes(type)){toast('هذا المشروع مملوك بالفعل');return}if(netWorth()<100000||g.cash<c.cost){toast('تحتاج صافي ثروة 100 ألف وسيولة '+fmt(c.cost));return}
 if(!confirm('تأسيس '+c.name+' بتكلفة '+fmt(c.cost)+'؟'))return;window.__mc?window.__mc(-c.cost):(g.cash-=c.cost);g.ventures=g.ventures||[];g.ventures.push(type);g.businessIncome=(g.businessIncome||0)+(type==='hotel'?850:type==='factory'?550:450);tx('تأسيس '+c.name,c.cost);event('أسست '+c.name+'. بدأت إمبراطوريتك تتوسع خارج الوساطة العقارية.');save();render();toast('تم تأسيس المشروع')}
-function advanceDay(){try{if(window.__installCashGate)window.__installCashGate()}catch(eG){}let cost=dailyCost(),inc=dailyIncome()+(g.businessIncome||0);let d0=g.cash;let real=0,paid=0;if(g.cash+inc<cost){var __short=Math.round(cost-inc-g.cash);try{tx('عجز الشهر — مصاريف اتأجلت',__short,'asset')}catch(e0){};real=-d0;paid=Math.round((inc-real)*100)/100;window.__mc?window.__mc(-g.cash):(g.cash=0);}else{/* the two halves are written below with their own lines */;}real=Math.round((g.cash-d0)*100)/100;paid=Math.round((inc-real)*100)/100;window.__mc?window.__mc(inc,'دخل الإيجارات والمشاريع','in'):tx('دخل الإيجارات والمشاريع',inc,'in');window.__mc?window.__mc(-paid,'مصاريف تشغيل ورواتب','out'):tx('مصاريف تشغيل ورواتب',paid);/* THE INSTALMENT IS PAID ON THE FIRST DAY OF THE MONTH, inside the day engine where every other money line of the month is written — so its cash, its interest and its principal all sit in the month's own block instead of drifting into the next one. */if(g.day%30===1){try{(g.owned||[]).forEach(function(p){if(!p.mortgage||!(p.mortgage.balance>0))return;var m=p.mortgage,pr=(m.principal!=null?m.principal:m.balance),it=Math.round(pr*0.001*100)/100,ins=Math.round(m.inst||0);if(!ins)return;if(g.cash<ins){m.missed=(m.missed||0)+1;return;}window.__mc?window.__mc(-ins,'قسط تمويل — '+p.title,'out'):(g.cash=Math.round((g.cash-ins)*100)/100);m.balance=Math.round((m.balance+it-ins)*100)/100;window.post('ncpnl',{label:'فايدة تمويل — '+p.title,amount:it,dir:-1});if(ins-it>0)window.post('ncbs',{label:'سداد تمويل — '+p.title,amount:Math.round((ins-it)*100)/100,dir:-1});m.missed=0;m.__dayCharged=1;if(m.balance<=0){delete p.mortgage;try{event('خلصت تمويل '+p.title+' — بقى ملكك بالكامل.')}catch(e){}}})}catch(eM){}}g.day++;updateMarket();if(g.cash>7000&&Math.random()<.025){let loss=Math.min(5000,Math.max(500,Math.round(g.cash*(.025+Math.random()*.035))));window.__mc?window.__mc(-loss,'خسارة بسبب عملية نصب','out'):(g.cash-=loss);g.fraud.scammed=(g.fraud.scammed||0)+loss;g.fraud.reported=(g.fraud.reported||0)+1;g.rep=Math.max(0,g.rep-2);event('تعرضت للاحتيال في صفقة استثمارية وخسرت '+fmt(loss)+'. يمكنك الإبلاغ ومحاولة استرداد جزء من المبلغ.');}if(g.loan>0){let interest=Math.ceil(g.loan*(g.loanRate||.0006));g.loan+=interest;tx('فوائد القرض اليومية',interest,'out',1);event('أضيفت فوائد يومية للقرض بقيمة '+fmt(interest)+'.')}if(g.day%7===0){let bonus=g.rep*35;window.__mc?window.__mc(bonus,'مكافأة السمعة الأسبوعية','in'):(g.cash+=bonus);event('سمعتك في السوق جلبت لك إحالات وعملاء جدد بقيمة '+fmt(bonus)+'.')}
+function advanceDay(){try{if(window.__installCashGate)window.__installCashGate()}catch(eG){}let cost=dailyCost(),inc=dailyIncome()+(g.businessIncome||0);let d0=g.cash;let real=0,paid=0;if(g.cash+inc<cost){var __short=Math.round(cost-inc-g.cash);try{tx('عجز الشهر — مصاريف اتأجلت',__short,'asset')}catch(e0){};real=-d0;paid=Math.round((inc-real)*100)/100;window.__mc?window.__mc(-g.cash):(g.cash=0);}else{/* the two halves are written below with their own lines */;}real=Math.round((g.cash-d0)*100)/100;paid=Math.round((inc-real)*100)/100;window.__mc?window.__mc(inc,'دخل الإيجارات والمشاريع','in'):tx('دخل الإيجارات والمشاريع',inc,'in');window.__mc?window.__mc(-paid,'مصاريف تشغيل ورواتب','out'):tx('مصاريف تشغيل ورواتب',paid);/* THE INSTALMENT IS PAID ON THE FIRST DAY OF THE MONTH, inside the day engine where every other money line of the month is written — so its cash, its interest and its principal all sit in the month's own block instead of drifting into the next one. *//* THE INSTALMENT IS CHARGED ONCE, IN __reconcileMortgages AT THE MONTH CLOSE — one place, one line,
+   one cash movement. The day engine no longer touches it, so it can never be charged twice or zero times. */g.day++;updateMarket();if(g.cash>7000&&Math.random()<.025){let loss=Math.min(5000,Math.max(500,Math.round(g.cash*(.025+Math.random()*.035))));window.__mc?window.__mc(-loss,'خسارة بسبب عملية نصب','out'):(g.cash-=loss);g.fraud.scammed=(g.fraud.scammed||0)+loss;g.fraud.reported=(g.fraud.reported||0)+1;g.rep=Math.max(0,g.rep-2);event('تعرضت للاحتيال في صفقة استثمارية وخسرت '+fmt(loss)+'. يمكنك الإبلاغ ومحاولة استرداد جزء من المبلغ.');}if(g.loan>0){let interest=Math.ceil(g.loan*(g.loanRate||.0006));g.loan+=interest;tx('فوائد القرض اليومية',interest,'out',1);event('أضيفت فوائد يومية للقرض بقيمة '+fmt(interest)+'.')}if(g.day%7===0){let bonus=g.rep*35;window.__mc?window.__mc(bonus,'مكافأة السمعة الأسبوعية','in'):(g.cash+=bonus);event('سمعتك في السوق جلبت لك إحالات وعملاء جدد بقيمة '+fmt(bonus)+'.')}
 if(Math.random()<.28){let e=['ارتفع الطلب على الوحدات السكنية في القاهرة هذا الأسبوع.','أعلنت شركة تطوير عن مشروع جديد في الساحل الشمالي.','زيادة تكاليف الصيانة أثرت على بعض الملاك.','موسم السياحة يرفع الاهتمام بالعقارات الساحلية.'][Math.floor(Math.random()*4)];event('خبر السوق: '+e)}
 save();render();toast('السنة '+Math.floor((Math.floor(((g.day-1)/30))/12)+1)+' • شهر '+((Math.floor((g.day-1)/30))%12+1)+' • صافي حركة الشهر '+fmt((inc-cost)*30));if(Math.random()<.65)triggerMarketEvent()}
 function triggerMarketEvent(){
@@ -661,7 +662,10 @@ function sellProperty(i){const p=g.owned[i];if(!p)return;
  if(window.__mc)window.__mc(gross);else g.cash+=gross;
  tx('بيع عقار '+p.title+' (صافي البيع)',gross,'in');
  if(payoff>0){if(window.__mc)window.__mc(-payoff);else g.cash-=payoff;tx('سداد تمويل عند البيع — '+p.title,payoff,'out');}
- tx((pl>=0?'ربح بيع — ':'خسارة بيع — ')+p.title,Math.abs(pl),pl>=0?'in':'out');
+ /* THE P&L ROW IS A MEMO, NOT CASH: the fee is already inside the net proceeds, so counting this row as
+    cash would deduct it a second time. It is posted non-cash, so the block's cash rows equal the money
+    that actually moved. */
+ try{window.post('ncpnl',{label:(pl>=0?'ربح بيع — ':'خسارة بيع — ')+p.title,amount:Math.abs(pl),dir:pl>=0?1:-1});}catch(ePL){ }
  event('بعت '+p.title+' مقابل '+fmt(gross)+(payoff?' وسددت تمويل '+fmt(payoff):'')+'.');
  save();render();toast('تم البيع — صافي كاش '+fmt(net));}
 const _props=renderProperties;renderProperties=function(){_props();if(g.owned.length)[...$('ownedList').children].forEach((d,i)=>d.insertAdjacentHTML('beforeend',`<button class="btn red" onclick="sellProperty(${i})">بيع العقار</button>`))};
@@ -1956,6 +1960,24 @@ refill();render();
           if (mLine === mEnd) __bl.push(e); else __rest.push(e);
         });
         if (__cap.length) { g.ledgerBook['m0'] = (g.ledgerBook['m0'] || []).concat(__cap); }
+        /* THE GUARD: a month whose cash moved by anything other than the sum of its own cash rows does not
+           close. It says the difference and where it came from, and the block is not archived. */
+        try {
+          var _rowsCash = 0;
+          __bl.forEach(function (e) {
+            if (!e || e.nc) return;
+            var a = Math.abs(Math.round((e.amount || 0) * 100) / 100);
+            if (e.type === 'in') _rowsCash += a; else if (e.type === 'out') _rowsCash -= a;
+          });
+          _rowsCash = Math.round(_rowsCash * 100) / 100;
+          var _mv = Math.round(((window.__cashDerive ? window.__cashDerive() : g.cash) - (cashOpen || 0)) * 100) / 100;
+          var _diff = Math.round((_mv - _rowsCash) * 100) / 100;
+          if (Math.abs(_diff) > 0.005) {
+            g.__cashBlocked = { move: _mv, rows: _rowsCash, diff: _diff, day: g.day };
+            try { toast('الشهر مااتقفلش: فرق ' + Math.round(_diff) + ' ج.م بين حركة الكاش وسطور البلوك'); } catch (eT2) { }
+            return;
+          }
+        } catch (eGuard) { }
         /* THE MONTH DOES NOT CLOSE ON AN UNCLASSIFIED CASH WRITE. The block is not archived, the error is
            printed on the ledger, and the source has to be classified before play moves on. */
         try {
@@ -8738,7 +8760,7 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
       if (!p || !p.mortgage) return;
       var m = p.mortgage;
       if (m.__paidMk === mk) return;                        /* once a month, per unit */
-      if (m.__dayCharged) { m.__paidMk = mk; return; }      /* the day engine already paid it */
+      /* the only charge point: the day engine no longer touches the instalment */
       var principal0 = (m.principal != null) ? m.principal : m.balance;
       var interest = Math.round(principal0 * 0.001 * 100) / 100;
       var inst = Math.round(m.inst || 0);
@@ -8766,9 +8788,9 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
         return;
       }
       var principalPart = Math.round((inst - interest) * 100) / 100;
-      gg.cash = Math.round((cash - inst) * 100) / 100;
       m.balance = Math.round(((m.balance || 0) + interest - inst) * 100) / 100;
-      try { window.post('capout', { label: 'قسط تمويل — ' + p.title, amount: inst }); posted++; } catch (e1) { }
+      /* one call moves the cash and writes the row it belongs to */
+      try { window.__mc(-inst, 'قسط تمويل — ' + p.title, 'out'); posted++; } catch (e1) { }
       try { window.post('ncpnl', { label: 'فايدة تمويل — ' + p.title, amount: interest, dir: -1 }); posted++; } catch (e2) { }
       if (principalPart > 0) { try { window.post('ncbs', { label: 'سداد تمويل — ' + p.title, amount: principalPart, dir: -1 }); posted++; } catch (e3) { } }
       m.missed = 0;
@@ -8897,9 +8919,13 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
   window.__cashDerive = function () {
     var gg = G(); if (!gg) return 0;
     var total = 0;
+    var seen = [];
     var add = function (rows) {
       (rows || []).forEach(function (e) {
         if (!e || e.nc) return;
+        /* the same row object can sit in the live ledger and in an archived block; it is counted once */
+        if (seen.indexOf(e) >= 0) return;
+        seen.push(e);
         var a = Math.abs(Math.round((e.amount || 0) * 100) / 100);
         if (e.type === 'in') total += a; else if (e.type === 'out') total -= a;
       });
