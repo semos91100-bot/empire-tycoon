@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · 42284aaa5295</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · b8fa4a341230</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -1390,7 +1390,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="42284aaa5295";</script>
+<script>window.__DIR="A";window.__BUILD="b8fa4a341230";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -1981,7 +1981,11 @@ refill();render();
             if (e.type === 'in') _rowsCash += a; else if (e.type === 'out') _rowsCash -= a;
           });
           _rowsCash = Math.round(_rowsCash * 100) / 100;
-          var _mv = Math.round(((window.__cashDerive ? window.__cashDerive() : g.cash) - (cashOpen || 0)) * 100) / 100;
+          /* the movement is this month's own rows: the cash before the month's first day against the
+             cash now. A row dated before the month cannot be counted into it. */
+          var _firstDay = (Math.floor(((typeof a !== 'undefined' && a && a.day ? a.day : (g.day || 1)) - 1) / 30) * 30) + 1;
+          var _openAt = window.__cashAt ? window.__cashAt(_firstDay) : (cashOpen || 0);
+          var _mv = Math.round(((window.__cashDerive ? window.__cashDerive() : g.cash) - _openAt) * 100) / 100;
           var _diff = Math.round((_mv - _rowsCash) * 100) / 100;
           if (Math.abs(_diff) > 0.005) {
             g.__cashBlocked = { move: _mv, rows: _rowsCash, diff: _diff, day: g.day };
@@ -8946,6 +8950,43 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     Object.keys(bk).forEach(function (k) { add(bk[k]); });
     return Math.round(total * 100) / 100;
   };
+  /* the cash as it stood BEFORE a given day: the same rows, filtered by their own day. The month's
+     movement is this at the month's first day against the total, so a row posted before the month began
+     can never be counted as this month's movement. */
+  window.__cashAt = function (dayLimit) {
+    var gg = G(); if (!gg) return 0;
+    var total = 0, seen = [];
+    var add = function (rows) {
+      (rows || []).forEach(function (e) {
+        if (!e || e.nc) return;
+        if (seen.indexOf(e) >= 0) return;
+        seen.push(e);
+        /* the opening capital is the starting position, not a month's movement, whatever day it carries */
+        if (/رأس المال/.test(e.label || '')) {
+          var ac = Math.abs(Math.round((e.amount || 0) * 100) / 100);
+          if (e.type === 'in') total += ac; else if (e.type === 'out') total -= ac;
+          return;
+        }
+        if ((e.day || 0) >= dayLimit) return;
+        var a = Math.abs(Math.round((e.amount || 0) * 100) / 100);
+        if (e.type === 'in') total += a; else if (e.type === 'out') total -= a;
+      });
+    };
+    add(gg.ledger);
+    var bk = gg.ledgerBook || {};
+    Object.keys(bk).forEach(function (k) { add(bk[k]); });
+    /* the opening capital sits in the «قبل أول شهر» block: it is the starting position, never a movement
+       of any month, so it counts as already-there when a month's movement is measured */
+    var cap = (gg.ledgerBook && gg.ledgerBook['m0']) || [];
+    cap.forEach(function (e) {
+      if (!e || e.nc) return;
+      if (seen.indexOf(e) >= 0) return;
+      var a2 = Math.abs(Math.round((e.amount || 0) * 100) / 100);
+      if (e.type === 'in') total += a2; else if (e.type === 'out') total -= a2;
+    });
+    return Math.round(total * 100) / 100;
+  };
+
   window.earn = function (amount, label) {
     var gg = G(); if (!gg) return;
     window.post('income', { label: label || 'دخل', amount: Math.abs(amount || 0) });
