@@ -452,7 +452,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 <button class="tab" data-id="ledger" onclick="nav('ledger')"><b>▥</b>الحسابات</button>
 </div></nav>
 <div class="toast" id="toast"></div>
-<div class="overlay" id="intro"><div class="modal"><div class="eyebrow">قصتك تبدأ من الصفر</div><h1>EMPIRE TYCOON</h1><p class="muted">أنت شاب بدأت مشروعك الخاص. استأجرت مكتباً صغيراً في القاهرة، ومعك رأس مال محدود. مهمتك أن تتعرف على الناس وتكسب ثقتهم وتغلق أول صفقة.</p><label class="muted">ما اسمك؟</label><input id="name" maxlength="24" placeholder="اكتب اسمك"><label class="muted">اسم مكتبك</label><input id="office" maxlength="32" value="مكتب النخبة العقاري"><button class="btn" onclick="begin()">ابدأ حياتك كرجل أعمال</button><div class="small">رأس المال: 15,000 جنيه • لا توجد مشتريات حقيقية أو أموال حقيقية داخل اللعبة.</div></div></div>
+<div class="overlay" id="intro"><div class="modal"><div class="eyebrow">قصتك تبدأ من الصفر</div><h1>EMPIRE TYCOON</h1><p class="muted">أنت شاب بدأت مشروعك الخاص. استأجرت مكتباً صغيراً في القاهرة، ومعك رأس مال محدود. مهمتك أن تتعرف على الناس وتكسب ثقتهم وتغلق أول صفقة.</p><label class="muted">ما اسمك؟</label><input id="name" maxlength="24" placeholder="اكتب اسمك"><label class="muted">اسم مكتبك</label><input id="office" maxlength="32" value="مكتب النخبة العقاري"><button class="btn" onclick="begin()">ابدأ حياتك كرجل أعمال</button><div class="small">رأس المال: 150,000 جنيه • لا توجد مشتريات حقيقية أو أموال حقيقية داخل اللعبة.</div></div></div>
 <div class="overlay" id="dialog" style="display:none"><div class="modal" id="dialogBody"></div></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -561,7 +561,7 @@ function upgrade(){let ot=(g.officeTier||1);let cost=ot===1?8000:25000;if(ot>=3)
 function openVenture(type){let configs={hotel:{name:'إدارة فندق صغير',cost:120000,desc:'ادخل قطاع الضيافة وحقق دخلاً شهرياً أعلى.'},factory:{name:'ورشة تجهيز أثاث',cost:80000,desc:'نشاط إنتاجي صغير يجهز وحدات العقارات.'},trade:{name:'شركة تجارة مواد بناء',cost:60000,desc:'شراء مواد بالجملة وبيعها بهامش ربح.'}};
 let c=configs[type];if(g.ventures?.includes(type)){toast('هذا المشروع مملوك بالفعل');return}if(netWorth()<100000||g.cash<c.cost){toast('تحتاج صافي ثروة 100 ألف وسيولة '+fmt(c.cost));return}
 if(!confirm('تأسيس '+c.name+' بتكلفة '+fmt(c.cost)+'؟'))return;g.cash-=c.cost;g.ventures=g.ventures||[];g.ventures.push(type);g.businessIncome=(g.businessIncome||0)+(type==='hotel'?850:type==='factory'?550:450);tx('تأسيس '+c.name,c.cost);event('أسست '+c.name+'. بدأت إمبراطوريتك تتوسع خارج الوساطة العقارية.');save();render();toast('تم تأسيس المشروع')}
-function advanceDay(){let cost=dailyCost(),inc=dailyIncome()+(g.businessIncome||0);let d0=g.cash;let real=0,paid=0;if(g.cash+inc<cost){event('عجز سيولة: مصاريف اليوم اتأجلت');g.cash=0;}else{g.cash+=inc-cost;}real=Math.round((g.cash-d0)*100)/100;paid=Math.round((inc-real)*100)/100;tx('دخل الإيجارات والمشاريع',inc,'in');var __upk=g.owned.reduce(function(a,p){return a+((p.deliverIn>0)?0:(p.maintenance||0))},0);var __upPay=Math.min(paid,__upk);if(__upPay>0)tx('صيانة الأصول',__upPay);var __ops=paid-__upPay;if(__ops>0)tx('مصاريف تشغيل ورواتب',__ops);g.day++;updateMarket();if(g.cash>7000&&Math.random()<.06&&typeof window.feedPush==='function'){window.feedPush({cat:'market',title:'عرض استثماري مشبوه',desc:'وسيط مجهول بيعرض عائد كبير في وقت قصير. لو دخلت، الخسارة ممكنة — القرار قرارك.',opts:[{label:'ادخل بـ 5,000 ج.م',key:'scamRisk'},{label:'ارفض العرض',key:'refuse'}]});}if(false){let loss=0;event('تعرضت للاحتيال في صفقة استثمارية وخسرت '+fmt(loss)+'. يمكنك الإبلاغ ومحاولة استرداد جزء من المبلغ.');}if(g.loan>0){let interest=Math.ceil(g.loan*(g.loanRate||.0006));g.loan+=interest;tx('فوائد القرض اليومية',interest,'out',1);event('أضيفت فوائد يومية للقرض بقيمة '+fmt(interest)+'.')}if(g.day%7===0){let bonus=g.rep*35;g.cash+=bonus;if(bonus>0)tx('مكافأة السمعة الأسبوعية',bonus,'in');event('سمعتك في السوق جلبت لك إحالات وعملاء جدد بقيمة '+fmt(bonus)+'.')}
+function advanceDay(){let cost=dailyCost(),inc=dailyIncome()+(g.businessIncome||0);let d0=g.cash;let real=0,paid=0;if(g.cash+inc<cost){var __short=Math.round(cost-inc-g.cash);try{tx('عجز الشهر — مصاريف اتأجلت',__short,'asset')}catch(e0){};g.cash=0;}else{g.cash+=inc-cost;}g.cash+=inc-cost;real=Math.round((g.cash-d0)*100)/100;paid=Math.round((inc-real)*100)/100;tx('دخل الإيجارات والمشاريع',inc,'in');var __upk=g.owned.reduce(function(a,p){return a+((p.deliverIn>0)?0:(p.maintenance||0))},0);var __upPay=Math.min(paid,__upk);if(__upPay>0)tx('صيانة الأصول',__upPay);var __ops=paid-__upPay;if(__ops>0)tx('مصاريف تشغيل ورواتب',__ops);g.day++;updateMarket();if(g.cash>7000&&Math.random()<.06&&typeof window.feedPush==='function'){window.feedPush({cat:'market',title:'عرض استثماري مشبوه',desc:'وسيط مجهول بيعرض عائد كبير في وقت قصير. لو دخلت، الخسارة ممكنة — القرار قرارك.',opts:[{label:'ادخل بـ 5,000 ج.م',key:'scamRisk'},{label:'ارفض العرض',key:'refuse'}]});}if(false){let loss=0;event('تعرضت للاحتيال في صفقة استثمارية وخسرت '+fmt(loss)+'. يمكنك الإبلاغ ومحاولة استرداد جزء من المبلغ.');}if(g.loan>0){let interest=Math.ceil(g.loan*(g.loanRate||.0006));g.loan+=interest;tx('فوائد القرض اليومية',interest,'out',1);event('أضيفت فوائد يومية للقرض بقيمة '+fmt(interest)+'.')}if(g.day%7===0){let bonus=g.rep*35;g.cash+=bonus;if(bonus>0)tx('مكافأة السمعة الأسبوعية',bonus,'in');event('سمعتك في السوق جلبت لك إحالات وعملاء جدد بقيمة '+fmt(bonus)+'.')}
 if(Math.random()<.28){let e=['ارتفع الطلب على الوحدات السكنية في القاهرة هذا الأسبوع.','أعلنت شركة تطوير عن مشروع جديد في الساحل الشمالي.','زيادة تكاليف الصيانة أثرت على بعض الملاك.','موسم السياحة يرفع الاهتمام بالعقارات الساحلية.'][Math.floor(Math.random()*4)];event('خبر السوق: '+e)}
 save();render();toast('السنة '+Math.floor((Math.floor(((g.day-1)/30))/12)+1)+' • شهر '+((Math.floor((g.day-1)/30))%12+1)+' • صافي حركة الشهر '+fmt((inc-cost)*30));if(Math.random()<.65)triggerMarketEvent()}
 function triggerMarketEvent(){
@@ -1926,12 +1926,16 @@ refill();render();
         if (__cap.length) { g.ledgerBook['m0'] = (g.ledgerBook['m0'] || []).concat(__cap); }
         g.ledgerBook[mk] = __bl;
         var keys = Object.keys(g.ledgerBook);
-        if (keys.length > 12) {
+        if (keys.length > 60) {
           /* 'm0' is the opening balance, not a month: it stays, and it never counts as an older month */
           var prune = keys.filter(function (k) { return k !== 'm0'; });
-          var drop = prune.slice(0, Math.max(0, prune.length - 12)), tot = 0;
+          var drop = prune.slice(0, Math.max(0, prune.length - 60)), tot = 0;
           drop.forEach(function (k) { (g.ledgerBook[k] || []).forEach(function (e) { tot += (e.type === 'in' ? (e.amount || 0) : -(e.amount || 0)); }); delete g.ledgerBook[k]; });
           g.ledgerOld = (g.ledgerOld || 0) + tot;
+          try {
+            g.ledgerBook['m_old'] = (g.ledgerBook['m_old'] || []).concat([{ day: g.day, label: 'شهور أقدم اتحفظت كإجمالي (' + drop.length + ' شهر)', amount: Math.abs(Math.round(tot)), type: (tot >= 0 ? 'in' : 'out'), nc: 0 }]);
+            g.ledgerBookLab = g.ledgerBookLab || {}; g.ledgerBookLab['m_old'] = 'أقدم من 60 شهر';
+          } catch (eO) { }
         }
         g.ledger = [];
         g.monthIn = 0; g.monthOut = 0;
@@ -2930,13 +2934,17 @@ refill();render();
   function monthBlock(label, list, rowLab) {
     /* the month's total is the whole month: the forty-row window below is what the screen draws, and
        summing it instead of the month is what made the header and its own first row disagree */
-    var net = 0;
-    (list || []).forEach(function (e) { if (!e.nc && (e.amount || 0) !== 0) net += (e.type === 'in' ? e.amount : -e.amount); });
+    /* THE HEADER IS THE SUM OF THE ROWS UNDER IT, cash and non-cash alike; the non-cash part is then
+       named on its own line, because a block whose total and rows disagree is a block nobody can audit. */
     var rs = fold(rowsOf(list));
+    var net = 0, nc = 0;
+    rs.forEach(function (e) { var v = (e.amount || 0); if (!v) return; if (e.nc) { nc += (e.type === 'in' ? v : -v); return; } net += (e.type === 'in' ? v : -v); });
+    var netAll = net + nc;
     if (!rs.length) return '';
     var h = '<div class="row" style="justify-content:space-between;border-bottom:1px solid #33222A;padding:8px 0 6px;margin-top:6px">' +
       '<b style="font-size:12px;color:#C9A24A">' + label + '</b>' +
-      '<span dir="ltr" style="font-size:12px;font-weight:700;color:' + (net >= 0 ? '#7EC089' : '#D97B6D') + '">' + (net >= 0 ? '+' : '') + money(net) + '</span></div>';
+      '<span dir="ltr" style="font-size:12px;font-weight:700;color:' + (netAll >= 0 ? '#7EC089' : '#D97B6D') + '">' + (netAll >= 0 ? '+' : '') + money(netAll) + '</span></div>' +
+      (nc ? '<div class="row" style="justify-content:space-between;padding:2px 0 4px"><span style="font-size:10px;color:#A5928F">منها غير نقدي (أصول/التزامات)</span><span dir="ltr" style="font-size:10px;color:#A5928F">' + (nc >= 0 ? '+' : '') + money(nc) + '</span></div>' : '');
     rs.forEach(function (e) {
       var inc = e.type === 'in';
       var dn = Math.max(1, parseInt(e.day || 1, 10) || 1);
@@ -3549,7 +3557,10 @@ refill();render();
          explain the balance. Written only now, once the unit is actually owned: a line for a purchase
          that failed is a phantom in the book. It is financing, not income: the month report keeps it
          out of the income cell. */
-      try { tx('تمويل بنكي لشراء ' + (l.title || 'وحدة'), loan, 'in'); } catch (e0) { }
+      /* THE LOAN IS NOT INCOME AND THE PRICE IS NOT PAID IN CASH: deposit out, loan a liability,
+       the unit an asset — three lines that reconcile to the cash movement. */
+    try { tx('تمويل بنكي (التزام) — ' + (l.title || 'وحدة'), loan, 'debt'); } catch (e0) { }
+    try { tx('مقدم شراء — ' + (l.title || 'وحدة'), down, 'out'); } catch (e0c) { }
       var p = gg.owned[gg.owned.length - 1];
       p.mortgage = { balance: total, inst: inst, missed: 0, principal: loan, down: down, doneAt: ((gg.monthlife && gg.monthlife.mcount) || 0) };
       /* ONE SCHEDULE. p.due is the old delivery-instalment field and its monthly tick charged a second
@@ -3561,7 +3572,7 @@ refill();render();
          is what left the bank's credit with no line behind it. */
       var line = null;
       (gg.ledger || []).forEach(function (e) { if (!line && /شراء/.test(e.label || '') && Math.abs((e.amount || 0) - l.price) < 1) line = e; });
-      if (line) { line.label = 'شراء ' + p.title + ' (كامل السعر)'; }
+      if (line) { line.label = 'شراء ' + p.title + ' (أصل)'; line.type = 'asset'; line.nc = 1; }
       try { event('تمويل ' + p.title + ': مقدم ' + down.toLocaleString('en-US') + '، المتبقي للبنك ' + total.toLocaleString('en-US') + '، القسط ' + inst.toLocaleString('en-US') + ' شهرياً'); } catch (e) { }
       if (window.__mlEnsure) window.__mlEnsure();
     } else {
@@ -3680,7 +3691,14 @@ refill();render();
       var rent = X.rentFor(l.price, l.type, l.area), up = X.maintFor(l.price, l.type, l.area);
       var box2 = document.createElement('div');
       box2.className = 'vartags';
-      box2.innerHTML = chip(t.ar, 'flat') + chip(d.ar, l.deal === 'cash' ? 'flat' : 'up') +
+      var hotelChip = '';
+      if (l.type === 'hotel') {
+        var rooms0 = parseInt((String(l.title || '').match(/(\d+)\s*غرفة/) || [])[1], 10) || 40;
+        var occ0 = Math.min(88, 55 + Math.round(rooms0 / 4));
+        var night0 = Math.max(1, Math.round((rent * 30) / (30 * rooms0 * (occ0 / 100))));
+        hotelChip = chip('إشغال ' + occ0 + '% • ' + Math.round(night0).toLocaleString('en-US') + ' ج.م/ليلة', 'up');
+      }
+      box2.innerHTML = chip(t.ar, 'flat') + hotelChip + chip(d.ar, l.deal === 'cash' ? 'flat' : 'up') +
         '<div class="csmall">إيجار متوقع ' + Math.round(rent*30) + ' شهرياً • صيانة ' + Math.round(up*30) + ' شهرياً • سيولة ' + t.liq + '/5</div>' +
         (d.desc ? '<div class="csmall">' + d.desc + '</div>' : '');
       var btn = card.querySelector('button');
@@ -4422,6 +4440,12 @@ refill();render();
   /* ---- consequences ---- */
   function repossess(gg, p) {
     gg.owned = gg.owned.filter(function (o) { return o !== p; });
+    /* THE UNIT CANNOT JUST DISAPPEAR: the asset leaves the book on its own line, the debt closes on
+       another, and the month's own ledger says what happened. Silence here reads as a bug. */
+    var lost = Math.round(p.value || 0);
+    var owed = Math.round((p.mortgage && p.mortgage.balance) || 0);
+    try { tx('مصادرة — ' + p.title + ' (خسارة الأصل)', lost, 'asset'); } catch (e0) { }
+    try { tx('إغلاق تمويل — ' + p.title, owed, 'debt'); } catch (e1) { }
     var line = 'البنك استولى على ' + p.title + ' بعد 3 أقساط متأخرة — ضاع المقدم والعقار.';
     ev(line);
     /* a unit cannot leave the portfolio without the player being told where he reads */
@@ -8268,16 +8292,23 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     window.__yearMode = 1;
     window.__noMonthEvent = false;      /* the events must still happen, they just must not stop the year */
     var start = { cash: gg.cash || 0, day: gg.day || 1, rep: gg.rep || 0, owned: (gg.owned || []).length, loan: gg.loan || 0 };
-    var inSum = 0, outSum = 0, done = 0, months = [];
+    var inSum = 0, outSum = 0, done = 0, months = [], stalled = 0;
     var mail0 = window.__mailAdd;
-    /* one report for the year, not twelve in the inbox */
-    window.__mailAdd = function () { return null; };
+    var kept = [];
+    /* one report for the year, not twelve in the inbox — but every other message still lands, because
+       swallowing them all is how a repossession went silent */
+    window.__mailAdd = function (subject, html, day) {
+      if (/تقرير الشهر/.test(String(subject || ''))) return null;
+      kept.push({ title: subject, html: html, day: day });
+      return mail0 ? mail0.apply(window, arguments) : null;
+    };
     var label = btn ? btn.textContent : '';
     function step() {
       if (done >= 12) return finish();
       var c0 = (G() || {}).cash || 0, d0 = (G() || {}).day || 1;
       try { window.advanceMonth(); } catch (e) { }
       var gg2 = G() || {};
+      if ((gg2.day || 0) === d0) stalled++;
       var d = (gg2.cash || 0) - c0;
       if (d >= 0) inSum += d; else outSum -= d;
       months.push({ from: d0, to: gg2.day || d0, cash: gg2.cash || 0 });
@@ -8293,17 +8324,35 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
       window.__fastMonth = wasFast;
       if (btn) btn.textContent = label || 'عدّي سنة ⏩';
       var g2 = G() || {};
-      var net = (g2.cash || 0) - start.cash;
-      var evs = (g2.events || []).length;
+      /* THE SUMMARY SUMS THE YEAR'S OWN LEDGER, not the cash deltas: a month that ran out of cash moved
+         nothing, so deltas reported «+0» for a year that paid twelve instalments. */
+      var yearIn = 0, yearOut = 0, ncIn = 0;
+      try {
+        var books = [].concat(g2.ledgerBook && g2.ledgerBook ? Object.keys(g2.ledgerBook).filter(function (k) { return k !== 'm0'; }).map(function (k) { return g2.ledgerBook[k]; }) : []);
+        books.forEach(function (list) {
+          (list || []).forEach(function (e) {
+            if (!e || !e.amount) return;
+            if (e.nc) { ncIn += 0; return; }
+            if (e.type === 'in') yearIn += e.amount; else yearOut += e.amount;
+          });
+        });
+      } catch (eY) { }
+      var net = yearIn - yearOut;
+      var debt = Math.round((g2.loan || 0) + (g2.owned || []).reduce(function (a, p) { return a + ((p.mortgage && p.mortgage.balance) || 0); }, 0));
+      var lostUnits = months.length ? 0 : 0;
+      try { lostUnits = (g2.events || []).filter(function (t) { return /استولى/.test(String(t || '')); }).length; } catch (eL) { }
       var h = '<div class="eyebrow">سنة كاملة</div><h2 style="font-size:17px;margin:4px 0 10px">ملخص السنة</h2>' +
-        '<div class="row"><span class="muted">الشهور</span><b dir="ltr">12</b></div>' +
+        '<div class="row"><span class="muted">الشهور</span><b dir="ltr">' + done + ' من 12</b></div>' +
+        (stalled ? '<div class="row"><span class="muted">شهور وقفت</span><b class="bad" dir="ltr">' + stalled + '</b></div>' : '') +
         '<div class="row"><span class="muted">الكاش أول السنة</span><b dir="ltr">' + nf(start.cash) + ' ج.م</b></div>' +
         '<div class="row"><span class="muted">الكاش آخر السنة</span><b dir="ltr">' + nf(g2.cash || 0) + ' ج.م</b></div>' +
-        '<div class="row"><span class="muted">الداخل خلال السنة</span><b class="good" dir="ltr">+' + nf(inSum) + ' ج.م</b></div>' +
-        '<div class="row"><span class="muted">الخارج خلال السنة</span><b class="bad" dir="ltr">-' + nf(outSum) + ' ج.م</b></div>' +
+        '<div class="row"><span class="muted">الداخل خلال السنة (من الدفتر)</span><b class="good" dir="ltr">+' + nf(yearIn) + ' ج.م</b></div>' +
+        '<div class="row"><span class="muted">الخارج خلال السنة (من الدفتر)</span><b class="bad" dir="ltr">-' + nf(yearOut) + ' ج.م</b></div>' +
         '<div class="row"><span class="muted">صافي السنة</span><b class="' + (net >= 0 ? 'good' : 'bad') + '" dir="ltr">' + (net >= 0 ? '+' : '') + nf(net) + ' ج.م</b></div>' +
         '<div class="row"><span class="muted">الأصول</span><b dir="ltr">' + (g2.owned || []).length + ' وحدة</b></div>' +
-        '<div class="row"><span class="muted">الديون</span><b dir="ltr">' + nf(g2.loan || 0) + ' ج.م</b></div>' +
+        '<div class="row"><span class="muted">الديون (قرض + تمويل الوحدات)</span><b dir="ltr">' + nf(debt) + ' ج.م</b></div>' +
+        (lostUnits ? '<div class="row"><span class="muted">وحدات اتصادرت</span><b class="bad" dir="ltr">' + lostUnits + '</b></div>' : '') +
+        (kept.length ? '<div class="muted" style="font-size:11.5px;line-height:1.8;margin-top:6px">رسائل الشهر اللي مش تقارير عادية نزلت في البريد زي ما هي: ' + kept.map(function (m) { return m.title; }).slice(0, 4).join(' • ') + '</div>' : '') +
         '<p class="muted" style="font-size:11.5px;line-height:1.85;margin-top:8px">كل شهر ليه سطره في الدفتر — السنة مش مدمجة في رقم واحد. الأقساط والفوايد والفواتير اتحسبت 12 مرة، والأحداث حصلت 12 مرة من غير ما توقف الشاشة.</p>';
       try {
         if (window.__mailAdd) window.__mailAdd('ملخص السنة', h, g2.day || 1);
@@ -8438,12 +8487,14 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
         ['السعر', nf(l.price) + ' ج.م'],
         ['المقدم (15%)', nf(down) + ' ج.م'],
         ['مبلغ البنك', nf(loan) + ' ج.م'],
+        ['فايدة ثابتة 12% على مبلغ البنك', '+ ' + nf(total - loan) + ' ج.م'],
         ['إجمالي المسدد للبنك', nf(total) + ' ج.م'],
-        ['القسط الشهري (120 شهر)', nf(inst) + ' ج.م'],
+        ['القسط الشهري (الإجمالي ÷ 120)', nf(inst) + ' ج.م'],
         ['إيجار شهري بعد الشراء', nf(rentM) + ' ج.م', 'good'],
         [gap >= 0 ? 'الفرق لصالحك' : 'الفرق عليك', nf(Math.abs(gap)) + ' ج.م', gap >= 0 ? 'good' : 'bad']
       ],
-      note: gap >= 0 ? 'الوحدة بتغطي قسطها من أول شهر.' : 'الوحدة مش بتغطي قسطها — الفرق بيتدفع من كاشك كل شهر.',
+      note: (gap >= 0 ? 'الوحدة بتغطي قسطها من أول شهر. ' : 'الوحدة مش بتغطي قسطها — الفرق بيتدفع من كاشك كل شهر. ') +
+        'الجدول ثابت: 12% فايدة على مبلغ البنك مرة واحدة، مش بتتراكم على الرصيد، والقسط = الإجمالي ÷ 120.',
       go: 'اشترِ بمقدم ' + nf(down) + ' ج.م',
       onGo: function () { withoutConfirm(function () { _vm.apply(self, args); }); }
     });
