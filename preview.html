@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · b2b042a8d095</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · 11a974a11f26</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -1366,7 +1366,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="b2b042a8d095";</script>
+<script>window.__DIR="A";window.__BUILD="11a974a11f26";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -2443,7 +2443,9 @@ refill();render();
       var rk2 = window.__contraRiskTxt ? window.__contraRiskTxt(name) : '';
       h += '<div class="citem"><div class="crow"><b>' + d[0] + '</b>' +
         '<span class="cp">' + nf(p) + '<i class="' + (chg >= 0 ? 'up' : 'dn') + '">' + (chg >= 0 ? '▲' : '▼') + Math.abs(chg * 100).toFixed(1) + '%</i></span>' +
-        '<button class="cbtn" onclick="contraOpen(\'' + name + '\')">تداول</button></div>' +
+        '<button class="cbtn" onclick="contraOpen(\'' + name + '\')">تداول</button>' +
+        '<button class="cbtn" onclick="contraRow(\'buy\',\'' + name + '\')">اشتري بكل المتاح</button>' +
+        '<button class="cbtn" onclick="contraRow(\'sell\',\'' + name + '\')">بيع الكل</button></div>' +
         '<div class="crow2">' + X.spark(hist, 56, 16, chg >= 0) +
         '<span class="csmall">$' + d[2] + ' • ' + rk2 + ' • ' + (q ? ('عندك ' + q + ' • متوسط ' + nf(avg) + ' • ' + (pl >= 0 ? 'ربح ' : 'خسارة ') + '<span class="' + (pl >= 0 ? 'good' : 'bad') + '">' + nf(Math.abs(pl)) + '</span>') : 'لا تملك شيئاً') + '</span></div></div>';
     }
@@ -2508,6 +2510,21 @@ refill();render();
     el.value = have; window.contraCalc();
   };
 
+  /* THE STOCK ROW'S TWO BUTTONS, ON THE ROW. «اشتري بكل المتاح» and «بيع الكل» existed only inside the
+     trade sheet, so the row itself could only open it. They act here through the same money path. */
+  window.contraRow = function (side, name) {
+    var c = C(), d = byName(name); if (!c || !d) return;
+    if ((g.rep || 0) < X.repFor(d[3])) { try { toast('مقفول: يحتاج سمعة ' + X.repFor(d[3])); } catch (e) { } return; }
+    cur = name;
+    var p = X.localPrice(d);
+    var q = side === 'buy' ? Math.floor((g.cash || 0) / p) : (c.hold[name] || 0);
+    if (q < 1) {
+      try { toast(side === 'buy' ? ('السيولة مش كافية لوحدة واحدة (' + nf(p) + ' ج.م)') : ('مفيش عندك من ' + d[0])); } catch (e) { }
+      return;
+    }
+    window.contraDo(side, q);
+  };
+
   window.contraCalc = function () {
     var box = document.getElementById('ccalc'), el = document.getElementById('cqty');
     if (!box || !el || !cur) return;
@@ -2522,10 +2539,11 @@ refill();render();
       (q * p > g.cash ? '<br>السيولة مش كافية للشراء.' : '');
   };
 
-  window.contraDo = function (side) {
+  window.contraDo = function (side, qty) {
     var c = C(), d = byName(cur); if (!d) return;
     if (g.police && g.police.quiet > 0) { try { toast('إنت هدّيت الحركة — مفيش تجارة ممنوعات لحد ما الشهرين يخلصوا'); } catch (e) { } return; }
-    var el = document.getElementById('cqty'), q = Math.max(0, Math.floor(+((el || {}).value) || 0));
+    var el = document.getElementById('cqty');
+    var q = (typeof qty === 'number' && qty > 0) ? Math.floor(qty) : Math.max(0, Math.floor(+((el || {}).value) || 0));
     if (!q) { try { toast('اكتب كمية'); } catch (e) { } return; }
     if (side === 'buy') {
       var p = X.localPrice(d), cost = q * p;
@@ -6602,7 +6620,7 @@ refill();render();
       '<div class="grid2" style="grid-template-columns:1fr 1fr 1fr;margin-top:7px">' +
       '<button class="btn alt smallbtn" onclick="__mktQty(1)">1</button>' +
       '<button class="btn alt smallbtn" onclick="__mktQty(10)">10</button>' +
-      '<button class="btn alt smallbtn" onclick="__mktQty(' + Math.max(1, maxQty) + ')">الكل</button></div>' +
+      '<button class="btn alt smallbtn" onclick="__mktQty(' + Math.max(1, maxQty) + ')">' + (mode === 'buy' ? 'اشتري بكل المتاح' : 'بيع الكل') + '</button></div>' +
       '<div id="mcalc" class="notice" style="margin-top:9px"></div>' +
       '<button class="btn green" style="height:46px" onclick="__mktDo(\'' + key + '\')">' + (mode === 'buy' ? 'اشتري' : 'بيع') + '</button>' +
       '<button class="btn alt" onclick="closeDialog()">إلغاء</button>';
