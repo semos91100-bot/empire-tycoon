@@ -8174,7 +8174,7 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     var h = '<div class="eyebrow">طلب تمويل</div><h2 style="font-size:17px;margin:4px 0 8px">' + bank + '</h2>' +
       '<div class="row"><span class="muted">المبلغ</span><b dir="ltr">' + nf(amount) + ' ج.م</b></div>' +
       /* «في اليوم» was rewritten to «في الشهر» by the month-language sweep, which made a 0.3% daily rate read as 0.3% a month next to a 9.4% month figure: a 30x lie on the sheet that decides the loan. */
-      '<div class="row"><span class="muted">الفايدة</span><b dir="ltr">' + (rate * 100).toFixed(1) + '% كل يوم</b></div>' +
+      '<div class="row"><span class="muted">الفايدة</span><b dir="ltr">' + (rate * 100).toFixed(2) + '% كل يوم</b></div>' +
       '<div class="row"><span class="muted">يعني في الشهر</span><b dir="ltr">≈' + monthRate + '%</b></div>' +
       '<div class="row"><span class="muted">الفايدة على المبلغ كل يوم</span><b dir="ltr">' + nf(dayCharge) + ' ج.م</b></div>' +
       '<div class="row"><span class="muted">إجمالي مديونيتك بعد الطلب</span><b dir="ltr">' + nf((gg.loan || 0) + amount) + ' ج.م</b></div>' +
