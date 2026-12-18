@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · 1df230e2971a</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V7.21 · 6380e8131a00</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -1366,7 +1366,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="1df230e2971a";</script>
+<script>window.__DIR="A";window.__BUILD="6380e8131a00";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -3419,6 +3419,10 @@ refill();render();
       p.rent = Math.round(p.value * t.yield * pmx[2]);
       p.maintenance = Math.max(1, Math.round(p.value * t.upkeep * (0.85 + pmx[1] * 0.15) / 30));
       p.deliverIn = p.deal === 'offplan' ? 3 + Math.floor(Math.random() * 7) : (p.deal === 'distress' ? 2 : 0);
+      /* ONE PRICE, ONE PAYMENT. buyProperty takes the full price from cash, so a unit bought that way
+         carries no balance; leaving `due` behind charged the same unit a second time. */
+      p.due = 0;
+      p.paid = Math.round(p.value);
       p.rentLocked = p.deal === 'tenanted' ? 12 : 0;
       p.paid = Math.round(p.value * d.upfront);
       p.due = Math.round(p.value * (1 - d.upfront));
@@ -3618,8 +3622,12 @@ refill();render();
      The purchase writes p.rent = value * type yield * place multiplier, so that is what the contract
      quotes — quoting buyProperty's flat 0.035% was the number that made the card look 690 light. */
   window.__rentOf = function (price, type, area) {
-    var t = TYPES[type] || TYPES.apartment;
-    var pmx = placeMult(cityOf(area || ''));
+    /* this function sits outside the module's closure, where TYPES/placeMult/cityOf do not exist:
+       reading them bare threw a ReferenceError and killed every «شراء بتمويل» tap before its confirm */
+    var V = window.__VAR;
+    if (!V || !V.TYPES || !V.placeMult) return Math.round((price || 0) * 0.00035);
+    var t = V.TYPES[type] || V.TYPES.apartment;
+    var pmx = V.placeMult(V.cityOf(area || ''));
     return Math.round((price || 0) * t.yield * pmx[2]);
   };
   window.__paintVariety = paint;
@@ -8024,7 +8032,11 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
       if (first && first.nextSibling) host.insertBefore(box, first.nextSibling);
       else host.appendChild(box);
     }
-    var done = gg.done || [];
+    /* what paid is read from the money record, not from a flag: the ledger line is the receipt */
+    var paid = {};
+    (gg.ledger || []).forEach(function (e) { var m = /مكافأة إنجاز:\s*(.+)$/.exec(e.label || ''); if (m) paid[m[1].trim()] = 1; });
+    var done = (gg.done || []).slice();
+    Object.keys(paid).forEach(function (k) { if (done.indexOf(k) < 0) done.push(k); });
     var rows = '';
     GOALS_T.forEach(function (go) {
       var paid = done.indexOf(go[0]) >= 0;
