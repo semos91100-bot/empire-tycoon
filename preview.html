@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · 78aafac84cf7</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · 80139537d5cd</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -1370,7 +1370,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="78aafac84cf7";</script>
+<script>window.__DIR="A";window.__BUILD="80139537d5cd";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -1968,6 +1968,10 @@ refill();render();
           var __r = window.__reconcileMortgages();
           if (__r && __r.posted) { try { save(); } catch (eS) { } }
           try { if (window.__syncCashToBooks) window.__syncCashToBooks(); } catch (eC) { }
+          /* then settle any sale the month produced: cash and lines together, after the books are settled */
+          try { if (window.__processPendingSales) window.__processPendingSales(); } catch (ePS1) { }
+          /* cash never sits below zero: a negative wallet is a debt with a reason, never a silent minus */
+          try { if (g && g.cash < 0) { var __d = Math.round(-g.cash * 100) / 100; g.cash = 0; g.loan = Math.round(((g.loan || 0) + __d) * 100) / 100; window.post('ncbs', { label: 'قرض تغطية عجز سيولة', amount: __d, dir: 1 }); } } catch (eN) { }
         }
       } catch (eR2) { }
     }
@@ -3643,36 +3647,11 @@ refill();render();
         p.saleIn -= 1;
         if (p.saleIn === 0) {
           var price = p.salePrice || p.value;
-          gg.cash += price;
-          /* SALE (spec 1.5B): the cash comes in as capital-in, the asset leaves the books on its own
-             non-cash line, and the realized gain or loss gets a P&L line so the month shows it. */
-          try { window.post('capin', { label: 'بيع ' + p.title, amount: price }); } catch (e) { }
-          try { window.post('ncbs', { label: 'بيع: خروج الأصل — ' + p.title, amount: Math.round(p.value || 0), dir: -1 }); } catch (eX) { }
-          try {
-            var gain = Math.round(price - (p.value || 0));
-            window.post('ncpnl', { label: (gain >= 0 ? 'ربح بيع — ' : 'خسارة بيع — ') + p.title, amount: Math.abs(gain), dir: gain >= 0 ? 1 : -1 });
-          } catch (eG) { }
-          /* THE BANK IS PAID OUT OF THE SALE. The unit and its mortgage both disappeared while the
-             balance stayed unpaid, so a player could borrow, sell, and keep the bank's money. */
-          if (p.mortgage && p.mortgage.balance > 0) {
-            var bal = Math.round(p.mortgage.balance);
-            var pay = Math.min(bal, Math.max(0, Math.round(gg.cash)));
-            if (pay > 0) {
-              gg.cash -= pay;
-              try { window.post('capout', { label: 'سداد تمويل — ' + p.title, amount: pay }); } catch (e2) { }
-              try { window.post('ncbs', { label: 'سداد تمويل — ' + p.title, amount: pay, dir: -1 }); } catch (e2b) { }
-            }
-            var short = bal - pay;
-            p.mortgage = null;
-            /* A SHORTFALL IS A DEBT, NOT A DISAPPEARANCE: if the proceeds and the cash cannot clear the
-               bank, the rest becomes a loan on the books with its own line, so nothing vanishes. */
-            if (short > 0) {
-              gg.loan = Math.round((gg.loan || 0) + short);
-              try { tx('فرق سداد تمويل — ' + p.title, short, 'debt'); } catch (e4) { }
-            }
-            notes.push('اتسدد تمويل ' + p.title + ' ' + Math.round(pay) + ' ج.م' + (short > 0 ? ' — فرق ' + Math.round(short) + ' ج.م اتحوّل لقرض' : ''));
-            try { ev('بعت ' + p.title + ' واتسدد التمويل ' + Math.round(pay) + ' ج.م' + (short > 0 ? '، وفرق ' + Math.round(short) + ' ج.م اتحوّل لقرض عليك' : '') + '.'); } catch (e3) { }
-          }
+          /* THE SALE IS BOOKED AFTER THE MONTH CLOSES. A line posted inside the tick is thrown away with
+             the tick's snapshot while the cash it moved is not, so the sale is queued here and settled by
+             __processPendingSales() right after the month ends. */
+          gg.__pendingSales = gg.__pendingSales || [];
+          gg.__pendingSales.push({ title: p.title, price: price, value: Math.round(p.value || 0), balance: Math.round((p.mortgage && p.mortgage.balance) || 0) });
           var idx = gg.owned.indexOf(p); if (idx > -1) gg.owned.splice(idx, 1);
           notes.push('اتباعت ' + p.title + ' بـ ' + Math.round(price));
         }
@@ -3682,6 +3661,10 @@ refill();render();
     try { save(); } catch (e2) { }
   }
   function mortgageTick(days) {
+    /* THE INSTALMENT IS CHARGED IN ONE PLACE — __reconcileMortgages, outside the tick. This hook used to
+       move the cash and the balance with no line at all, which is the second source of truth that kept
+       breaking the cash identity and the debt figure. */
+    return;
     if (!(days >= 25)) return;
     var gg = G(); if (!gg || !gg.owned) return;
     gg.owned.forEach(function (p) {
@@ -4529,6 +4512,19 @@ refill();render();
     if (gg.__bankrupt) return;
     var owed = (gg.loan || 0) + (gg.owned || []).reduce(function (a, p) { return a + ((p.mortgage && p.mortgage.balance) || 0); }, 0);
     var worth = (gg.cash || 0) + (gg.owned || []).reduce(function (a, p) { return a + (p.value || 0); }, 0);
+    /* NOTHING LEFT AT ALL: no cash, no units, no debt. The player is not bankrupt, he is just empty —
+       and an empty game with no way back is a dead end. He goes back to brokering small deals. */
+    if (!(owed > 0) && worth < 500) {
+      if (!gg.sideHustle) {
+        gg.sideHustle = 1;
+        gg.businessIncome = Math.max(gg.businessIncome || 0, 300);   /* 300 a day: a small brokerage retainer */
+        var l0 = 'مفيش عقارات ولا كاش — رجعت تشتغل وسيط حر: دخل بسيط 300 ج.م كل يوم لحد ما تبني من جديد.';
+        try { ev(l0); } catch (eS1) { }
+        try { if (window.__mailAdd) window.__mailAdd('رجعت تشتغل وسيط حر', '<p class="muted" style="font-size:12.5px;line-height:1.9">' + l0 + '</p>', gg.day || 1); } catch (eS2) { }
+      }
+      gg.__broke = 0;
+      return;
+    }
     if (!(owed > 0) || worth > 0) { gg.__broke = 0; return; }
     gg.__broke = (gg.__broke || 0) + 1;
     if (gg.__broke < 2) return;
@@ -8390,7 +8386,8 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
 
   window.__advanceYear = function () {
     var gg = G();
-    if (!gg || window.__yearBusy) return;
+    if (!gg || window.__yearBusy) return;   /* one year at a time: a second press does nothing */
+    if (btn && btn.disabled) return;
     if (typeof window.advanceMonth !== 'function') { try { toast('محرك الشهر مش جاهز'); } catch (e) { } return; }
     btn = makeButton();
     window.__yearBusy = 1;
@@ -8419,7 +8416,7 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
       if (d >= 0) inSum += d; else outSum -= d;
       months.push({ from: d0, to: gg2.day || d0, cash: gg2.cash || 0 });
       done++;
-      if (btn) { btn.textContent = 'عدّي سنة ' + done + '/12'; btn.style.opacity = '.55'; btn.style.pointerEvents = 'none'; }
+      if (btn) { btn.textContent = 'عدّي سنة ' + done + '/12'; btn.style.opacity = '.55'; btn.style.pointerEvents = 'none'; btn.disabled = true; btn.setAttribute('disabled', 'disabled'); }
       var tab = document.querySelector('[data-id=\"year\"]'); if (tab) { tab.style.opacity = '.55'; tab.style.pointerEvents = 'none'; }
       setTimeout(step, 16);
     }
@@ -8429,7 +8426,7 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
       window.__yearBusy = 0;
       window.__noMonthEvent = wasNoEv;
       window.__fastMonth = wasFast;
-      if (btn) { btn.textContent = label || 'عدّي سنة ⏩'; btn.style.opacity = ''; btn.style.pointerEvents = ''; }
+      if (btn) { btn.textContent = label || 'عدّي سنة ⏩'; btn.style.opacity = ''; btn.style.pointerEvents = ''; btn.disabled = false; btn.removeAttribute('disabled'); }
       var tab2 = document.querySelector('[data-id=\"year\"]'); if (tab2) { tab2.style.opacity = ''; tab2.style.pointerEvents = ''; }
       var g2 = G() || {};
       /* THE SUMMARY SUMS THE YEAR'S OWN LEDGER, not the cash deltas: a month that ran out of cash moved
@@ -8449,14 +8446,34 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
       var debt = Math.round((g2.loan || 0) + (g2.owned || []).reduce(function (a, p) { return a + ((p.mortgage && p.mortgage.balance) || 0); }, 0));
       var lostUnits = months.length ? 0 : 0;
       try { lostUnits = (g2.events || []).filter(function (t) { return /استولى/.test(String(t || '')); }).length; } catch (eL) { }
+      /* THE YEAR SUMMARY CLOSES ON THE SCREEN. Cash at the start + income − expense + capital in −
+         capital out = cash at the end, every term on its own row with its own figure, and a closing row
+         that states whether the identity holds. */
+      /* the year that just ENDED is the one that started where the run started */
+      var yrIdx = Math.floor(((start.day || 1) - 1) / 360) + 1;
+      var yr = window.yearList ? window.yearList(yrIdx) : [];
+      var ys = window.sumRows(yr);
+      var closeCash = Math.round((g2.cash || 0) * 100) / 100;
+      var openCash = Math.round((closeCash - ys.cash) * 100) / 100;
+      var identity = Math.round((openCash + ys.income - ys.expense + ys.capin - ys.capout) * 100) / 100;
+      var closes = Math.abs(identity - closeCash) < 0.01;
+      var nwGame = Math.round((window.netWorth ? window.netWorth() : 0) * 100) / 100;
+      var bsEnd = window.balanceSheet ? window.balanceSheet() : { assets: 0, liabilities: 0 };
+      var nwCalc = Math.round((closeCash + bsEnd.assets - bsEnd.liabilities) * 100) / 100;
       var h = '<div class="eyebrow">سنة كاملة</div><h2 style="font-size:17px;margin:4px 0 10px">ملخص السنة</h2>' +
-        '<div class="row"><span class="muted">الشهور</span><b dir="ltr">' + done + ' من 12</b></div>' +
+        '<div class="row"><span class="muted">الشهور</span><b dir="ltr">' + done + ' / 12</b></div>' +
         (stalled ? '<div class="row"><span class="muted">شهور وقفت</span><b class="bad" dir="ltr">' + stalled + '</b></div>' : '') +
-        '<div class="row"><span class="muted">الكاش أول السنة</span><b dir="ltr">' + nf(start.cash) + ' ج.م</b></div>' +
-        '<div class="row"><span class="muted">الكاش آخر السنة</span><b dir="ltr">' + nf(g2.cash || 0) + ' ج.م</b></div>' +
-        '<div class="row"><span class="muted">الداخل خلال السنة (من الدفتر)</span><b class="good" dir="ltr">+' + nf(yearIn) + ' ج.م</b></div>' +
-        '<div class="row"><span class="muted">الخارج خلال السنة (من الدفتر)</span><b class="bad" dir="ltr">-' + nf(yearOut) + ' ج.م</b></div>' +
-        '<div class="row"><span class="muted">صافي السنة</span><b class="' + (net >= 0 ? 'good' : 'bad') + '" dir="ltr">' + (net >= 0 ? '+' : '') + nf(net) + ' ج.م</b></div>' +
+        '<div class="row"><span class="muted">كاش أول السنة</span><b dir="ltr">' + nf(openCash) + ' ج.م</b></div>' +
+        '<div class="row"><span class="muted">الدخل</span><b class="good" dir="ltr">+' + nf(ys.income) + ' ج.م</b></div>' +
+        '<div class="row"><span class="muted">المصروف</span><b class="bad" dir="ltr">' + (ys.expense ? '−' : '') + nf(ys.expense) + ' ج.م</b></div>' +
+        '<div class="row"><span class="muted">رأس مال داخل (بيع/تمويل)</span><b class="good" dir="ltr">' + (ys.capin ? '+' : '') + nf(ys.capin) + ' ج.م</b></div>' +
+        '<div class="row"><span class="muted">رأس مال خارج (شراء/سداد)</span><b class="bad" dir="ltr">' + (ys.capout ? '−' : '') + nf(ys.capout) + ' ج.م</b></div>' +
+        '<div class="row" style="border-top:1px solid #33222A;margin-top:6px;padding-top:6px"><span class="muted">كاش آخر السنة (بالحساب)</span><b dir="ltr">' + nf(identity) + ' ج.م</b></div>' +
+        '<div class="row"><span class="muted">كاش آخر السنة (في اللعبة)</span><b dir="ltr">' + nf(closeCash) + ' ج.م</b></div>' +
+        '<div class="row"><span class="muted">الهوية</span><b class="' + (closes ? 'good' : 'bad') + '" dir="ltr">' + (closes ? 'مقفولة ✓' : 'مش مقفولة — فرق ' + nf(identity - closeCash)) + '</b></div>' +
+        '<div class="row"><span class="muted">غير نقدي (أصول دخلت/خرجت + فايدة مستحقة)</span><b dir="ltr">' + (ys.nc >= 0 ? '+' : '') + nf(ys.nc) + ' ج.م</b></div>' +
+        '<div class="row"><span class="muted">صافي الثروة = كاش ' + nf(closeCash) + ' + أصول ' + nf(bsEnd.assets) + ' − دين ' + nf(bsEnd.liabilities) + '</span><b dir="ltr">' + nf(nwCalc) + ' ج.م</b></div>' +
+        '<div class="row"><span class="muted">صافي الثروة (كاش + أصول − دين)</span><b class="' + (Math.abs(nwCalc - nwGame) < 0.01 ? 'good' : 'bad') + '" dir="ltr">' + nf(nwGame) + ' ج.م ' + (Math.abs(nwCalc - nwGame) < 0.01 ? '✓' : '— فرق ' + nf(nwCalc - nwGame)) + '</b></div>' +
         '<div class="row"><span class="muted">الأصول</span><b dir="ltr">' + (g2.owned || []).length + ' وحدة</b></div>' +
         '<div class="row"><span class="muted">الديون (قرض + تمويل الوحدات)</span><b dir="ltr">' + nf(debt) + ' ج.م</b></div>' +
         (lostUnits ? '<div class="row"><span class="muted">وحدات اتصادرت</span><b class="bad" dir="ltr">' + lostUnits + '</b></div>' : '') +
@@ -8598,22 +8615,16 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
      a liability while its draw has no close. Nothing else may create either. */
   window.balanceSheet = function () {
     var gg = G() || {};
-    var assets = 0, liab = 0, unitDebt = 0;
-    /* THE MORTGAGE BALANCE IS THE TRUTH FOR A UNIT'S DEBT: the lines record how it moved, but the figure
-       the player sees follows the balance even if a month moved it before its line was written. */
+    /* THE PORTFOLIO IS THE ASSETS. A unit is on the balance sheet while it is in g.owned; its book
+       value is what it is worth. Summing purchase lines instead let an asset stay on the books after the
+       bank had taken it, which is how net worth read 203,310 with no cash, no units and no debt. */
+    var assets = 0, liab = Math.round((gg.loan || 0) * 100) / 100;
     (gg.owned || []).forEach(function (p) {
-      if (p && p.mortgage && p.mortgage.balance > 0) unitDebt += p.mortgage.balance;
+      if (!p) return;
+      assets += Math.round((p.value || 0) * 100) / 100;
+      if (p.mortgage && p.mortgage.balance > 0) liab += Math.round(p.mortgage.balance * 100) / 100;
     });
-    window.allRows().forEach(function (e) {
-      if (!e || !e.amount) return;
-      var c = e.cls || (e.type === 'asset' || e.type === 'debt' ? 'ncbs' : null);
-      if (c !== 'ncbs') return;
-      var v = Math.abs(e.amount), d = (e.dir === -1 ? -1 : 1);
-      var isDebt = /تمويل|قرض|دين|سداد|إغلاق/.test(e.label || '');
-      if (isDebt) { if (/فرق سداد|قرض/.test(e.label || '')) liab += d * v; return; }
-      assets += d * v;
-    });
-    liab += unitDebt;
+    try { if (window.stockPortfolioValue) assets += Math.round(window.stockPortfolioValue() * 100) / 100; } catch (e) { }
     return { assets: Math.round(assets * 100) / 100, liabilities: Math.round(liab * 100) / 100 };
   };
 
@@ -8631,7 +8642,7 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
       var interest = Math.round(principal0 * 0.001 * 100) / 100;
       var inst = Math.round(m.inst || 0);
       if (!inst) return;
-      var cash = Math.max(0, gg.cash || 0);
+      var cash = Math.max(0, Math.round((gg.cash || 0) * 100) / 100);
       if (cash < inst) {                                    /* a real shortfall: no payment, no lines */
         m.missed = (m.missed || 0) + 1;
         m.__paidMk = mk;
@@ -8673,12 +8684,47 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     var s = window.sumRows(window.allRows());
     var want = Math.round(s.cash * 100) / 100;
     var had = Math.round((gg.cash || 0) * 100) / 100;
+    /* a drift corrector, not a bulldozer: a small gap between the wallet and the books is rounded away,
+       a big one is reported and left alone — dragging the wallet to a wrong book value is how a player
+       ends at minus 227,000 after a sale that paid him */
+    var tol = Math.max(1000, Math.abs(had) * 0.02);
+    if (Math.abs(want - had) > tol) {
+      try { console.error('[cash gap ' + Math.round(want - had) + '] books ' + want + ' wallet ' + had); } catch (e) { }
+      return { had: had, want: want, skipped: 1 };
+    }
     if (Math.abs(want - had) >= 0.01) {
       window.__cashFix = (window.__cashFix || 0) + (want - had);
       gg.cash = want;
       try { console.warn('[cash synced to books] ' + had + ' -> ' + want); } catch (e) { }
     }
     return { had: had, want: want };
+  };
+
+  /* SALES SETTLE HERE, after the tick: cash in, bank paid, asset out, gain or loss on the P&L. */
+  window.__processPendingSales = function () {
+    var gg = G(); if (!gg || !gg.__pendingSales || !gg.__pendingSales.length) return { posted: 0 };
+    var posted = 0;
+    /* take the queue OFF the state before booking it: a second pass must find nothing to pay twice */
+    var pend = gg.__pendingSales; gg.__pendingSales = [];
+    (window.__saleLog = window.__saleLog || []).push({ n: pend.length, cash0: Math.round((gg.cash || 0) * 100) / 100 });
+    pend.forEach(function (s) {
+      var bal = Math.round((s.balance || 0) * 100) / 100;
+      var price = Math.round((s.price || 0) * 100) / 100;
+      var paid = Math.min(bal, price);
+      gg.cash = Math.round(((gg.cash || 0) + price - paid) * 100) / 100;
+      try { window.post('capin', { label: 'بيع ' + s.title, amount: price }); posted++; } catch (e1) { }
+      try { window.post('ncbs', { label: 'بيع: خروج الأصل — ' + s.title, amount: Math.round(s.value || 0), dir: -1 }); posted++; } catch (e2) { }
+      if (paid > 0) { try { window.post('capout', { label: 'سداد تمويل — ' + s.title, amount: paid }); posted++; } catch (e3) { } }
+      var gain = Math.round((price - paid) - (s.value || 0));
+      try { window.post('ncpnl', { label: (gain >= 0 ? 'ربح بيع — ' : 'خسارة بيع — ') + s.title, amount: Math.abs(gain), dir: gain >= 0 ? 1 : -1 }); posted++; } catch (e4) { }
+      var short = Math.max(0, Math.round((bal - paid) * 100) / 100);
+      if (short > 0) {
+        gg.loan = Math.round(((gg.loan || 0) + short) * 100) / 100;
+        try { window.post('ncbs', { label: 'فرق سداد تمويل — ' + s.title, amount: short, dir: 1 }); posted++; } catch (e5) { }
+      }
+    });
+    (window.__saleLog || []).push({ posted: posted, cash1: Math.round((gg.cash || 0) * 100) / 100 });
+    return { posted: posted };
   };
 
   /* CASH TRACING (diagnostic): every write to g.cash records before, after, the difference and the
@@ -8718,6 +8764,18 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     return window.__auditLast;
   };
 
+  /* pending sales settle outside any tick, on a short timer: the tick throws away lines posted inside it,
+     so a sale that happened during a month is booked a moment after the month ends, never inside it. */
+  setInterval(function () {
+    try {
+      var gg = G();
+      if (gg && gg.__pendingSales && gg.__pendingSales.length && !window.__monthBusy) {
+        window.__processPendingSales();
+        try { save(); } catch (e) { }
+        try { render(); } catch (e2) { }
+      }
+    } catch (e3) { }
+  }, 1200);
   setTimeout(function () { var gg = G(); if (gg && !gg.__startCash) gg.__startCash = Math.round(gg.cash || 0); }, 1200);
 })();
 </script>
