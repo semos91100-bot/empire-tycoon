@@ -515,7 +515,11 @@ function addCompetitor(log=true){
 }
 function fresh(){return JSON.parse(JSON.stringify(base))}
 function repairSave(d){if(!d||typeof d!=='object'||Array.isArray(d))return null;var o={};for(var k in d){if(Object.prototype.hasOwnProperty.call(d,k))o[k]=d[k]}var N=function(v,f){v=Number(v);return Number.isFinite(v)?v:f};if(typeof o.name!=='string'||!o.name)o.name='وسيط عقاري';if(typeof o.office!=='string'||!o.office)o.office='مكتب عقاري';o.cash=Math.max(0,N(o.cash,0));o.day=Math.max(1,Math.round(N(o.day,1)));o.rep=Math.min(100,Math.max(0,N(o.rep,50)));o.level=Math.min(10,Math.max(1,Math.round(N(o.level,1))));o.sales=Math.max(0,N(o.sales,0));o.commissions=Math.max(0,N(o.commissions,0));['listings','leads','owned','staff','ledger','events'].forEach(function(k){if(!Array.isArray(o[k]))o[k]=[]});o.listings=o.listings.filter(function(x){return x&&typeof x==='object'}).map(function(x){if(typeof x.title!=='string'||!x.title)x.title='وحدة';if(typeof x.area!=='string'||!x.area)x.area=String(x.city||'القاهرة');x.id=N(x.id,0);x.price=N(x.price,0)||N(x.value,0)||1;return x});o.leads=o.leads.filter(function(x){return x&&typeof x==='object'}).map(function(x){x.id=N(x.id,0);x.name=String(x.name||'عميل');x.job=String(x.job||'—');x.need=String(x.need||'—');x.desc=String(x.desc||'—');x.budget=N(x.budget,0);x.match=N(x.match,0);return x});o.owned=o.owned.filter(function(x){return x&&typeof x==='object'}).map(function(x){x.source=N(x.source,0);x.title=String(x.title||'وحدة');x.area=String(x.area||'القاهرة');x.value=N(x.value,0);x.rent=N(x.rent,0);x.maintenance=N(x.maintenance,0);x.condition=N(x.condition,80);return x});o.staff=o.staff.filter(function(x){return x!=null});o.ledger=o.ledger.filter(function(x){return x&&typeof x==='object'}).map(function(x){x.label=String(x.label||'حركة');x.amount=Math.abs(N(x.amount,0));x.day=Math.max(1,Math.round(N(x.day,o.day)));if(['in','out','asset','debt','invest','sale'].indexOf(x.type)<0)x.type='out';return x});o.events=o.events.filter(function(x){return typeof x==='string'||(x&&typeof x==='object')});if(o.stocks&&typeof o.stocks!=='object')delete o.stocks;if(o.shares&&typeof o.shares!=='object')delete o.shares;return o}function load(){let raw=null;try{raw=localStorage.getItem('empire_tycoon_v2')}catch(e){}let bad=false,rec='';try{let d=JSON.parse(raw);if(validSave(d)){g={...fresh(),...d}}else{var fx=repairSave(d);if(fx&&validSave(fx)){g={...fresh(),...fx};rec='repair'}else{var kk=null,best=0;try{for(var i=0;i<localStorage.length;i++){var K=localStorage.key(i);if(K&&K.indexOf('empire_tycoon_unreadable')===0){var ts=parseInt(K.split('_').pop(),10)||0;if(ts>=best){best=ts;kk=K}}}}catch(e){}var rr=null;if(kk){try{rr=repairSave(JSON.parse(localStorage.getItem(kk)))}catch(e){}}if(rr&&validSave(rr)){g={...fresh(),...rr};rec='recover';try{localStorage.setItem('empire_tycoon_v2',JSON.stringify(g))}catch(e){}}else{if(raw){try{localStorage.setItem('empire_tycoon_unreadable_'+Date.now(),raw)}catch(e){}}bad=!!raw;g=fresh()}}}}catch(e){if(raw){try{localStorage.setItem('empire_tycoon_unreadable_'+Date.now(),raw)}catch(_){}}bad=!!raw;g=fresh()}initGameData();if(rec){setTimeout(function(){try{var b=document.getElementById('dialogBody'),d2=document.getElementById('dialog');if(b&&d2){b.innerHTML='<div class="eyebrow">ملفك</div><h2 style="font-size:17px;margin:6px 0 10px">ملفك القديم رجع</h2><p class="muted" style="font-size:12.5px;line-height:1.85">اللعبة كانت رفضت الملف المحفوظ، فقريناه وصلّحناه ورجع زي ما هو: الكاش والأصول والعملاء والفريق والعائلة. مفيش حاجة اتمسحت.</p><button class="btn green" style="height:46px;margin-top:10px" onclick="closeDialog()">تمام</button><div style="height:2px"></div>';d2.style.display='flex'}}catch(e){}},900)}else if(bad){setTimeout(function(){try{var b=document.getElementById('dialogBody'),d2=document.getElementById('dialog');if(b&&d2){b.innerHTML='<div class="eyebrow">ملف محفوظ</div><h2 style="font-size:17px;margin:6px 0 10px">الملف القديم مش مقروء</h2><p class="muted" style="font-size:12.5px;line-height:1.85">فيه ملف محفوظ على الجهاز بس اللعبة مش قادرة تقراه، فبدأت من الأول. الملف القديم محفوظ زي ما هو في التخزين باسم empire_tycoon_unreadable — مش اتمسح.</p><button class="btn green" style="height:46px;margin-top:10px" onclick="closeDialog()">تمام</button><div style="height:2px"></div>';d2.style.display='flex'}}catch(e){}},900)}}
-function save(){try{localStorage.setItem('empire_tycoon_v2',JSON.stringify(g));return true}catch(e){toast('تعذر الحفظ: مساحة التخزين ممتلئة');return false}}
+function save(){try{
+ /* THE BOOKS ARE THE SAVE: the live month and every closed block go in as arrays, or the player's
+    history vanishes on reload and the year summary has nothing to sum. */
+ g.ledger=Array.isArray(g.ledger)?g.ledger:[];g.ledgerBook=g.ledgerBook&&typeof g.ledgerBook==='object'?g.ledgerBook:{};
+ localStorage.setItem('empire_tycoon_v2',JSON.stringify(g));return true}catch(e){toast('تعذر الحفظ: مساحة التخزين ممتلئة');return false}}
 function esc(v){return String(v??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]))}
 function validSave(d){
  if(!d||typeof d!=='object'||Array.isArray(d))return false;
@@ -532,7 +536,7 @@ function event(t){g.events.unshift(t);g.events=g.events.slice(0,12)}
 function tx(label,amount,type='out'){if(!Number.isFinite(amount))throw new Error('tx: non-finite amount for '+label);if(!Number.isFinite(g.cash))throw new Error('tx: cash is not a number');if(!amount)return;g.ledger.unshift({day:g.day,m:(g.monthlife?g.monthlife.mcount:0),label,amount,type,nc:(arguments[3]?1:0)});if(g.ledger.length>400)g.ledger.length=400;if(type==='in')g.monthIn=(g.monthIn||0)+amount;else if(type==='out')g.monthOut=(g.monthOut||0)+amount;g.cash=Math.round((g.cash||0)*100)/100}
 function begin(){let n=$('name').value.trim();if(!n){toast('اكتب اسمك أولاً');return}g.name=n;g.office=$('office').value.trim()||base.office;if(!g.leads.length){g.leads=base.leadPool.slice(0,3).map(x=>({...JSON.parse(JSON.stringify(x)),id:g.nextId++,met:false,trust:0,closed:false}));}save();$('intro').style.display='none';render();toast('أهلاً يا '+n+'! عندك 3 عملاء محتملين في أول يوم.')}
 function nav(id){document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.id===id));if(id==='market')renderMarket();else if(id==='properties')renderProperties();else if(id==='business')renderBusiness();else if(id==='ledger')renderLedger();else if(id==='leads')renderLeads();else render()}
-function netWorth(){return Math.round(g.cash+g.owned.reduce((a,p)=>a+p.value,0)+stockPortfolioValue()-(g.loan||0)-g.owned.reduce((a,p)=>a+(p.mortgage&&p.mortgage.balance>0?p.mortgage.balance/1.12:0),0))}
+function netWorth(){/* NW IS DERIVED: cash + asset book values − every liability (loan AND unit mortgages). A mortgage balance that is not subtracted here is a debt the player never sees. */var bs=window.balanceSheet?window.balanceSheet():null;var assets=bs?bs.assets:g.owned.reduce((a,p)=>a+p.value,0);var liab=bs?bs.liabilities:(g.loan||0);return Math.round((g.cash+assets+stockPortfolioValue()-liab)*100)/100}
 function stockPortfolioValue(){return Object.entries(g.shares||{}).reduce((a,[k,v])=>a+(g.stocks?.[k]||0)*v,0)+Object.entries(g.globalShares||{}).reduce((a,[k,v])=>a+(g.globalStocks?.[k]||0)*v*(g.fx?.USD||50),0)+Object.entries(g.fxHoldings||{}).reduce((a,[k,v])=>a+(g.fx?.[k]||0)*v,0)+(g.gold?.grams||0)*(g.gold?.price||0)}
 function dailyIncome(){return g.owned.reduce((a,p)=>a+((p.deliverIn>0)?0:p.rent),0)}
 function dailyCost(){var sal=0;(g.staff||[]).forEach(function(s){sal+=((s&&s.salary)?Math.round(s.salary/30):450)});return 250+sal+g.owned.reduce((a,p)=>a+p.maintenance,0)}
@@ -561,7 +565,7 @@ function upgrade(){let ot=(g.officeTier||1);let cost=ot===1?8000:25000;if(ot>=3)
 function openVenture(type){let configs={hotel:{name:'إدارة فندق صغير',cost:120000,desc:'ادخل قطاع الضيافة وحقق دخلاً شهرياً أعلى.'},factory:{name:'ورشة تجهيز أثاث',cost:80000,desc:'نشاط إنتاجي صغير يجهز وحدات العقارات.'},trade:{name:'شركة تجارة مواد بناء',cost:60000,desc:'شراء مواد بالجملة وبيعها بهامش ربح.'}};
 let c=configs[type];if(g.ventures?.includes(type)){toast('هذا المشروع مملوك بالفعل');return}if(netWorth()<100000||g.cash<c.cost){toast('تحتاج صافي ثروة 100 ألف وسيولة '+fmt(c.cost));return}
 if(!confirm('تأسيس '+c.name+' بتكلفة '+fmt(c.cost)+'؟'))return;g.cash-=c.cost;g.ventures=g.ventures||[];g.ventures.push(type);g.businessIncome=(g.businessIncome||0)+(type==='hotel'?850:type==='factory'?550:450);tx('تأسيس '+c.name,c.cost);event('أسست '+c.name+'. بدأت إمبراطوريتك تتوسع خارج الوساطة العقارية.');save();render();toast('تم تأسيس المشروع')}
-function advanceDay(){let cost=dailyCost(),inc=dailyIncome()+(g.businessIncome||0);let d0=g.cash;let real=0,paid=0;if(g.cash+inc<cost){var __short=Math.round(cost-inc-g.cash);try{tx('عجز الشهر — مصاريف اتأجلت',__short,'asset')}catch(e0){};g.cash=0;}else{g.cash+=inc-cost;}g.cash+=inc-cost;real=Math.round((g.cash-d0)*100)/100;paid=Math.round((inc-real)*100)/100;tx('دخل الإيجارات والمشاريع',inc,'in');var __upk=g.owned.reduce(function(a,p){return a+((p.deliverIn>0)?0:(p.maintenance||0))},0);var __upPay=Math.min(paid,__upk);if(__upPay>0)tx('صيانة الأصول',__upPay);var __ops=paid-__upPay;if(__ops>0)tx('مصاريف تشغيل ورواتب',__ops);g.day++;updateMarket();if(g.cash>7000&&Math.random()<.06&&typeof window.feedPush==='function'){window.feedPush({cat:'market',title:'عرض استثماري مشبوه',desc:'وسيط مجهول بيعرض عائد كبير في وقت قصير. لو دخلت، الخسارة ممكنة — القرار قرارك.',opts:[{label:'ادخل بـ 5,000 ج.م',key:'scamRisk'},{label:'ارفض العرض',key:'refuse'}]});}if(false){let loss=0;event('تعرضت للاحتيال في صفقة استثمارية وخسرت '+fmt(loss)+'. يمكنك الإبلاغ ومحاولة استرداد جزء من المبلغ.');}if(g.loan>0){let interest=Math.ceil(g.loan*(g.loanRate||.0006));g.loan+=interest;tx('فوائد القرض اليومية',interest,'out',1);event('أضيفت فوائد يومية للقرض بقيمة '+fmt(interest)+'.')}if(g.day%7===0){let bonus=g.rep*35;g.cash+=bonus;if(bonus>0)tx('مكافأة السمعة الأسبوعية',bonus,'in');event('سمعتك في السوق جلبت لك إحالات وعملاء جدد بقيمة '+fmt(bonus)+'.')}
+function advanceDay(){let cost=dailyCost(),inc=dailyIncome()+(g.businessIncome||0);let d0=g.cash;let real=0,paid=0;if(g.cash+inc<cost){var __short=Math.round(cost-inc-g.cash);try{tx('عجز الشهر — مصاريف اتأجلت',__short,'asset')}catch(e0){};real=-d0;paid=Math.round((inc-real)*100)/100;g.cash=0;}else{g.cash+=inc-cost;}real=Math.round((g.cash-d0)*100)/100;paid=Math.round((inc-real)*100)/100;tx('دخل الإيجارات والمشاريع',inc,'in');var __upk=g.owned.reduce(function(a,p){return a+((p.deliverIn>0)?0:(p.maintenance||0))},0);var __upPay=Math.min(paid,__upk);if(__upPay>0)tx('صيانة الأصول',__upPay);var __ops=paid-__upPay;if(__ops>0)tx('مصاريف تشغيل ورواتب',__ops);g.day++;updateMarket();if(g.cash>7000&&Math.random()<.06&&typeof window.feedPush==='function'){window.feedPush({cat:'market',title:'عرض استثماري مشبوه',desc:'وسيط مجهول بيعرض عائد كبير في وقت قصير. لو دخلت، الخسارة ممكنة — القرار قرارك.',opts:[{label:'ادخل بـ 5,000 ج.م',key:'scamRisk'},{label:'ارفض العرض',key:'refuse'}]});}if(false){let loss=0;event('تعرضت للاحتيال في صفقة استثمارية وخسرت '+fmt(loss)+'. يمكنك الإبلاغ ومحاولة استرداد جزء من المبلغ.');}if(g.loan>0){let interest=Math.ceil(g.loan*(g.loanRate||.0006));g.loan+=interest;tx('فوائد القرض اليومية',interest,'out',1);event('أضيفت فوائد يومية للقرض بقيمة '+fmt(interest)+'.')}if(g.day%7===0){let bonus=g.rep*35;g.cash+=bonus;if(bonus>0)tx('مكافأة السمعة الأسبوعية',bonus,'in');event('سمعتك في السوق جلبت لك إحالات وعملاء جدد بقيمة '+fmt(bonus)+'.')}
 if(Math.random()<.28){let e=['ارتفع الطلب على الوحدات السكنية في القاهرة هذا الأسبوع.','أعلنت شركة تطوير عن مشروع جديد في الساحل الشمالي.','زيادة تكاليف الصيانة أثرت على بعض الملاك.','موسم السياحة يرفع الاهتمام بالعقارات الساحلية.'][Math.floor(Math.random()*4)];event('خبر السوق: '+e)}
 save();render();toast('السنة '+Math.floor((Math.floor(((g.day-1)/30))/12)+1)+' • شهر '+((Math.floor((g.day-1)/30))%12+1)+' • صافي حركة الشهر '+fmt((inc-cost)*30));if(Math.random()<.65)triggerMarketEvent()}
 function triggerMarketEvent(){
@@ -1984,6 +1988,8 @@ refill();render();
       window.__monthLedgerCash = Math.round(ledgerCash);
       window.__monthCashDelta = Math.round(cashD0);
       inSum = lin; outSum = lout; window.__monthCash = Math.round(ledgerCash);
+      try { if (window.__audit) window.__audit('month'); } catch (eA) { }
+      try { if (window.__checkBankruptcy) window.__checkBankruptcy(g); } catch (eB) { }
       window.__monthCap = Math.round(capNet); capOut = Math.round(capNet);
     } catch (e) { }
     var netD = b.net - a.net, cashD = b.cash - a.cash;
@@ -2938,13 +2944,18 @@ refill();render();
        named on its own line, because a block whose total and rows disagree is a block nobody can audit. */
     var rs = fold(rowsOf(list));
     var net = 0, nc = 0;
-    rs.forEach(function (e) { var v = (e.amount || 0); if (!v) return; if (e.nc) { nc += (e.type === 'in' ? v : -v); return; } net += (e.type === 'in' ? v : -v); });
+    rs.forEach(function (e) {
+      var v = Math.abs(Math.round(e.amount || 0)); if (!v) return;
+      var isnc = !!e.nc || e.type === 'asset' || e.type === 'debt';
+      if (isnc) { nc += (e.type === 'in' || e.type === 'debt') ? v : -v; return; }
+      net += (e.type === 'in' ? v : -v);
+    });
     var netAll = net + nc;
     if (!rs.length) return '';
     var h = '<div class="row" style="justify-content:space-between;border-bottom:1px solid #33222A;padding:8px 0 6px;margin-top:6px">' +
       '<b style="font-size:12px;color:#C9A24A">' + label + '</b>' +
-      '<span dir="ltr" style="font-size:12px;font-weight:700;color:' + (netAll >= 0 ? '#7EC089' : '#D97B6D') + '">' + (netAll >= 0 ? '+' : '') + money(netAll) + '</span></div>' +
-      (nc ? '<div class="row" style="justify-content:space-between;padding:2px 0 4px"><span style="font-size:10px;color:#A5928F">منها غير نقدي (أصول/التزامات)</span><span dir="ltr" style="font-size:10px;color:#A5928F">' + (nc >= 0 ? '+' : '') + money(nc) + '</span></div>' : '');
+      '<span dir="ltr" style="font-size:12px;font-weight:700;color:' + (netAll >= 0 ? '#7EC089' : '#D97B6D') + '">' + (netAll >= 0 ? '+' : '') + Math.round(netAll).toLocaleString('en-US') + ' ج.م</span></div>' +
+      (rs.length ? '<div class="row" style="justify-content:space-between;padding:2px 0 4px"><span style="font-size:10px;color:#A5928F">منها غير نقدي (أصول/التزامات)</span><span dir="ltr" style="font-size:10px;color:#A5928F">' + (nc >= 0 ? '+' : '') + Math.round(nc).toLocaleString('en-US') + ' ج.م</span></div>' : '');
     rs.forEach(function (e) {
       var inc = e.type === 'in';
       var dn = Math.max(1, parseInt(e.day || 1, 10) || 1);
@@ -2953,7 +2964,7 @@ refill();render();
       h += '<div class="row" style="justify-content:space-between;padding:9px 0;border-bottom:1px solid #241820">' +
         '<div style="max-width:64%"><div style="font-size:12px;color:' + (e.nc ? '#A5928F' : '#F4EEE2') + '">' + (e.label || '') + (e.nc ? ' <span style="font-size:10px;color:#A5928F">· مش نقدي</span>' : '') + (e.folded ? ' <span style="font-size:10px;color:#A5928F">· اتكررت ' + e.n + ((e.n >= 3 && e.n <= 10) ? ' مرات' : ' مرة') + '</span>' : '') + '</div>' +
         (rowLab ? '<div style="font-size:10px;color:#A5928F">' + rowLab + '</div>' : '') + '</div>' +
-        '<b dir="ltr" style="font-size:13px;font-weight:600;color:' + (inc ? '#7EC089' : '#D97B6D') + '">' + (inc ? '+' : '-') + money(e.amount) + '</b></div>';
+        '<b dir="ltr" style="font-size:13px;font-weight:600;color:' + (inc ? '#7EC089' : '#D97B6D') + '">' + (inc ? '+' : '-') + Math.round(e.amount || 0).toLocaleString('en-US') + '</b></div>';
     });
     return h;
   }
@@ -3557,12 +3568,14 @@ refill();render();
          explain the balance. Written only now, once the unit is actually owned: a line for a purchase
          that failed is a phantom in the book. It is financing, not income: the month report keeps it
          out of the income cell. */
-      /* THE LOAN IS NOT INCOME AND THE PRICE IS NOT PAID IN CASH: deposit out, loan a liability,
-       the unit an asset — three lines that reconcile to the cash movement. */
-    try { tx('تمويل بنكي (التزام) — ' + (l.title || 'وحدة'), loan, 'debt'); } catch (e0) { }
-    try { tx('مقدم شراء — ' + (l.title || 'وحدة'), down, 'out'); } catch (e0c) { }
+      /* THE LOAN IS NOT INCOME AND THE PRICE IS NOT PAID IN CASH (spec 1.5A): the deposit leaves the
+       wallet, the bank's money is a liability booked straight onto the balance sheet, the unit is an asset.
+       No cash line for the loan, so there is nothing to reverse when a purchase fails. */
+    try { window.post('capout', { label: 'مقدم شراء ' + (l.title || 'وحدة'), amount: down, ref: l.title }); } catch (e0) { }
+    try { window.post('ncbs', { label: 'تمويل بنكي — ' + (l.title || 'وحدة'), amount: loan, dir: 1, ref: l.title }); } catch (e0b) { }
+    try { window.post('ncbs', { label: 'أصل: ' + (l.title || 'وحدة'), amount: Math.round(l.price || 0), dir: 1, ref: l.title }); } catch (e0c) { }
       var p = gg.owned[gg.owned.length - 1];
-      p.mortgage = { balance: total, inst: inst, missed: 0, principal: loan, down: down, doneAt: ((gg.monthlife && gg.monthlife.mcount) || 0) };
+      p.mortgage = { balance: loan, inst: inst, missed: 0, principal: loan, down: down, rate: 0.001, total: total, doneAt: ((gg.monthlife && gg.monthlife.mcount) || 0) };
       /* ONE SCHEDULE. p.due is the old delivery-instalment field and its monthly tick charged a second
          instalment on the same property: the confirm quoted 9,128 and the month charged 67,119 plus a
          late fee. The mortgage schedule owns the payments from here on. */
@@ -3572,7 +3585,7 @@ refill();render();
          is what left the bank's credit with no line behind it. */
       var line = null;
       (gg.ledger || []).forEach(function (e) { if (!line && /شراء/.test(e.label || '') && Math.abs((e.amount || 0) - l.price) < 1) line = e; });
-      if (line) { line.label = 'شراء ' + p.title + ' (أصل)'; line.type = 'asset'; line.nc = 1; }
+      if (line) { line.cls = 'ncbs'; line.dir = 1; line.label = 'أصل: ' + p.title; }
       try { event('تمويل ' + p.title + ': مقدم ' + down.toLocaleString('en-US') + '، المتبقي للبنك ' + total.toLocaleString('en-US') + '، القسط ' + inst.toLocaleString('en-US') + ' شهرياً'); } catch (e) { }
       if (window.__mlEnsure) window.__mlEnsure();
     } else {
@@ -4297,10 +4310,21 @@ refill();render();
       p.mortgage.doneAt = s.mcount;
       var cash = Math.max(0, gg.cash || 0);
       var pay = Math.min(due, cash);
+      /* SPEC 1.4 R7: the interest is a line of its own every month (expense up, liability up), and the
+         instalment pays the liability down. Without the interest line the balance grows on its own. */
+      var rate = (p.mortgage.rate != null) ? p.mortgage.rate : 0.001;   /* 0.1% a month = 12% flat over the term */
+      var interest = Math.round((p.mortgage.balance || 0) * rate * 100) / 100;
+      if (interest > 0 && (p.mortgage.balance || 0) > 0) {
+        p.mortgage.balance = Math.round(((p.mortgage.balance || 0) + interest) * 100) / 100;
+        try { window.post('ncpnl', { label: 'فايدة تمويل — ' + p.title, amount: interest, dir: -1 }); } catch (eI) { }
+      }
       if (pay > 0) {
         gg.cash -= pay;
-        p.mortgage.balance = Math.max(0, p.mortgage.balance - pay);
-        try { tx('قسط تمويل — ' + p.title, pay); } catch (e) { }
+        p.mortgage.balance = Math.max(0, Math.round(((p.mortgage.balance || 0) - pay) * 100) / 100);
+        try { window.post('capout', { label: 'قسط تمويل — ' + p.title, amount: pay }); } catch (e) { }
+        /* the principal part of the instalment takes the liability down, on its own line */
+        var principalPart = Math.max(0, Math.round((pay - interest) * 100) / 100);
+        if (principalPart > 0) { try { window.post('ncbs', { label: 'سداد تمويل — ' + p.title, amount: principalPart, dir: -1 }); } catch (eP) { } }
       }
       if (pay >= due) {
         p.mortgage.missed = 0;
@@ -4444,14 +4468,43 @@ refill();render();
        another, and the month's own ledger says what happened. Silence here reads as a bug. */
     var lost = Math.round(p.value || 0);
     var owed = Math.round((p.mortgage && p.mortgage.balance) || 0);
-    try { tx('مصادرة — ' + p.title + ' (خسارة الأصل)', lost, 'asset'); } catch (e0) { }
-    try { tx('إغلاق تمويل — ' + p.title, owed, 'debt'); } catch (e1) { }
+    try { window.post('ncbs', { label: 'مصادرة: خروج الأصل — ' + p.title, amount: lost, dir: -1 }); } catch (e0) { }
+    try { window.post('ncbs', { label: 'مصادرة: سقوط الدين — ' + p.title, amount: Math.min(owed, lost), dir: -1 }); } catch (e1) { }
+    /* a shortfall stays a debt, with its reason written on the line (spec 1.5C) */
+    var shortfall = Math.max(0, Math.round((owed - lost) * 100) / 100);
+    if (shortfall > 0) { try { window.post('ncbs', { label: 'فرق سداد تمويل — ' + p.title, amount: shortfall, dir: 1 }); } catch (e2) { } }
     var line = 'البنك استولى على ' + p.title + ' بعد 3 أقساط متأخرة — ضاع المقدم والعقار.';
     ev(line);
     /* a unit cannot leave the portfolio without the player being told where he reads */
     try { toast(line); } catch (e1) { }
     try { if (window.__mailAdd) window.__mailAdd('البنك استولى على ' + p.title, '<p class="muted" style="font-size:12.5px;line-height:1.85">' + line + '</p>', (G() || {}).day || 1); } catch (e2) { }
   }
+  /* A PLAYER CANNOT BE LEFT WALKING INTO A WALL: when the money is gone, the debts are bigger than the
+     assets and there is nothing left to sell, the game declares it once, says the numbers, and offers the
+     one way out — a fresh start. Until then a small brokerage income keeps the month moving. */
+  function checkBankruptcy(gg) {
+    if (gg.__bankrupt) return;
+    var owed = (gg.loan || 0) + (gg.owned || []).reduce(function (a, p) { return a + ((p.mortgage && p.mortgage.balance) || 0); }, 0);
+    var worth = (gg.cash || 0) + (gg.owned || []).reduce(function (a, p) { return a + (p.value || 0); }, 0);
+    if (!(owed > 0) || worth > 0) { gg.__broke = 0; return; }
+    gg.__broke = (gg.__broke || 0) + 1;
+    if (gg.__broke < 2) return;
+    gg.__bankrupt = 1;
+    var line = 'إفلاس: مفيش أصول ولا كاش، وعليك ' + nf(owed) + ' ج.م. اللعبة لازم تبدأ من جديد.';
+    try { ev(line); } catch (e1) { }
+    try { if (window.__mailAdd) window.__mailAdd('إفلاس', '<p class="muted" style="font-size:12.5px;line-height:1.9">' + line + '</p>', gg.day || 1); } catch (e2) { }
+    try {
+      if (window.__sheet) window.__sheet({
+        eyebrow: 'إفلاس', title: 'خلصت اللعبة',
+        rows: [['الكاش', nf(gg.cash || 0) + ' ج.م'], ['الأصول', nf(worth - (gg.cash || 0)) + ' ج.م'], ['الديون', nf(owed) + ' ج.م']],
+        note: 'مفيش حاجة تتسدد. ابدأ من جديد بـ150,000 ج.م، أو كمّل وانت بتشوف الأرقام.',
+        go: 'ابدأ من جديد', cancel: 'كمّل كده',
+        onGo: function () { try { window.newGame(); } catch (e) { } }
+      });
+    } catch (e3) { }
+  }
+  window.__checkBankruptcy = checkBankruptcy;
+
   function missInstalment(gg, it) {
     var p = ownedBySrc(gg, it.propSrc); if (!p || !p.mortgage) return;
     p.mortgage.doneAt = S().mcount;
@@ -4469,7 +4522,13 @@ refill();render();
       try { if (window.__mailAdd) window.__mailAdd('إنذار أخير — ' + p.title, '<p class="muted" style="font-size:12.5px;line-height:1.85">' + warn + '</p>', (G() || {}).day || 1); } catch (eM) { }
       ev(warn);
     }
-    if (p.mortgage.missed >= 3) repossess(gg, p);
+    if (p.mortgage.missed >= 3) {
+      /* ONE REPOSSESSION A MONTH: a single bad month must not empty the whole portfolio */
+      var mkNow = (window.__monthKey ? window.__monthKey(gg.day || 1) : String(gg.day));
+      if (gg.__lastRepo === mkNow) { return; }
+      gg.__lastRepo = mkNow;
+      repossess(gg, p);
+    }
   }
   function lapse(gg, it) {
     var s = S(); if (!s) return;
@@ -8199,7 +8258,7 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     var h = '<div class="eyebrow">طلب تمويل</div><h2 style="font-size:17px;margin:4px 0 8px">' + bank + '</h2>' +
       '<div class="row"><span class="muted">المبلغ</span><b dir="ltr">' + nf(amount) + ' ج.م</b></div>' +
       /* «في اليوم» was rewritten to «في الشهر» by the month-language sweep, which made a 0.3% daily rate read as 0.3% a month next to a 9.4% month figure: a 30x lie on the sheet that decides the loan. */
-      '<div class="row"><span class="muted">الفايدة</span><b dir="ltr">' + (rate * 100).toFixed(2) + '% كل يوم</b></div>' +
+      '<div class="row"><span class="muted">الفايدة</span><b dir="ltr">' + (rate * 100).toFixed(2) + '% يومي (≈' + Math.round(rate * 360 * 100) + '% سنوياً)</b></div>' +
       '<div class="row"><span class="muted">يعني في الشهر</span><b dir="ltr">≈' + monthRate + '%</b></div>' +
       '<div class="row"><span class="muted">الفايدة على المبلغ كل يوم</span><b dir="ltr">' + nf(dayCharge) + ' ج.م</b></div>' +
       '<div class="row"><span class="muted">إجمالي مديونيتك بعد الطلب</span><b dir="ltr">' + nf((gg.loan || 0) + amount) + ' ج.م</b></div>' +
@@ -8313,7 +8372,8 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
       if (d >= 0) inSum += d; else outSum -= d;
       months.push({ from: d0, to: gg2.day || d0, cash: gg2.cash || 0 });
       done++;
-      if (btn) btn.textContent = 'عدّي سنة ' + done + '/12';
+      if (btn) { btn.textContent = 'عدّي سنة ' + done + '/12'; btn.style.opacity = '.55'; btn.style.pointerEvents = 'none'; }
+      var tab = document.querySelector('[data-id=\"year\"]'); if (tab) { tab.style.opacity = '.55'; tab.style.pointerEvents = 'none'; }
       setTimeout(step, 16);
     }
     function finish() {
@@ -8322,7 +8382,8 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
       window.__yearBusy = 0;
       window.__noMonthEvent = wasNoEv;
       window.__fastMonth = wasFast;
-      if (btn) btn.textContent = label || 'عدّي سنة ⏩';
+      if (btn) { btn.textContent = label || 'عدّي سنة ⏩'; btn.style.opacity = ''; btn.style.pointerEvents = ''; }
+      var tab2 = document.querySelector('[data-id=\"year\"]'); if (tab2) { tab2.style.opacity = ''; tab2.style.pointerEvents = ''; }
       var g2 = G() || {};
       /* THE SUMMARY SUMS THE YEAR'S OWN LEDGER, not the cash deltas: a month that ran out of cash moved
          nothing, so deltas reported «+0» for a year that paid twelve instalments. */
@@ -8361,6 +8422,7 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
       try { if (window.__mailPaint) window.__mailPaint(); } catch (e) { }
       try { render(); } catch (e) { }
       try { if (window.__ledgerPaint) window.__ledgerPaint(); } catch (e) { }
+      try { if (window.__audit) window.__audit('year'); } catch (eA) { }
       try { save(); } catch (e) { }
       try { toast('خلصت سنة كاملة — الملخص في البريد'); } catch (e) { }
     }
@@ -8374,6 +8436,143 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
   });
   setTimeout(paintBtn, 800);
   setTimeout(paintBtn, 2200);
+})();
+</script>
+<script>/* THE BOOKS — one writer, six classes, three identities.
+   Spec: Empire Tycoon money engine, 18 Dec 2026. Every money move posts through post(); every figure the
+   player sees is a sum over those lines; __audit proves the three identities after every month and year.
+
+   class        cash   P&L   balance sheet
+   income        +      +        —
+   expense       −      −        —
+   capin         +      —      asset − / liability −
+   capout        −      —      asset + / liability −
+   ncpnl         0      ±      liability ±
+   ncbs          0      —      asset ± / liability ±                                              */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  function nf(n) { return Math.round(n || 0).toLocaleString('en-US'); }
+  var CLS = { income: 1, expense: 1, capin: 1, capout: 1, ncpnl: 1, ncbs: 1 };
+
+  window.__monthKey = function (day) {
+    var d = Math.max(1, Math.round(day || 1));
+    return 'm' + (Math.floor((d - 1) / 360) + 1) + '_' + (Math.floor(((d - 1) % 360) / 30) + 1);
+  };
+
+  /* ONE WRITER. dir is +1 when the line adds to the balance-sheet side it names, −1 when it removes. */
+  window.post = function (cls, o) {
+    var gg = G(); if (!gg) return null;
+    if (!CLS[cls]) cls = 'expense';
+    var amt = Math.round(Math.abs(o.amount || 0) * 100) / 100;
+    if (!amt) return null;                                    /* R2: a zero amount writes no line */
+    var e = {
+      day: Math.round(o.day || gg.day || 1),
+      mk: o.mk || window.__monthKey(o.day || gg.day || 1),
+      label: o.label || '',
+      cls: cls,
+      amount: amt,
+      dir: o.dir === -1 ? -1 : 1,
+      ref: o.ref || ''
+    };
+    /* COMPATIBILITY: the screens and the folding still read type/nc, so every line carries both views.
+       type is the legacy cash view, cls is the accounting class; they can never disagree. */
+    var isDebt = /تمويل|قرض|دين|سداد|إغلاق/.test(e.label);
+    e.type = cls === 'income' ? 'in' : cls === 'expense' ? 'out'
+      : cls === 'capin' ? 'in' : cls === 'capout' ? 'out'
+      : cls === 'ncbs' ? (isDebt ? 'debt' : 'asset') : 'out';
+    e.nc = (cls === 'ncbs' || cls === 'ncpnl') ? 1 : 0;
+    if (!gg.ledger) gg.ledger = [];
+    gg.ledger.unshift(e);
+    if (gg.ledger.length > 6000) gg.ledger = gg.ledger.slice(0, 6000);
+    return e;
+  };
+
+  /* the legacy type names keep working, mapped onto the six classes */
+  window.tx = function (label, amount, type, opts) {
+    var t = type || 'out';
+    if (t === 'in') return window.post('income', { label: label, amount: amount, ref: opts && opts.ref });
+    if (t === 'asset' || t === 'debt') {
+      return window.post('ncbs', { label: label, amount: amount, dir: /مصادرة|إغلاق|بيع|سداد|خروج/.test(label) ? -1 : 1, ref: opts && opts.ref });
+    }
+    return window.post('expense', { label: label, amount: amount, ref: opts && opts.ref });
+  };
+
+  /* ONE SUM: every consumer calls this, nobody recomputes */
+  window.sumRows = function (list) {
+    var s = { income: 0, expense: 0, capin: 0, capout: 0, ncpnl: 0, ncbsIn: 0, ncbsOut: 0, cash: 0, pnl: 0, net: 0, n: 0, nc: 0 };
+    (list || []).forEach(function (e) {
+      if (!e) return;
+      var v = Math.abs(e.amount || 0); if (!v) return;
+      s.n++;
+      var c = e.cls || (e.type === 'in' ? 'income' : e.type === 'out' ? 'expense' : 'ncbs');
+      if (c === 'income') { s.income += v; s.cash += v; }
+      else if (c === 'expense') { s.expense += v; s.cash -= v; }
+      else if (c === 'capin') { s.capin += v; s.cash += v; }
+      else if (c === 'capout') { s.capout += v; s.cash -= v; }
+      else if (c === 'ncpnl') { s.ncpnl += (e.dir === -1 ? -v : v); }
+      else { s.nc += v; if (e.dir === -1) s.ncbsOut += v; else s.ncbsIn += v; }
+    });
+    s.pnl = s.income - s.expense + s.ncpnl;
+    s.net = s.pnl;
+    return s;
+  };
+
+  window.monthIndex = function (k) {
+    var m = /^m(\d+)$/.exec(k); if (m) return parseInt(m[1], 10);
+    var m2 = /^m(\d+)_(\d+)$/.exec(k); if (m2) return (parseInt(m2[1], 10) - 1) * 12 + parseInt(m2[2], 10);
+    return null;
+  };
+  window.monthList = function (mk) { var gg = G(); return (gg && gg.ledgerBook && gg.ledgerBook[mk]) || []; };
+  window.yearList = function (y) {
+    var gg = G() || {}, out = [];
+    Object.keys(gg.ledgerBook || {}).forEach(function (k) {
+      var idx = window.monthIndex(k); if (idx === null) return;
+      if (Math.floor((idx - 1) / 12) + 1 === y) out = out.concat(gg.ledgerBook[k] || []);
+    });
+    return out;
+  };
+  window.allRows = function () {
+    var gg = G() || {}, all = [];
+    Object.keys(gg.ledgerBook || {}).forEach(function (k) { all = all.concat(gg.ledgerBook[k] || []); });
+    return all.concat(gg.ledger || []);
+  };
+
+  /* THE BALANCE SHEET, DERIVED FROM THE LINES: an asset is on the books while its entry line has no exit,
+     a liability while its draw has no close. Nothing else may create either. */
+  window.balanceSheet = function () {
+    var assets = 0, liab = 0;
+    window.allRows().forEach(function (e) {
+      if (!e || !e.amount) return;
+      var c = e.cls || (e.type === 'asset' || e.type === 'debt' ? 'ncbs' : null);
+      var v = Math.abs(e.amount), d = (e.dir === -1 ? -1 : 1);
+      var isDebt = /تمويل|قرض|دين|سداد|إغلاق/.test(e.label || '');
+      if (c === 'ncpnl') {
+        /* interest accrued into the balance (spec R7): an expense that raises the liability, no cash */
+        if (/فايدة|فائدة/.test(e.label || '')) liab += v;
+        return;
+      }
+      if (c !== 'ncbs') return;
+      if (isDebt) liab += d * v; else assets += d * v;
+    });
+    return { assets: Math.round(assets * 100) / 100, liabilities: Math.round(liab * 100) / 100 };
+  };
+
+  /* THE THREE IDENTITIES, checked after every month and every year. */
+  window.__audit = function (where) {
+    var gg = G(); if (!gg) return { ok: true };
+    var bad = [], s = window.sumRows(window.allRows()), bs = window.balanceSheet();
+    var start = Math.round((gg.__startCash || 0) * 100) / 100;
+    var expectCash = Math.round((start + s.cash) * 100) / 100;
+    if (Math.abs(expectCash - (gg.cash || 0)) >= 0.01) bad.push('cash ' + nf(gg.cash) + ' vs books ' + nf(expectCash));
+    var expectNW = Math.round((bs.assets - bs.liabilities + (gg.cash || 0)) * 100) / 100;
+    var nw = Math.round((window.netWorth ? window.netWorth() : 0) * 100) / 100;
+    if (Math.abs(expectNW - nw) > Math.max(1, Math.abs(expectNW) * 0.001)) bad.push('NW ' + nf(nw) + ' vs assets−liab+cash ' + nf(expectNW));
+    window.__auditLast = { where: where, day: gg.day || 0, ok: !bad.length, bad: bad.slice(0, 5), cash: gg.cash, books: expectCash, assets: bs.assets, liab: bs.liabilities, nw: nw, pnl: s.pnl };
+    if (bad.length) { try { console.error('[AUDIT ' + where + '] ' + bad.join(' | ')); } catch (e) { } }
+    return window.__auditLast;
+  };
+
+  setTimeout(function () { var gg = G(); if (gg && !gg.__startCash) gg.__startCash = Math.round(gg.cash || 0); }, 1200);
 })();
 </script>
 <script>/* STARTING CASH: a new game always starts at 150,000 pounds, and no old save can leak a bigger
@@ -8487,7 +8686,7 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
         ['السعر', nf(l.price) + ' ج.م'],
         ['المقدم (15%)', nf(down) + ' ج.م'],
         ['مبلغ البنك', nf(loan) + ' ج.م'],
-        ['فايدة ثابتة 12% على مبلغ البنك', '+ ' + nf(total - loan) + ' ج.م'],
+        ['فايدة ثابتة 12% إجمالي على 10 سنين (≈1.2% سنوياً)', '+ ' + nf(total - loan) + ' ج.م'],
         ['إجمالي المسدد للبنك', nf(total) + ' ج.م'],
         ['القسط الشهري (الإجمالي ÷ 120)', nf(inst) + ' ج.م'],
         ['إيجار شهري بعد الشراء', nf(rentM) + ' ج.م', 'good'],
