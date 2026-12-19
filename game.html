@@ -7028,7 +7028,13 @@ refill();render();
     var e = E(); if (!e) return 0;
     var base = { steel: 42000, cement: 2600, tiles: 3800, wood: 5200, marble: 9400, hotel: 88000, gold: 140000 };
     var cap = capOf(city), inv = ((e.inv || {})[city] || {})[k] || 0;
-    return Math.round((base[k] || 0) * (1 + 0.55 * (1 - Math.min(1, inv / cap))));
+    /* THE BUILDING MATERIALS ARE PRICED FOR THE STAGE THE PLAYER IS IN, not for the endgame: a beginner
+       buying a first unit should not meet a steel price sized for a tower. The factor climbs with rank and
+       stops at the full price, so the same goods get dearer as the player grows. */
+    var gg = G() || {};
+    var rank = Math.max(1, Math.min(5, (e.rank || 1)));
+    var stage = 0.55 + 0.11 * (rank - 1);
+    return Math.round((base[k] || 0) * stage * (1 + 0.55 * (1 - Math.min(1, inv / cap))));
   };
   window.__empPrice = function (k) { var e = E(); return e ? window.__empPriceIn(e.city, k) : 0; };
 })();
