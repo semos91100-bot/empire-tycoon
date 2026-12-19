@@ -9711,4 +9711,117 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     try { render(); } catch (e) { }
   };
 })();
+</script><script>/* FORFEITURE — what happens when the money runs out.
+   A player who cannot pay his month and has nothing left to sell is not stuck in a silent loop: the game
+   says he is insolvent, and offers the two honest ways out — liquidate everything at a discount and clear
+   the debt, or walk away and start again with a small stake. Every movement is a ledger line, so the books
+   stay true through the exit as they did through the run. */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  function nf(n) { return Math.round(n || 0).toLocaleString('en-US'); }
+
+  function insolvent(gg) {
+    var cash = gg.cash || 0;
+    var cost = (window.dailyCost ? window.dailyCost() : 300) || 300;
+    var units = (gg.owned || []).length;
+    var debt = (window.balanceSheet ? window.balanceSheet().liabilities : 0) || 0;
+    return cash < cost * 2 && units === 0 && debt > cash;
+  }
+
+  window.__forfeitCheck = function () {
+    var gg = G(); if (!gg) return false;
+    if (gg.__forfeitShown) return false;
+    if (!insolvent(gg)) { gg.__insolventMonths = 0; return false; }
+    gg.__insolventMonths = (gg.__insolventMonths || 0) + 1;
+    if (gg.__insolventMonths < 2) return false;      /* one bad month is a warning, two is the end */
+    gg.__forfeitShown = 1;
+    try {
+      if (window.__mailAdd) {
+        window.__mailAdd('أفليست', '<p class="muted" style="font-size:12.5px;line-height:1.85">' +
+          'الكاش ' + nf(gg.cash) + ' ج.م والدين ' + nf((window.balanceSheet ? window.balanceSheet().liabilities : 0)) +
+          ' ج.م ومفيش أصول تتباع. عندك طريقين: تصفية أو بداية جديدة.</p>', gg.day || 1);
+      }
+    } catch (e) { }
+    window.__forfeitSheet();
+    return true;
+  };
+
+  window.__forfeitSheet = function () {
+    var gg = G(); if (!gg) return;
+    var d = document.getElementById('dialog'), bd = document.getElementById('dialogBody');
+    if (!d || !bd) return;
+    var bs = window.balanceSheet ? window.balanceSheet() : { assets: 0, liabilities: 0 };
+    bd.innerHTML = '<div class="eyebrow">نهاية الطريق</div>' +
+      '<h2 style="font-size:17px;margin:4px 0 10px">أفليست</h2>' +
+      '<div class="row"><span class="muted">الكاش</span><b dir="ltr">' + nf(gg.cash) + ' ج.م</b></div>' +
+      '<div class="row"><span class="muted">الأصول</span><b dir="ltr">' + nf(bs.assets) + ' ج.م</b></div>' +
+      '<div class="row"><span class="muted">الديون</span><b class="bad" dir="ltr">' + nf(bs.liabilities) + ' ج.م</b></div>' +
+      '<p class="muted" style="font-size:11.5px;line-height:1.8;margin-top:8px">' +
+      'التصفية بتبيع أي أصل متبقي بـ85% من قيمته وتسدد الدين، والباقي ليك. البداية الجديدة بتسيب اسمك وسمعتك وتسأل من أول اللعبة برأس مال صغير.</p>' +
+      '<div style="display:flex;gap:8px;margin-top:10px">' +
+      '<button class="btn" style="flex:1" onclick="__forfeitLiquidate()">صفّي وسدّد</button>' +
+      '<button class="btn gold" style="flex:1" onclick="__forfeitRestart()">بداية جديدة</button></div>' +
+      '<button class="btn" style="width:100%;margin-top:8px" onclick="__forfeitLater()">لسه هحاول</button>';
+    d.style.display = 'flex';
+  };
+
+  window.__forfeitLiquidate = function () {
+    var gg = G(); if (!gg) return;
+    var gross = 0;
+    (gg.owned || []).forEach(function (p) {
+      var v = Math.round((p.value || 0) * 0.85);
+      gross += v;
+      try { window.post('capin', { label: 'تصفية أصل — ' + (p.title || 'وحدة'), amount: v }); } catch (e) { }
+    });
+    gg.owned = [];
+    var debt = (window.balanceSheet ? window.balanceSheet().liabilities : 0) || 0;
+    if (debt > 0) {
+      var pay = Math.min(debt, gg.cash || 0);
+      if (pay > 0) { try { window.post('capout', { label: 'سداد الدين من التصفية', amount: pay }); } catch (e) { } }
+      var rest = Math.round((debt - pay) * 100) / 100;
+      if (rest > 0) {
+        gg.loan = 0;
+        (gg.owned || []).forEach(function () { });
+        try { window.post('ncbs', { label: 'ديون اتشطبت — إفلاس', amount: rest, dir: -1 }); } catch (e) { }
+      }
+    }
+    gg.loan = 0;
+    gg.rep = Math.max(0, (gg.rep || 0) - 5);
+    gg.__insolventMonths = 0;
+    gg.__forfeitShown = 0;
+    try { save(); render(); } catch (e) { }
+    window.__forfeitDone('اتصفّى — الدين اتسدد والباقي في إيدك.');
+  };
+
+  window.__forfeitRestart = function () {
+    var gg = G(); if (!gg) return;
+    try {
+      var keep = { name: gg.name, generation: gg.generation };
+      localStorage.removeItem('empire_tycoon_v1');
+      try { if (typeof fresh === 'function') g = fresh(); } catch (e) { }
+      if (keep.name && g) g.name = keep.name;
+      gg.__forfeitShown = 0;
+      try { save(); render(); } catch (e) { }
+    } catch (e2) { }
+    window.__forfeitDone('بداية جديدة — رأس مال صغير وسمعة من الأول.');
+  };
+
+  window.__forfeitLater = function () {
+    var d = document.getElementById('dialog'); if (d) d.style.display = 'none';
+  };
+  window.__forfeitDone = function (msg) {
+    var d = document.getElementById('dialog'), bd = document.getElementById('dialogBody');
+    if (d && bd) { bd.innerHTML = '<div class="eyebrow">خلاص</div><p style="font-size:13px;line-height:1.9">' + msg + '</p><button class="btn" style="margin-top:10px" onclick="__forfeitLater()">تمام</button>'; }
+  };
+
+  /* checked at every month close, after the books are settled */
+  var orig = window.advanceMonth;
+  if (typeof orig === 'function') {
+    window.advanceMonth = function () {
+      var r = orig.apply(this, arguments);
+      try { window.__forfeitCheck(); } catch (e) { }
+      return r;
+    };
+  }
+})();
 </script></body></html>
