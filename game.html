@@ -6827,7 +6827,9 @@ refill();render();
         .sort(function (a, b) { return (a.price || 0) - (b.price || 0); })
         .forEach(function (p) {
           var mine = (gg.owned || []).filter(function (o) { return o.source === p.id; })[0];
-          out.push({ key: 'p' + p.id, kind: 'prop', id: p.id, name: p.title, sub: p.area || p.city || '', price: p.price || 0, qty: mine ? 1 : 0, avg: mine ? (mine.value || p.price || 0) : 0, locked: false });
+          /* the card says why it is a good buy: its price against the market's own average for the type */
+          var _why = p.__why || '';
+          out.push({ key: 'p' + p.id, kind: 'prop', id: p.id, name: p.title, sub: ((p.area || p.city || '') + (_why ? ' · ' + _why : '')), price: p.price || 0, qty: mine ? 1 : 0, avg: mine ? (mine.value || p.price || 0) : 0, locked: false });
         });
     } else if (cat === 'goods') {
       var GDS = { steel: ['حديد تسليح', 1], cement: ['أسمنت', 1], tiles: ['سيراميك', 1], wood: ['خشب موسكي', 2], marble: ['رخام', 3], hotel: ['معدات فنادق', 4], gold: ['ذهب مشغول', 5] };
@@ -9316,5 +9318,130 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     });
     if (!ok) return _ng.apply(this, arguments);
   };
+})();
+</script><script>/* THE MARKET ANSWERS THE PLAYER'S POCKET.
+   Dd: «لما مفيش ولا حاجة تنفع تتشري، إيه لزمته؟» — a market where every listing is out of reach is a
+   wall, not a choice. So the market always carries a cheap tier for every type, keeps at least three
+   listings inside the player's reach, sorts cheapest first, and says on each card why it is a good buy. */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  function nf(n) { return Math.round(n || 0).toLocaleString('en-US'); }
+
+  var TIERS = {
+    studio: { ar: 'استوديو', base: 95000, type: 'apartment' },
+    apartment: { ar: 'شقة صغيرة', base: 165000, type: 'apartment' },
+    shop: { ar: 'محل صغير', base: 240000, type: 'shop' },
+    office: { ar: 'مكتب صغير', base: 300000, type: 'office' },
+    chalet: { ar: 'شاليه صغير', base: 420000, type: 'chalet' },
+    villa: { ar: 'فيلا صغيرة', base: 900000, type: 'villa' },
+    warehouse: { ar: 'مخزن صغير', base: 700000, type: 'warehouse' },
+    land: { ar: 'أرض صغيرة', base: 500000, type: 'land' }
+  };
+  var AREAS = ['المرج – القاهرة', 'فيصل – الجيزة', 'السلام – القاهرة', 'العجمي – الإسكندرية', 'الأحمدية – الإسكندرية'];
+
+  function median(arr) {
+    if (!arr.length) return 0;
+    var s = arr.slice().sort(function (a, b) { return a - b; });
+    return s[Math.floor(s.length / 2)];
+  }
+
+  /* the price the market should carry for a type at this player's stage: a floor low enough to buy,
+     a ceiling that grows with the wallet, so a beginner sees small units and a big player sees towers */
+  function stagePrice(gg, key) {
+    var t = TIERS[key] || TIERS.apartment;
+    var cash = Math.max(60000, gg.cash || 0);
+    var nw = Math.max(cash, (window.netWorth ? window.netWorth() : cash) || cash);
+    var floor = Math.round(t.base * 0.45);
+    var target = Math.round(Math.max(floor, Math.min(nw * 0.55, t.base * 2.4)));
+    return target;
+  }
+
+  function makeListing(gg, key, price, why) {
+    var t = TIERS[key] || TIERS.apartment;
+    var id = (gg.nextId = (gg.nextId || 1000) + 1);
+    return {
+      id: id, title: t.ar + ' ' + (35 + Math.floor(Math.random() * 40)) + ' متر',
+      area: AREAS[Math.floor(Math.random() * AREAS.length)], price: price,
+      commission: Math.round(price * 0.02), kind: 'استثمار', owner: 'مالك خاص', need: 'استثمار',
+      type: t.type, deal: 'cash', __fit: 1, __why: why
+    };
+  }
+
+  window.__marketFit = function () {
+    var gg = G(); if (!gg || !Array.isArray(gg.listings)) return 0;
+    var cash = Math.max(0, gg.cash || 0);
+    var live = gg.listings.filter(function (l) { return l && !l.closed; });
+
+    /* 1. at least three listings the player can actually reach today */
+    var reach = Math.min(0.95 * cash, cash - 5000);
+    var under = live.filter(function (l) { return (l.price || 0) <= reach; });
+    var added = 0;
+    if (cash > 40000) {
+      var want = 3 - under.length;
+      var keys = Object.keys(TIERS);
+      for (var i = 0; i < want; i++) {
+        var k = keys[i % keys.length];
+        var p = Math.round(Math.max(45000, Math.min(reach * (0.45 + 0.2 * i), stagePrice(gg, k))));
+        if (p > reach) p = Math.round(reach * 0.8);
+        if (p < 45000) continue;
+        gg.listings.push(makeListing(gg, k, p, 'في متناولك النهاردة'));
+        added++;
+      }
+    }
+
+    /* 2. every type keeps a cheap band on the shelf, not only the expensive end */
+    Object.keys(TIERS).forEach(function (k) {
+      var t = TIERS[k];
+      var sameType = live.filter(function (l) { return (l.type || '') === t.type; });
+      var cheapest = sameType.reduce(function (a, l) { return (!a || (l.price || 0) < a) ? (l.price || 0) : a; }, 0);
+      var band = stagePrice(gg, k);
+      if (!sameType.length || cheapest > band * 1.15) {
+        gg.listings.push(makeListing(gg, k, band, 'فئة اقتصادية'));
+        added++;
+      }
+    });
+
+    /* 3. the card says why it is a deal: this price against the market's own average for the type */
+    var all = gg.listings.filter(function (l) { return l && !l.closed; });
+    /* the average is the market's own stock, not the cheap rows this module adds — otherwise every added
+       row compares itself against itself and claims to be 98% below the market */
+    var NAME = { apartment: 'شقة', shop: 'محل', office: 'مكتب', chalet: 'شاليه', villa: 'فيلا', warehouse: 'مخزن', land: 'أرض' };
+    var byType = {}, base = all.filter(function (l) { return !l.__fit; });
+    (base.length >= 3 ? base : all).forEach(function (l) { (byType[l.type || 'apartment'] = byType[l.type || 'apartment'] || []).push(l.price || 0); });
+    all.forEach(function (l) {
+      var med = median(byType[l.type || 'apartment'] || []);
+      if (!med) return;
+      var diff = Math.round(((med - (l.price || 0)) / med) * 100);
+      var nm = NAME[l.type || 'apartment'] || 'نفس النوع';
+      if (diff > 60) l.__why = 'فئة اقتصادية — أقل بكتير من متوسط ' + nm;
+      else if (diff >= 3) l.__why = 'أرخص ' + diff + '% من متوسط ' + nm;
+      else if (diff <= -3) l.__why = 'أغلى ' + Math.abs(diff) + '% من متوسط ' + nm;
+      else l.__why = 'سعرها عند متوسط السوق';
+      l.__whyTxt = l.__why;
+    });
+
+    /* 4. cheapest first, always */
+    gg.listings.sort(function (a, b) { return (a.price || 0) - (b.price || 0); });
+    try { gg.__marketFitAt = gg.day; } catch (e) { }
+    return added;
+  };
+
+  /* run it whenever the market is drawn or refilled, and after every month */
+  ['render', 'nav', 'refill'].forEach(function (fn) {
+    var orig = window[fn];
+    if (typeof orig === 'function') window[fn] = function () {
+      var r = orig.apply(this, arguments);
+      try { window.__marketFit(); } catch (e) { }
+      return r;
+    };
+  });
+  var origDay = window.advanceDay;
+  if (typeof origDay === 'function') window.advanceDay = function () {
+    var r = origDay.apply(this, arguments);
+    try { if (g && g.day % 30 === 0) window.__marketFit(); } catch (e) { }
+    return r;
+  };
+  setTimeout(function () { try { window.__marketFit(); } catch (e) { } }, 900);
+  setTimeout(function () { try { window.__marketFit(); } catch (e) { } }, 2400);
 })();
 </script></body></html>
