@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · 5db2fe420571</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · 60b9ac3d56a3</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -1398,7 +1398,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="5db2fe420571";</script>
+<script>window.__DIR="A";window.__BUILD="60b9ac3d56a3";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -9517,7 +9517,7 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
 (function () {
   function G() { try { return g; } catch (e) { return null; } }
   function nf(n) { return Math.round(n || 0).toLocaleString('en-US'); }
-  var TYPES = { apartment: 'شقة', shop: 'محل', office: 'مكتب', villa: 'فيلا', chalet: 'شاليه', warehouse: 'مخزن' };
+  var TYPES = { apartment: 'شقة', shop: 'محل', office: 'مكتب', villa: 'فيلا', chalet: 'شاليه', warehouse: 'مخزن', hotel: 'فندق' };
   var MOODS = [
     { k: 'مستعجل', mult: 1.06, rounds: 3, note: 'بيحب يقفل بسرعة — لو العرض قريب من سقفه بيوافق' },
     { k: 'بيفاصل', mult: 0.94, rounds: 4, note: 'بيجرّب يكسّر السعر — محتاج صبر' },
@@ -9528,7 +9528,11 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
   function brief(gg) {
     var moods = MOODS[Math.floor(Math.random() * MOODS.length)];
     var keys = Object.keys(TYPES);
-    var type = keys[Math.floor(Math.random() * keys.length)];
+    /* the client wants what this player can actually show him: the type comes from the portfolio */
+    var counts = {};
+    (gg.owned || []).forEach(function (p) { if (p && p.type) counts[p.type] = (counts[p.type] || 0) + 1; });
+    var top = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; })[0];
+    var type = (top && TYPES[top] && Math.random() < 0.75) ? top : keys[Math.floor(Math.random() * keys.length)];
     /* the client's budget is built around the units this player actually owns: a brief that only makes
        sense for a portfolio he does not have is a brief he can never close */
     var vals = (gg.owned || []).map(function (p) { return p.value || 0; }).filter(function (v) { return v > 0; }).sort(function (a, b) { return a - b; });
@@ -9600,6 +9604,12 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     gg.__nego.unitIdx = (gg.owned || []).indexOf(p);
     gg.__nego.floor = Math.round((p.value || 0) * 0.93);   /* hidden: below this the seller refuses */
     gg.__nego.round = 1;
+    /* A HOTEL IS NOT A FLAT: the ticket is bigger, the negotiation runs longer, and nobody signs before
+       the occupancy and the licence are checked — the check itself moves the price. */
+    if (p.type === 'hotel') {
+      gg.__nego.mood = { k: gg.__nego.mood.k, mult: gg.__nego.mood.mult, rounds: 5, note: gg.__nego.mood.note };
+      gg.__nego.inspect = { done: false, occ: Math.round((0.35 + Math.random() * 0.5) * 100) / 100, lic: Math.random() < 0.7 };
+    }
     window.__negoRound();
   };
 
@@ -9617,11 +9627,27 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
       '<div class="row"><span class="muted">ميزانية العميل المعلنة</span><b dir="ltr">' + nf(n.budget) + ' ج.م</b></div>' +
       '<div class="row"><span class="muted">فاضل بعد دي</span><b>' + (roundsLeft === 1 ? 'جولة واحدة' : roundsLeft === 2 ? 'جولتين' : (roundsLeft + ' جولات')) + '</b></div>' +
       '<p class="muted" style="font-size:11.5px;line-height:1.8;margin-top:8px">' + n.mood.note + ' — لو عدّيت سقفه الحقيقي هيمشي.</p>' +
+      (n.inspect ? (n.inspect.done
+        ? '<div class="row"><span class="muted">فحص الإشغال</span><b dir="ltr">' + Math.round(n.inspect.occ * 100) + '%</b></div>' +
+          '<div class="row"><span class="muted">الترخيص</span><b class="' + (n.inspect.lic ? 'good' : 'bad') + '">' + (n.inspect.lic ? 'ساري' : 'مش ساري — بيتخصم من السعر') + '</b></div>'
+        : '<button class="btn" style="width:100%;margin-top:8px" onclick="__negoInspect()">افحص الإشغال والترخيص قبل ما تكمّل</button>') : '') +
       '<div style="display:flex;gap:8px;margin-top:10px">' +
       '<button class="btn" style="flex:1" onclick="__negoBid(-0.03)">−3%</button>' +
       '<button class="btn" style="flex:1" onclick="__negoBid(0.03)">+3%</button>' +
       '<button class="btn gold" style="flex:1.2" onclick="__negoClose()">اقفل العرض</button></div>';
     d.style.display = 'flex';
+  };
+
+  window.__negoInspect = function () {
+    var gg = G(); var n = gg && gg.__nego; if (!n || !n.inspect || n.inspect.done) return;
+    n.inspect.done = true;
+    /* a weak occupancy or a lapsed licence pushes the seller's floor down — the check is worth doing */
+    var adj = 0.85 + n.inspect.occ * 0.25;
+    if (!n.inspect.lic) adj *= 0.92;
+    n.floor = Math.round(n.floor * adj);
+    n.inspect.effect = adj;
+    try { toast('الفحص: إشغال ' + Math.round(n.inspect.occ * 100) + '% — أرضية المالك اتغيرت'); } catch (e) { }
+    window.__negoRound();
   };
 
   window.__negoBid = function (d) {
