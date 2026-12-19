@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · 522810731a80</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · 662a99f35019</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -551,12 +551,12 @@ function validSave(d){
  Array.isArray(d.listings)&&d.listings.length<=5000&&d.listings.every(x=>x&&num(x.id)&&str(x.title,100)&&str(x.area,120)&&num(x.price)&&x.price>0&&(x.commission==null||num(x.commission))&&(x.kind==null||str(x.kind,40))&&(x.owner==null||str(x.owner,100)))&&
  Array.isArray(d.leads)&&d.leads.length<=5000&&d.leads.every(x=>x&&num(x.id)&&str(x.name,80)&&str(x.job,80)&&str(x.need,80)&&str(x.desc,300)&&num(x.budget)&&(x.match==null||num(x.match))&&num(x.trust||0))&&
  Array.isArray(d.owned)&&d.owned.length<=50000&&d.owned.every(x=>x&&num(x.source)&&str(x.title,100)&&str(x.area,120)&&num(x.value)&&num(x.rent)&&num(x.maintenance)&&num(x.condition))&&
- Array.isArray(d.staff)&&d.staff.length<=60&&d.staff.every(x=>str(x,100)||(x&&typeof x==='object'&&str(String(x.name||x.role||x.title||'فريق'),100)))&&Array.isArray(d.ledger)&&d.ledger.length<=500&&d.ledger.every(x=>x&&str(x.label,160)&&num(x.amount)&&num(x.day)&&['in','out','asset','debt','invest','sale'].includes(x.type))&&Array.isArray(d.events)&&d.events.length<=200&&d.events.every(x=>str(x,500)||(x&&typeof x==='object'))&&(d.stocks===undefined||(d.stocks&&typeof d.stocks==='object'&&!Array.isArray(d.stocks)))&&(d.shares===undefined||(d.shares&&typeof d.shares==='object'&&!Array.isArray(d.shares)))&&(d.competitors===undefined||(Array.isArray(d.competitors)&&d.competitors.length<=100));
+ Array.isArray(d.staff)&&d.staff.length<=60&&d.staff.every(x=>str(x,100)||(x&&typeof x==='object'&&str(String(x.name||x.role||x.title||'فريق'),100)))&&Array.isArray(d.ledger)&&d.ledger.length<=600&&d.ledger.every(x=>x&&str(x.label,160)&&num(x.amount)&&num(x.day)&&['in','out','asset','debt','invest','sale'].includes(x.type))&&Array.isArray(d.events)&&d.events.length<=200&&d.events.every(x=>str(x,500)||(x&&typeof x==='object'))&&(d.stocks===undefined||(d.stocks&&typeof d.stocks==='object'&&!Array.isArray(d.stocks)))&&(d.shares===undefined||(d.shares&&typeof d.shares==='object'&&!Array.isArray(d.shares)))&&(d.competitors===undefined||(Array.isArray(d.competitors)&&d.competitors.length<=100));
 }
 function toast(t){$('toast').textContent=t;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2300)}
 function event(t){g.events.unshift(t);g.events=g.events.slice(0,12)}
 function tx(label,amount,type='out'){if(!Number.isFinite(amount))throw new Error('tx: non-finite amount for '+label);if(!Number.isFinite(g.cash))throw new Error('tx: cash is not a number');if(!amount)return;g.ledger.unshift({day:g.day,m:(g.monthlife?g.monthlife.mcount:0),label,amount,type,nc:(arguments[3]?1:0)});if(g.ledger.length>400)g.ledger.length=400;if(type==='in')g.monthIn=(g.monthIn||0)+amount;else if(type==='out')g.monthOut=(g.monthOut||0)+amount;g.cash=Math.round((g.cash||0)*100)/100}
-function begin(){let n=$('name').value.trim();if(!n){toast('اكتب اسمك أولاً');return}g.name=n;g.office=$('office').value.trim()||base.office;if(!g.leads.length){g.leads=base.leadPool.slice(0,3).map(x=>({...JSON.parse(JSON.stringify(x)),id:g.nextId++,met:false,trust:0,closed:false}));}save();$('intro').style.display='none';render();toast('أهلاً يا '+n+'! عندك 3 عملاء محتملين في أول يوم.')}
+function begin(){let n=$('name').value.trim().slice(0,24);if(!n){toast('اكتب اسمك أولاً');return}g.name=n;g.office=($('office').value.trim()||base.office).slice(0,32);if(!g.leads.length){g.leads=base.leadPool.slice(0,3).map(x=>({...JSON.parse(JSON.stringify(x)),id:g.nextId++,met:false,trust:0,closed:false}));}save();$('intro').style.display='none';render();toast('أهلاً يا '+n+'! عندك 3 عملاء محتملين في أول يوم.')}
 function nav(id){document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.id===id));if(id==='market')renderMarket();else if(id==='properties')renderProperties();else if(id==='business')renderBusiness();else if(id==='ledger')renderLedger();else if(id==='leads')renderLeads();else render()}
 function netWorth(){/* NW IS DERIVED: cash + asset book values − every liability (loan AND unit mortgages). A mortgage balance that is not subtracted here is a debt the player never sees. */var bs=window.balanceSheet?window.balanceSheet():null;var assets=bs?bs.assets:g.owned.reduce((a,p)=>a+p.value,0);var liab=bs?bs.liabilities:(g.loan||0);return Math.round((g.cash+assets+stockPortfolioValue()-liab)*100)/100}
 function stockPortfolioValue(){return Object.entries(g.shares||{}).reduce((a,[k,v])=>a+(g.stocks?.[k]||0)*v,0)+Object.entries(g.globalShares||{}).reduce((a,[k,v])=>a+(g.globalStocks?.[k]||0)*v*(g.fx?.USD||50),0)+Object.entries(g.fxHoldings||{}).reduce((a,[k,v])=>a+(g.fx?.[k]||0)*v,0)+(g.gold?.grams||0)*(g.gold?.price||0)}
@@ -1420,7 +1420,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="522810731a80";</script>
+<script>window.__DIR="A";window.__BUILD="662a99f35019";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -8732,7 +8732,7 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     e.nc = (cls === 'ncbs' || cls === 'ncpnl') ? 1 : 0;
     if (!gg.ledger) gg.ledger = [];
     gg.ledger.unshift(e);
-    if (gg.ledger.length > 600) gg.ledger = gg.ledger.slice(0, 600);
+    if (gg.ledger.length > 500) gg.ledger = gg.ledger.slice(0, 500);
     return e;
   };
 
