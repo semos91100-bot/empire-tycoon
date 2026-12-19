@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · e3a16792d201</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · 5db2fe420571</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -1398,7 +1398,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="e3a16792d201";</script>
+<script>window.__DIR="A";window.__BUILD="5db2fe420571";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -9533,13 +9533,15 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
        sense for a portfolio he does not have is a brief he can never close */
     var vals = (gg.owned || []).map(function (p) { return p.value || 0; }).filter(function (v) { return v > 0; }).sort(function (a, b) { return a - b; });
     var anchor = vals.length ? vals[Math.floor(vals.length / 2)] : Math.max(150000, (gg.cash || 0) * 0.8);
-    var budget = Math.round(anchor * (0.92 + Math.random() * 0.22));
+    /* the declared budget sits at or just above the unit's own value: the margin between the seller's
+       floor (93% of value) and the buyer's ceiling is then real, and a player who offers sensibly closes */
+    var budget = Math.round(anchor * (1.02 + Math.random() * 0.12));
     var urgency = ['الأسبوع ده', 'الشهر ده', 'مش مستعجل'][Math.floor(Math.random() * 3)];
     var area = (gg.city || 'القاهرة');
     return {
       name: ['عميل من المعرض', 'مهندس بيشتري', 'أسرة بتدور على سكن', 'مستثمر من الخليج'][Math.floor(Math.random() * 4)],
       type: type, typeAr: TYPES[type], area: area, budget: budget, urgency: urgency, mood: moods,
-      ceiling: Math.round(budget * moods.mult),   /* hidden: what he will actually pay */
+      ceiling: Math.round(budget * moods.mult),   /* hidden: what he will actually pay — budget × his temper */
       round: 0, rep: 0
     };
   }
@@ -9577,6 +9579,7 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
       try { toast('محتاج وحدة في محفظتك تعرضها على العميل'); } catch (e) { }
       return;
     }
+    gg.__nego.list = owned;   /* the buttons index THIS list, not the whole portfolio */
     var list = owned.slice(0, 5).map(function (p, i) {
       return '<button class="btn" style="margin:4px 0;width:100%" onclick="__negoOffer(' + i + ')">' +
         (p.title || 'وحدة') + ' — قيمتها ' + nf(p.value) + ' ج.م</button>';
@@ -9592,8 +9595,9 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
 
   window.__negoOffer = function (idx) {
     var gg = G(); if (!gg || !gg.__nego) return;
-    var p = (gg.owned || [])[idx]; if (!p) return;
-    gg.__nego.unit = idx;
+    var p = (gg.__nego.list || gg.owned || [])[idx]; if (!p) return;
+    gg.__nego.unit = p;
+    gg.__nego.unitIdx = (gg.owned || []).indexOf(p);
     gg.__nego.floor = Math.round((p.value || 0) * 0.93);   /* hidden: below this the seller refuses */
     gg.__nego.round = 1;
     window.__negoRound();
@@ -9601,9 +9605,9 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
 
   window.__negoRound = function () {
     var gg = G(); var n = gg && gg.__nego; if (!n) return;
-    var p = (gg.owned || [])[n.unit]; if (!p) return;
+    var p = n.unit; if (!p) return;
     var ask = n.ask || Math.round(p.value * 1.04);
-    var roundsLeft = n.mood.rounds - n.round + 1;
+    var roundsLeft = n.mood.rounds - n.round;   /* rounds still to come after this one */
     var d = document.getElementById('dialog'), bd = document.getElementById('dialogBody');
     if (!d || !bd) return;
     bd.innerHTML = '<div class="eyebrow">جولة ' + n.round + ' من ' + n.mood.rounds + '</div>' +
@@ -9611,7 +9615,7 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
       '<div class="row"><span class="muted">قيمتها الدفترية</span><b dir="ltr">' + nf(p.value) + ' ج.م</b></div>' +
       '<div class="row"><span class="muted">عرضك الحالي</span><b dir="ltr">' + nf(ask) + ' ج.م</b></div>' +
       '<div class="row"><span class="muted">ميزانية العميل المعلنة</span><b dir="ltr">' + nf(n.budget) + ' ج.م</b></div>' +
-      '<div class="row"><span class="muted">فاضل جولات</span><b>' + roundsLeft + '</b></div>' +
+      '<div class="row"><span class="muted">فاضل بعد دي</span><b>' + (roundsLeft === 1 ? 'جولة واحدة' : roundsLeft === 2 ? 'جولتين' : (roundsLeft + ' جولات')) + '</b></div>' +
       '<p class="muted" style="font-size:11.5px;line-height:1.8;margin-top:8px">' + n.mood.note + ' — لو عدّيت سقفه الحقيقي هيمشي.</p>' +
       '<div style="display:flex;gap:8px;margin-top:10px">' +
       '<button class="btn" style="flex:1" onclick="__negoBid(-0.03)">−3%</button>' +
@@ -9622,14 +9626,14 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
 
   window.__negoBid = function (d) {
     var gg = G(); var n = gg && gg.__nego; if (!n) return;
-    var p = (gg.owned || [])[n.unit]; if (!p) return;
+    var p = n.unit; if (!p) return;
     n.ask = Math.round((n.ask || p.value * 1.04) * (1 + d));
     window.__negoRound();
   };
 
   window.__negoClose = function () {
     var gg = G(); var n = gg && gg.__nego; if (!n) return;
-    var p = (gg.owned || [])[n.unit]; if (!p) return;
+    var p = n.unit; if (!p) return;
     var ask = n.ask || Math.round(p.value * 1.04);
     var d = document.getElementById('dialog'), bd = document.getElementById('dialogBody');
     if (ask > n.ceiling) {                                  /* over his real ceiling: he walks */
@@ -9662,7 +9666,7 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     gg.sales = (gg.sales || 0) + 1;
     gg.commissions = (gg.commissions || 0) + comm;
     gg.rep = (gg.rep || 0) + 2;
-    gg.owned = (gg.owned || []).filter(function (x, i) { return i !== n.unit; });
+    gg.owned = (gg.owned || []).filter(function (x) { return x !== p; });
     if (bd) bd.innerHTML = '<div class="eyebrow">صفقة مقفولة</div><h2 style="font-size:16px;margin:4px 0 10px">' +
       nf(ask) + ' ج.م</h2>' +
       '<div class="row"><span class="muted">عمولتك 2%</span><b class="good" dir="ltr">+' + nf(comm) + ' ج.م</b></div>' +
