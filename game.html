@@ -9509,4 +9509,173 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
   setTimeout(function () { try { window.__marketFit(); } catch (e) { } }, 900);
   setTimeout(function () { try { window.__marketFit(); } catch (e) { } }, 2400);
 })();
+</script><script>/* NEGOTIATION — a preview.
+   «قابل العميل» stops paying out of thin air: the client arrives with a brief (what he wants, where,
+   what he can spend, how urgent, how he behaves), the player offers one of his own units, and the deal
+   is settled in three or four rounds against a seller floor and a buyer ceiling neither side can see.
+   A closed deal pays a commission as one ledger line; a failed one costs time and reputation. */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  function nf(n) { return Math.round(n || 0).toLocaleString('en-US'); }
+  var TYPES = { apartment: 'شقة', shop: 'محل', office: 'مكتب', villa: 'فيلا', chalet: 'شاليه', warehouse: 'مخزن' };
+  var MOODS = [
+    { k: 'مستعجل', mult: 1.06, rounds: 3, note: 'بيحب يقفل بسرعة — لو العرض قريب من سقفه بيوافق' },
+    { k: 'بيفاصل', mult: 0.94, rounds: 4, note: 'بيجرّب يكسّر السعر — محتاج صبر' },
+    { k: 'حذر', mult: 1.0, rounds: 4, note: 'بيسأل كتير — الثقة بتتأثر بالجولات' },
+    { k: 'مستثمر', mult: 1.02, rounds: 3, note: 'بص على العائد — بيحسب الإيجار قبل السعر' }
+  ];
+
+  function brief(gg) {
+    var moods = MOODS[Math.floor(Math.random() * MOODS.length)];
+    var keys = Object.keys(TYPES);
+    var type = keys[Math.floor(Math.random() * keys.length)];
+    /* the client's budget is built around the units this player actually owns: a brief that only makes
+       sense for a portfolio he does not have is a brief he can never close */
+    var vals = (gg.owned || []).map(function (p) { return p.value || 0; }).filter(function (v) { return v > 0; }).sort(function (a, b) { return a - b; });
+    var anchor = vals.length ? vals[Math.floor(vals.length / 2)] : Math.max(150000, (gg.cash || 0) * 0.8);
+    var budget = Math.round(anchor * (0.92 + Math.random() * 0.22));
+    var urgency = ['الأسبوع ده', 'الشهر ده', 'مش مستعجل'][Math.floor(Math.random() * 3)];
+    var area = (gg.city || 'القاهرة');
+    return {
+      name: ['عميل من المعرض', 'مهندس بيشتري', 'أسرة بتدور على سكن', 'مستثمر من الخليج'][Math.floor(Math.random() * 4)],
+      type: type, typeAr: TYPES[type], area: area, budget: budget, urgency: urgency, mood: moods,
+      ceiling: Math.round(budget * moods.mult),   /* hidden: what he will actually pay */
+      round: 0, rep: 0
+    };
+  }
+
+  window.__negoStart = function () {
+    var gg = G(); if (!gg) return false;
+    var n = brief(gg);
+    gg.__nego = n;
+    var rows = [
+      ['نوع العقار', n.typeAr], ['المنطقة', n.area], ['ميزانية معلنة', nf(n.budget) + ' ج.م'],
+      ['الاستعجال', n.urgency], ['طبع العميل', n.mood.k]
+    ];
+    if (window.__sheet) {
+      window.__sheet({
+        eyebrow: 'بريف العميل', title: n.name,
+        rows: rows.map(function (r) { return [r[0], r[1]]; }),
+        note: n.mood.note,
+        go: 'اختار وحدة من محفظتك',
+        onGo: function () { window.__negoPick(); }
+      });
+      return true;
+    }
+    try { toast('بريف العميل: ' + n.typeAr + ' في ' + n.area + ' — ميزانية ' + nf(n.budget)); } catch (e) { }
+    return true;
+  };
+
+  /* the player offers one of his own units */
+  window.__negoPick = function () {
+    var gg = G(); if (!gg || !gg.__nego) return;
+    /* only the units this client could plausibly buy: offering a tower to a 400k budget wastes the meeting */
+    var cap = (gg.__nego.ceiling || gg.__nego.budget) * 1.15;
+    var owned = (gg.owned || []).filter(function (p) { return p && (p.value || 0) <= cap; });
+    if (!owned.length) owned = (gg.owned || []).slice(0, 3);
+    if (!owned.length) {
+      try { toast('محتاج وحدة في محفظتك تعرضها على العميل'); } catch (e) { }
+      return;
+    }
+    var list = owned.slice(0, 5).map(function (p, i) {
+      return '<button class="btn" style="margin:4px 0;width:100%" onclick="__negoOffer(' + i + ')">' +
+        (p.title || 'وحدة') + ' — قيمتها ' + nf(p.value) + ' ج.م</button>';
+    }).join('');
+    var d = document.getElementById('dialog'), bd = document.getElementById('dialogBody');
+    if (d && bd) {
+      bd.innerHTML = '<div class="eyebrow">اعرض وحدة</div><h2 style="font-size:16px;margin:4px 0 10px">' +
+        (gg.__nego.name) + ' عايز ' + gg.__nego.typeAr + '</h2>' +
+        '<p class="muted" style="font-size:12px">ميزانيته المعلنة ' + nf(gg.__nego.budget) + ' ج.م — ' + gg.__nego.urgency + '</p>' + list;
+      d.style.display = 'flex';
+    }
+  };
+
+  window.__negoOffer = function (idx) {
+    var gg = G(); if (!gg || !gg.__nego) return;
+    var p = (gg.owned || [])[idx]; if (!p) return;
+    gg.__nego.unit = idx;
+    gg.__nego.floor = Math.round((p.value || 0) * 0.93);   /* hidden: below this the seller refuses */
+    gg.__nego.round = 1;
+    window.__negoRound();
+  };
+
+  window.__negoRound = function () {
+    var gg = G(); var n = gg && gg.__nego; if (!n) return;
+    var p = (gg.owned || [])[n.unit]; if (!p) return;
+    var ask = n.ask || Math.round(p.value * 1.04);
+    var roundsLeft = n.mood.rounds - n.round + 1;
+    var d = document.getElementById('dialog'), bd = document.getElementById('dialogBody');
+    if (!d || !bd) return;
+    bd.innerHTML = '<div class="eyebrow">جولة ' + n.round + ' من ' + n.mood.rounds + '</div>' +
+      '<h2 style="font-size:16px;margin:4px 0 10px">' + (p.title || 'وحدة') + '</h2>' +
+      '<div class="row"><span class="muted">قيمتها الدفترية</span><b dir="ltr">' + nf(p.value) + ' ج.م</b></div>' +
+      '<div class="row"><span class="muted">عرضك الحالي</span><b dir="ltr">' + nf(ask) + ' ج.م</b></div>' +
+      '<div class="row"><span class="muted">ميزانية العميل المعلنة</span><b dir="ltr">' + nf(n.budget) + ' ج.م</b></div>' +
+      '<div class="row"><span class="muted">فاضل جولات</span><b>' + roundsLeft + '</b></div>' +
+      '<p class="muted" style="font-size:11.5px;line-height:1.8;margin-top:8px">' + n.mood.note + ' — لو عدّيت سقفه الحقيقي هيمشي.</p>' +
+      '<div style="display:flex;gap:8px;margin-top:10px">' +
+      '<button class="btn" style="flex:1" onclick="__negoBid(-0.03)">−3%</button>' +
+      '<button class="btn" style="flex:1" onclick="__negoBid(0.03)">+3%</button>' +
+      '<button class="btn gold" style="flex:1.2" onclick="__negoClose()">اقفل العرض</button></div>';
+    d.style.display = 'flex';
+  };
+
+  window.__negoBid = function (d) {
+    var gg = G(); var n = gg && gg.__nego; if (!n) return;
+    var p = (gg.owned || [])[n.unit]; if (!p) return;
+    n.ask = Math.round((n.ask || p.value * 1.04) * (1 + d));
+    window.__negoRound();
+  };
+
+  window.__negoClose = function () {
+    var gg = G(); var n = gg && gg.__nego; if (!n) return;
+    var p = (gg.owned || [])[n.unit]; if (!p) return;
+    var ask = n.ask || Math.round(p.value * 1.04);
+    var d = document.getElementById('dialog'), bd = document.getElementById('dialogBody');
+    if (ask > n.ceiling) {                                  /* over his real ceiling: he walks */
+      gg.rep = Math.max(0, (gg.rep || 0) - 1);
+      gg.day = (gg.day || 1) + 1;
+      if (bd) bd.innerHTML = '<div class="eyebrow">العميل مشي</div><h2 style="font-size:16px;margin:4px 0 10px">' +
+        nf(ask) + ' ج.م عدّت سقفه</h2><p class="muted" style="font-size:12px;line-height:1.8">' +
+        'العميل كان مستعد لـ' + nf(n.ceiling) + ' ج.م وساب. خسرت يوم وسمعة (−1).</p>' +
+        '<button class="btn" style="margin-top:10px" onclick="__negoDone()">تمام</button>';
+      gg.__nego = null;
+      try { save(); render(); } catch (e) { }
+      return;
+    }
+    if (ask < n.floor) {                                    /* under the seller floor: the owner refuses */
+      n.round++;
+      if (n.round > n.mood.rounds) {
+        if (bd) bd.innerHTML = '<div class="eyebrow">الصفقة فشلت</div><h2 style="font-size:16px;margin:4px 0 10px">السعر تحت أرضية المالك</h2>' +
+          '<p class="muted" style="font-size:12px">المالك مش هيبيع بأقل من كده، والعميل مش هيزود. خسرت الوقت.</p>' +
+          '<button class="btn" style="margin-top:10px" onclick="__negoDone()">تمام</button>';
+        gg.__nego = null;
+        return;
+      }
+      try { toast('العرض أقل من اللي المالك يقبله — جرّب أعلى'); } catch (e) { }
+      window.__negoRound();
+      return;
+    }
+    /* a closed deal: one commission line, and the unit changes hands at the agreed price */
+    var comm = Math.round(ask * 0.02);
+    try { window.post('income', { label: 'عمولة تفاوض — ' + (p.title || 'وحدة'), amount: comm }); } catch (e) { }
+    gg.sales = (gg.sales || 0) + 1;
+    gg.commissions = (gg.commissions || 0) + comm;
+    gg.rep = (gg.rep || 0) + 2;
+    gg.owned = (gg.owned || []).filter(function (x, i) { return i !== n.unit; });
+    if (bd) bd.innerHTML = '<div class="eyebrow">صفقة مقفولة</div><h2 style="font-size:16px;margin:4px 0 10px">' +
+      nf(ask) + ' ج.م</h2>' +
+      '<div class="row"><span class="muted">عمولتك 2%</span><b class="good" dir="ltr">+' + nf(comm) + ' ج.م</b></div>' +
+      '<div class="row"><span class="muted">السمعة</span><b class="good">+2</b></div>' +
+      '<p class="muted" style="font-size:11.5px">العمولة اتكتبت سطر في الدفتر.</p>' +
+      '<button class="btn gold" style="margin-top:10px" onclick="__negoDone()">تمام</button>';
+    gg.__nego = null;
+    try { save(); render(); } catch (e) { }
+  };
+
+  window.__negoDone = function () {
+    var d = document.getElementById('dialog'); if (d) d.style.display = 'none';
+    try { render(); } catch (e) { }
+  };
+})();
 </script></body></html>
