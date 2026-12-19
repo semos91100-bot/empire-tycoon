@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · 0fa86fc7d081</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · 49b53da84ced</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -1398,7 +1398,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="0fa86fc7d081";</script>
+<script>window.__DIR="A";window.__BUILD="49b53da84ced";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -1959,7 +1959,17 @@ refill();render();
            used, so the ledger header and its rows cannot name two different months */
         try {
           g.ledgerBookLab = g.ledgerBookLab || {};
-          if (window.__monLabelOf) g.ledgerBookLab[mk] = window.__monLabelOf(a.day);
+          if (window.__monLabelOf) {
+            var __lab = window.__monLabelOf(a.day);
+            /* A MONTH THAT STOPPED EARLY SAYS SO. A block of twenty days labelled like a full month is
+               how a player reads «اتكررت 20 مرة» and thinks the counter is broken. */
+            try {
+              if (typeof stopReason !== 'undefined' && stopReason) {
+                __lab += ' — وقف عند يوم ' + (g.day - (a.day || 1) + 1) + ' من 30: الكاش مكفّاش مصاريف اليوم';
+              }
+            } catch (eSL) { }
+            g.ledgerBookLab[mk] = __lab;
+          }
         } catch (eL) { }
         /* the starting capital is not this month's income: it opens the account before month 1.
            Kept as its own block so the month's net equals the month's cash movement, exactly as the

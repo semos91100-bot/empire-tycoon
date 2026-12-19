@@ -1959,7 +1959,17 @@ refill();render();
            used, so the ledger header and its rows cannot name two different months */
         try {
           g.ledgerBookLab = g.ledgerBookLab || {};
-          if (window.__monLabelOf) g.ledgerBookLab[mk] = window.__monLabelOf(a.day);
+          if (window.__monLabelOf) {
+            var __lab = window.__monLabelOf(a.day);
+            /* A MONTH THAT STOPPED EARLY SAYS SO. A block of twenty days labelled like a full month is
+               how a player reads «اتكررت 20 مرة» and thinks the counter is broken. */
+            try {
+              if (typeof stopReason !== 'undefined' && stopReason) {
+                __lab += ' — وقف عند يوم ' + (g.day - (a.day || 1) + 1) + ' من 30: الكاش مكفّاش مصاريف اليوم';
+              }
+            } catch (eSL) { }
+            g.ledgerBookLab[mk] = __lab;
+          }
         } catch (eL) { }
         /* the starting capital is not this month's income: it opens the account before month 1.
            Kept as its own block so the month's net equals the month's cash movement, exactly as the
