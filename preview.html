@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · 60b9ac3d56a3</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · 9d32816007da</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -1398,7 +1398,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="60b9ac3d56a3";</script>
+<script>window.__DIR="A";window.__BUILD="9d32816007da";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -9629,7 +9629,9 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
       '<p class="muted" style="font-size:11.5px;line-height:1.8;margin-top:8px">' + n.mood.note + ' — لو عدّيت سقفه الحقيقي هيمشي.</p>' +
       (n.inspect ? (n.inspect.done
         ? '<div class="row"><span class="muted">فحص الإشغال</span><b dir="ltr">' + Math.round(n.inspect.occ * 100) + '%</b></div>' +
-          '<div class="row"><span class="muted">الترخيص</span><b class="' + (n.inspect.lic ? 'good' : 'bad') + '">' + (n.inspect.lic ? 'ساري' : 'مش ساري — بيتخصم من السعر') + '</b></div>'
+          '<div class="row"><span class="muted">الترخيص</span><b class="' + (n.inspect.lic ? 'good' : 'bad') + '">' + (n.inspect.lic ? 'ساري' : 'مش ساري — بيتخصم من السعر') + '</b></div>' +
+          '<div class="row"><span class="muted">أرضية المالك قبل الفحص</span><b dir="ltr">' + nf(n.inspect.floor0) + ' ج.م</b></div>' +
+          '<div class="row"><span class="muted">أرضية المالك بعد الفحص</span><b dir="ltr">' + nf(n.floor) + ' ج.م</b></div>'
         : '<button class="btn" style="width:100%;margin-top:8px" onclick="__negoInspect()">افحص الإشغال والترخيص قبل ما تكمّل</button>') : '') +
       '<div style="display:flex;gap:8px;margin-top:10px">' +
       '<button class="btn" style="flex:1" onclick="__negoBid(-0.03)">−3%</button>' +
@@ -9641,6 +9643,7 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
   window.__negoInspect = function () {
     var gg = G(); var n = gg && gg.__nego; if (!n || !n.inspect || n.inspect.done) return;
     n.inspect.done = true;
+    n.inspect.floor0 = n.floor;
     /* a weak occupancy or a lapsed licence pushes the seller's floor down — the check is worth doing */
     var adj = 0.85 + n.inspect.occ * 0.25;
     if (!n.inspect.lic) adj *= 0.92;
