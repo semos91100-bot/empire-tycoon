@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · c93d5eec4ba3</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · 99ca44be1a12</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -428,7 +428,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 <section id="market" class="screen">
  <div class="hero"><div class="eyebrow">التمويل والاستثمار</div><h1>السوق والبنوك</h1><p class="muted">تداول شركات مدرجة فعلياً بالبورصة المصرية، واختر بنكاً مصرياً حقيقياً للتمويل. الأسعار داخل اللعبة محاكاة وليست أسعار تداول لحظية.</p></div>
  <div class="stats"><div class="stat"><small>القرض القائم</small><b id="loanValue">0 ج.م</b></div><div class="stat"><small>قيمة محفظة الأسهم</small><b id="sharesValue">0 ج.م</b></div></div>
- <div class="card"><h2>البنوك المصرية</h2><p class="muted">اختر بنكاً حقيقياً من البنوك العاملة في مصر. شروط التمويل والفوائد أرقام لعب متوازنة وليست عروضاً مصرفية حقيقية.</p><select id="bankSelect"></select><div class="row" style="margin-top:8px"><span>البنك المختار</span><b id="selectedBank">-</b></div><div class="row"><span>الرصيد المستحق</span><b class="money" id="loanDue">0 ج.م</b></div><div class="row"><span>جهة التمويل الحالية</span><b id="loanBankLabel">لا يوجد</b></div><button class="btn" onclick="takeLoan()">طلب تمويل 10,000 ج.م</button><button class="btn alt" onclick="repayLoan()">سداد 5,000 ج.م</button></div>
+ <div class="card" id="loanCard"><h2>البنوك المصرية</h2><p class="muted">اختر بنكاً حقيقياً من البنوك العاملة في مصر. شروط التمويل والفوائد أرقام لعب متوازنة وليست عروضاً مصرفية حقيقية.</p><select id="bankSelect"></select><div class="row" style="margin-top:8px"><span>البنك المختار</span><b id="selectedBank">-</b></div><div class="row"><span>الرصيد المستحق</span><b class="money" id="loanDue">0 ج.م</b></div><div class="row"><span>جهة التمويل الحالية</span><b id="loanBankLabel">لا يوجد</b></div><button class="btn" onclick="takeLoan()">طلب تمويل 10,000 ج.م</button><button class="btn alt" onclick="repayLoan()">سداد 5,000 ج.م</button></div>
  <div class="card"><h2>شركات البورصة المصرية</h2><p class="muted">أسماء وشركات ورموز حقيقية مدرجة في EGX. الأسعار ونسب التغير محاكاة داخل اللعبة وليست أسعاراً حية أو توصية استثمار.</p><div id="stockList"></div></div>
  <div class="card"><h2>البورصات العالمية</h2><p class="muted">شركات عالمية حقيقية بأسماء ورموز تداول معروفة. الأسعار افتراضية للمحاكاة وليست أسعاراً حية.</p><div id="globalStockList"></div></div>
  <div class="card"><h2>العملات الأجنبية</h2><p class="muted">اشترِ العملات واحتفظ بها ثم بعها عند تغير سعر الصرف. الأسعار افتراضية داخل اللعبة.</p><div id="fxList"></div></div>
@@ -1521,7 +1521,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="c93d5eec4ba3";</script>
+<script>window.__DIR="A";window.__BUILD="99ca44be1a12";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -9991,5 +9991,121 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
   window.__saveDismiss = function () {
     var d = document.getElementById('dialog'); if (d) d.style.display = 'none';
   };
+})();
+</script><script>
+(function(){
+  function G(){try{return typeof g!=='undefined'?g:null}catch(e){return null}}
+  function fmtN(n){return Math.round(n||0).toLocaleString('en-US')}
+  window.__creditLimit=function(){
+    var gg=G(); if(!gg) return 20000;
+    var cash=Math.max(0,gg.cash||0);
+    var props=(gg.owned||[]).reduce(function(a,p){return a+(p.value||0)},0);
+    var monthly=(typeof dailyIncome==='function'?dailyIncome():0)+(gg.businessIncome||0);
+    var rep=Math.max(0,gg.rep||0);
+    var base=cash*1.5+props*0.45+monthly*30*18+rep*4000;
+    var lvl=1+0.08*((gg.level||1)-1);
+    var lim=Math.round(base*lvl/1000)*1000;
+    return Math.min(10000000,Math.max(20000,lim));
+  };
+  window.__loanRate=function(){var gg=G()||{};return (gg.loanRate&&gg.loanRate>0?gg.loanRate:0.0006)*30;};
+  window.__loanInst=function(P,months,rateM){
+    if(!P||!months) return 0;
+    if(!rateM) return Math.round(P/months);
+    var f=Math.pow(1+rateM,-months);
+    return Math.round(P*rateM/(1-f));
+  };
+  window.__loanLeftMonths=function(){
+    var gg=G()||{}; if(!(gg.loan>0)) return 0;
+    var left=Math.max(0,(gg.loanDue||gg.day)-gg.day);
+    return Math.max(0,Math.round(left/30));
+  };
+  window.__loanSettleFee=function(){var gg=G()||{};return Math.max(100,Math.round((gg.loan||0)*0.02));};
+  window.__loanDraw=function(amount,months){
+    var gg=G(); if(!gg) return;
+    amount=Math.round(Number(amount)||0);
+    var avail=window.__creditLimit()-(gg.loan||0);
+    if(amount<=0){toast('اختار مبلغ');return}
+    if(amount>avail){toast('أقصى مبلغ تقدر تسحبه '+fmt(avail));return}
+    var bank=(document.getElementById('bankSelect')||{}).value||gg.loanBank||'البنك الأهلي المصري';
+    if(gg.loan>0&&gg.loanBank&&gg.loanBank!==bank){toast('سدد التمويل القائم قبل ما تغيّر البنك');return}
+    var rateM=window.__loanRate(), inst=window.__loanInst(amount,months,rateM);
+    if(window.__mc)window.__mc(amount,'تمويل من '+bank);else gg.cash+=amount;
+    gg.loan=Math.round(((gg.loan||0)+amount)*100)/100;
+    gg.loanBank=bank; gg.loanMonths=months; gg.loanDue=gg.day+months*30;
+    tx('تمويل من '+bank+' — '+months+' شهر',amount,'in');
+    event('سحبت '+fmt(amount)+' من '+bank+' على '+months+' شهر، القسط '+fmt(inst)+' شهرياً.');
+    save();render();toast('تم التمويل — القسط '+fmt(inst)+' شهرياً');
+  };
+  window.__loanPay=function(amount){
+    var gg=G(); if(!gg||!(gg.loan>0)){toast('مفيش تمويل قائم');return}
+    amount=Math.round(Number(amount)||0);
+    if(amount<=0){toast('اختار مبلغ');return}
+    if(amount>gg.cash){toast('السيولة أقل من كده — متاح '+fmt(Math.max(0,gg.cash)));return}
+    amount=Math.min(amount,gg.loan);
+    if(window.__mc)window.__mc(-amount,'سداد تمويل '+(gg.loanBank||'البنك'));else gg.cash-=amount;
+    gg.loan=Math.round((gg.loan-amount)*100)/100;
+    tx('سداد تمويل '+(gg.loanBank||'البنك'),amount,'debt');
+    if(gg.loan<=0){gg.loan=0;gg.loanBank='';gg.loanMonths=0;gg.loanDue=0;event('اتقفل التمويل بالكامل.')}
+    save();render();toast('تم سداد '+fmt(amount));
+  };
+  window.__loanSettleAll=function(){
+    var gg=G(); if(!gg||!(gg.loan>0)){toast('مفيش تمويل قائم');return}
+    var fee=window.__loanSettleFee(), total=Math.round((gg.loan+fee)*100)/100;
+    if(!confirm('سداد كامل: الرصيد '+fmt(gg.loan)+' + عمولة سداد مبكر '+fmt(fee)+' = '+fmt(total)+'. تتخصم من الكاش دلوقتي. موافق؟'))return;
+    if(gg.cash<total){toast('محتاج '+fmt(total)+' في الكاش');return}
+    if(window.__mc)window.__mc(-total,'سداد كامل + عمولة سداد مبكر');else gg.cash-=total;
+    tx('سداد كامل للتمويل — رصيد '+fmt(gg.loan),gg.loan,'debt');
+    tx('عمولة سداد مبكر',fee);
+    gg.loan=0;gg.loanBank='';gg.loanMonths=0;gg.loanDue=0;
+    event('سدّدت التمويل بالكامل مع عمولة السداد المبكر '+fmt(fee)+'.');
+    save();render();toast('اتقفل التمويل بالكامل');
+  };
+  window.__loanSlide=function(el){try{var v=document.getElementById('__lav');if(v)v.textContent=Number(el.value).toLocaleString('en-US')+' ج.م'}catch(e){}};
+  window.__loanDrawNow=function(){var a=document.getElementById('__la'),m=document.getElementById('__lm');window.__loanDraw(a?a.value:0,m?m.value:36)};
+  window.__loanPayNow=function(){var a=document.getElementById('__la');window.__loanPay(a?a.value:0)};
+  /* the card itself: real numbers, an amount he chooses, a term he chooses, and a quote */
+  function paintLoanCard(){
+    var gg=G(); if(!gg) return;
+    var card=document.getElementById('loanCard'); if(!card) return;
+    var lim=window.__creditLimit(), bal=Math.round(gg.loan||0), avail=Math.max(0,lim-bal);
+    var rateM=window.__loanRate();
+    var months=parseInt((document.getElementById('__lm')||{}).value||'36',10);
+    var amtInput=document.getElementById('__la');
+    if(amtInput){ amtInput.max=String(avail); if(Number(amtInput.value)>avail) amtInput.value=String(avail); }
+    var amt=amtInput?Math.max(0,Math.min(avail,Math.round(Number(amtInput.value)||0))):0;
+    var inst=window.__loanInst(amt,months,rateM);
+    var leftM=window.__loanLeftMonths();
+    var curInst=bal>0?window.__loanInst(bal,gg.loanMonths||leftM||36,rateM):0;
+    var fee=window.__loanSettleFee();
+    var bank=(document.getElementById('bankSelect')||{}).value||'';
+    var rows='';
+    rows+='<div class="row"><span>حد الائتمان (من أرقامك)</span><b class="money">'+fmtN(lim)+' ج.م</b></div>';
+    rows+='<div class="row"><span>المتاح للسحب</span><b class="'+(avail>0?'good':'muted')+'">'+fmtN(avail)+' ج.م</b></div>';
+    rows+='<div class="row"><span>الرصيد المستحق</span><b class="'+(bal>0?'bad':'muted')+'">'+fmtN(bal)+' ج.م</b></div>';
+    rows+='<div class="row"><span>جهة التمويل</span><b>'+(bal>0?(gg.loanBank||'أقساط وحدات مموّلة — بدون بنك'):'لا يوجد تمويل قائم')+'</b></div>';
+    if(bal>0){
+      rows+='<div class="row"><span>القسط الشهري</span><b class="money">'+fmtN(curInst)+' ج.م</b></div>';
+      rows+='<div class="row"><span>المتبقي</span><b>'+leftM+' شهر</b></div>';
+      rows+='<div class="row"><span>منها فايدة (تقديري)</span><b class="muted">'+fmtN(Math.max(0,curInst*leftM-bal))+' ج.م</b></div>';
+      rows+='<div class="row"><span>عمولة السداد المبكر (2%)</span><b>'+fmtN(fee)+' ج.م</b></div>';
+    }
+    var h='<span id="loanValue" style="display:none"></span><span id="loanDue" style="display:none"></span><b id="loanBankLabel" style="display:none"></b><b id="selectedBank" style="display:none"></b>';
+    h+='<h2>البنوك المصرية</h2><p class="muted">حد الائتمان محسوب من كاشك وقيمة أصولك ودخلك وسمعتك. الفايدة والعمولة أرقام لعب وليست عروضاً مصرفية حقيقية.</p>';
+    h+='<select id="bankSelect">'+((typeof BANKS!=='undefined'&&BANKS)?BANKS:[]).map(function(b){return '<option value="'+b+'"'+(b===gg.loanBank?' selected':'')+'>'+b+'</option>'}).join('')+'</select>';
+    h+=rows;
+    h+='<div class="row" style="margin-top:10px"><span>المبلغ</span><b id="__lav">'+fmtN(amt)+' ج.م</b></div>';
+    h+='<input id="__la" type="range" min="0" max="'+avail+'" step="1000" value="'+amt+'" style="width:100%" oninput="__loanSlide(this)">';
+    h+='<div class="row"><span>المدة</span><select id="__lm" onchange="window.__loanPaint()">'+[12,24,36,60,120].map(function(m){return '<option value="'+m+'"'+(m===months?' selected':'')+'>'+m+' شهر</option>'}).join('')+'</select></div>';
+    h+='<p class="muted" style="font-size:12px;margin:6px 0">القسط الشهري على المبلغ ده: <b>'+fmtN(inst)+' ج.م</b> • الفايدة الشهرية '+(rateM*100).toFixed(2)+'%</p>';
+    h+='<button class="btn" onclick="__loanDrawNow()">اسحب المبلغ</button>';
+    h+='<button class="btn alt" onclick="__loanPayNow()">سدّد المبلغ المحدد</button>';
+    if(bal>0) h+='<button class="btn red" onclick="__loanSettleAll()">سداد كامل — '+fmtN(bal+fee)+' ج.م (شامل العمولة)</button>';
+    card.innerHTML=h;
+  }
+  window.__loanPaint=paintLoanCard;
+  var _rm=window.renderMarket;
+  window.renderMarket=function(){var r=_rm&&_rm.apply(this,arguments);try{paintLoanCard()}catch(e){}return r};
+  try{var _nav=window.nav;window.nav=function(id){var r=_nav.apply(this,arguments);if(id==='market'){try{paintLoanCard()}catch(e){}}return r}}catch(e){}
+  try{var card=document.getElementById('loanCard');if(card)paintLoanCard()}catch(e){}
 })();
 </script></body></html>
