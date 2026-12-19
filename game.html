@@ -6502,10 +6502,14 @@ refill();render();
       box.innerHTML = h; return;
     }
     owned.slice(0, 6).forEach(function (p) {
-      var r = Math.round(p.rent || 0), m = Math.round(p.maintenance || 0), n = r - m;
+      var __vacant = !!p.vacant || (p.deliverIn > 0);
+      var r = __vacant ? 0 : Math.round(p.rent || 0), m = Math.round(p.maintenance || 0), n = r - m;
+      var __leaseLine = p.deliverIn > 0 ? '<div class="csmall">لسه ما اتسلّمتش — من غير إيجار</div>'
+        : (p.vacant ? '<div class="csmall" style="color:#D97B6D">فاضية — من غير إيجار</div>'
+        : (p.lease ? '<div class="csmall">عقد إيجار — باقي ' + p.lease.monthsLeft + ' شهر • ' + esc(p.lease.tenant || '') + '</div>' : ''));
       h += '<div class="citem"><div class="crow"><b style="font-size:12.5px">' + esc(p.title || 'وحدة') + '</b>' +
         '<span style="font-size:12px;font-weight:600" class="' + (n >= 0 ? 'good' : 'bad') + '">' + (n >= 0 ? '+' : '') + nf(n*30) + '/شهر</span></div>' +
-        '<div class="csmall">إيجار ' + nf(r*30) + ' − صيانة ' + nf(m*30) + ' = صافي ' + nf(n*30) + ' ج.م/شهر • قيمة الوحدة ' + nf(p.value) + ' وبتزيد 0.35% كل شهر بصيانة دورية</div></div>';
+        '<div class="csmall">إيجار ' + nf(r*30) + ' − صيانة ' + nf(m*30) + ' = صافي ' + nf(n*30) + ' ج.م/شهر • قيمة الوحدة ' + nf(p.value) + '</div>' + __leaseLine + '</div>';
     });
     h += '<p class="muted" style="margin:8px 0 0">الإيجار هنا بعد الصيانة بس. إيجار المكتب ورواتب الفريق مصاريف تشغيل المكتب، مش مصاريف العقار — مكانها في المصاريف اليومية.</p>';
     box.innerHTML = h;
