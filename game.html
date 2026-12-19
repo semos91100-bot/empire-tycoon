@@ -10069,7 +10069,9 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     var card=document.getElementById('loanCard'); if(!card) return;
     var lim=window.__creditLimit(), bal=Math.round(gg.loan||0), avail=Math.max(0,lim-bal);
     var rateM=window.__loanRate();
+    /* while a loan is running the box shows ITS term: a box that says 36 beside «المتبقي 60 شهر» is a lie */
     var months=parseInt((document.getElementById('__lm')||{}).value||'36',10);
+    if(bal>0 && (gg.loanMonths||0)>0){ months=gg.loanMonths; window.__lmSel=gg.loanMonths; }
     var amtInput=document.getElementById('__la');
     if(amtInput){ amtInput.max=String(avail); if(Number(amtInput.value)>avail) amtInput.value=String(avail); }
     var amt=amtInput?Math.max(0,Math.min(avail,Math.round(Number(amtInput.value)||0))):0;
@@ -10095,7 +10097,11 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     h+=rows;
     h+='<div class="row" style="margin-top:10px"><span>المبلغ</span><b id="__lav">'+fmtN(amt)+' ج.م</b></div>';
     h+='<input id="__la" type="range" min="0" max="'+avail+'" step="1000" value="'+amt+'" style="width:100%" oninput="__loanSlide(this)">';
-    h+='<div class="row"><span>المدة</span><select id="__lm" onchange="window.__loanPaint()">'+[12,24,36,60,120].map(function(m){return '<option value="'+m+'"'+(m===months?' selected':'')+'>'+m+' شهر</option>'}).join('')+'</select></div>';
+    if(bal>0){
+      h+='<div class="row"><span>مدة التمويل القائم</span><b>'+months+' شهر</b></div>';
+    }else{
+      h+='<div class="row"><span>المدة</span><select id="__lm" onchange="window.__loanPaint()">'+[12,24,36,60,120].map(function(m){return '<option value="'+m+'"'+(m===months?' selected':'')+'>'+m+' شهر</option>'}).join('')+'</select></div>';
+    }
     h+='<p class="muted" style="font-size:12px;margin:6px 0">القسط الشهري على المبلغ ده: <b>'+fmtN(inst)+' ج.م</b> • الفايدة الشهرية '+(rateM*100).toFixed(2)+'%</p>';
     h+='<button class="btn" onclick="__loanDrawNow()">اسحب المبلغ</button>';
     h+='<button class="btn alt" onclick="__loanPayNow()">سدّد المبلغ المحدد</button>';
