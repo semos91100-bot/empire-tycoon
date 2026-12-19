@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · 2b43f468ecc5</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · fe6b87b4418d</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -560,7 +560,38 @@ function begin(){let n=$('name').value.trim().slice(0,24);if(!n){toast('اكتب
 function nav(id){document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.id===id));if(id==='market')renderMarket();else if(id==='properties')renderProperties();else if(id==='business')renderBusiness();else if(id==='ledger')renderLedger();else if(id==='leads')renderLeads();else render()}
 function netWorth(){/* NW IS DERIVED: cash + asset book values − every liability (loan AND unit mortgages). A mortgage balance that is not subtracted here is a debt the player never sees. */var bs=window.balanceSheet?window.balanceSheet():null;var assets=bs?bs.assets:g.owned.reduce((a,p)=>a+p.value,0);var liab=bs?bs.liabilities:(g.loan||0);return Math.round((g.cash+assets+stockPortfolioValue()-liab)*100)/100}
 function stockPortfolioValue(){return Object.entries(g.shares||{}).reduce((a,[k,v])=>a+(g.stocks?.[k]||0)*v,0)+Object.entries(g.globalShares||{}).reduce((a,[k,v])=>a+(g.globalStocks?.[k]||0)*v*(g.fx?.USD||50),0)+Object.entries(g.fxHoldings||{}).reduce((a,[k,v])=>a+(g.fx?.[k]||0)*v,0)+(g.gold?.grams||0)*(g.gold?.price||0)}
-function dailyIncome(){return g.owned.reduce((a,p)=>a+((p.deliverIn>0)?0:p.rent),0)}
+window.__leaseMonths=12;window.__leaseNames=['أسرة عبد الرحمن','أسرة شعبان','أسرة فهمي','شركة النور','أسرة الجندي','أسرة سليم','مؤسسة الدلتا','أسرة كامل'];
+  window.__leaseStart=function(p){p.vacant=false;p.lease={startDay:g.day,monthsLeft:12,endDay:g.day+360,tenant:window.__leaseNames[Math.floor(Math.random()*window.__leaseNames.length)]};return p.lease};
+  window.__leaseTick=function(){
+    (g.owned||[]).forEach(function(p){
+      if(!p||p.deliverIn>0)return;
+      if(!p.lease){if(!p.vacant)window.__leaseStart(p);return;}
+      p.lease.monthsLeft=(p.lease.monthsLeft||0)-1;
+      if(p.lease.monthsLeft>0){p.lease.endDay=g.day+(p.lease.monthsLeft*30);return;}
+      /* the contract ended: the tenant renews, or the unit goes empty and earns nothing */
+      if(Math.random()<0.65){
+        var nm=p.lease.tenant;window.__leaseStart(p);p.lease.tenant=nm;
+        event('جدّد المستأجر عقد '+p.title+' — '+nm+'، 12 شهر جديد.');
+        try{if(window.__mailAdd)window.__mailAdd('تجديد عقد — '+p.title,'<p class="muted" style="font-size:12.5px;line-height:1.85">'+nm+' جدّد عقد '+p.title+' لمدة 12 شهر. الإيجار مستمر.</p>')}catch(e){}
+      }else{
+        var old=p.lease.tenant;p.lease=null;p.vacant=true;
+        event('الوحدة '+p.title+' فضيت — '+old+' سابها. مش بتدر إيجار لحد ما تأجّرها تاني.');
+        try{if(window.__mailAdd)window.__mailAdd('الوحدة فضيت — '+p.title,'<p class="muted" style="font-size:12.5px;line-height:1.85">'+old+' ساب الوحدة بعد انتهاء العقد. من الشهر ده مفيش إيجار منها. تقدر تأجّرها تاني من شاشة العقارات.</p>')}catch(e){}
+      }
+    });
+  };
+  window.__relet=function(i){
+    var p=(g.owned||[])[i];if(!p)return;
+    if(p.deliverIn>0){toast('الوحدة لسه ما اتسلّمتش');return;}
+    if(!p.vacant&&p.lease){toast('الوحدة فيها مستأجر بالفعل');return;}
+    var cost=500;if(g.cash<cost){toast('تحتاج '+fmt(cost)+' لتسويق الوحدة');return;}
+    if(window.__mc)window.__mc(-cost,'تسويق لإيجار '+p.title);else g.cash-=cost;
+    window.__leaseStart(p);
+    event('أجّرت '+p.title+' تاني — '+p.lease.tenant+'، 12 شهر.');
+    save();render();toast('اتأجرت تاني — 12 شهر');
+  };
+  window.__monthHooks=window.__monthHooks||[];window.__monthHooks.push(window.__leaseTick);
+function dailyIncome(){return g.owned.reduce((a,p)=>a+((p.deliverIn>0||p.vacant)?0:p.rent),0)}
 function dailyCost(){var sal=0;(g.staff||[]).forEach(function(s){sal+=((s&&s.salary)?Math.round(s.salary/30):450)});var mnt=0;(g.owned||[]).forEach(function(p){mnt+=Math.round(p.maintenance||0)});return sal+mnt}
 function levelName(){return g.rep<20?'وسيط عقاري مبتدئ':g.rep<45?'وسيط عقاري معروف':g.rep<70?'مدير شركة عقارية':'مستثمر عقاري كبير'}
 function beginMeet(id){let l=g.leads.find(x=>x.id===id);if(!l)return;try{if(window.inJail&&window.inJail()){toast('مش هتقدر تقابل عميل وإنت في الحبس');return}}catch(e){}if(g.cash<100){toast('تحتاج 100 جنيه لمقابلة العميل');return}if(l.met){toast('أنت تعرفت على العميل بالفعل');return}l.met=true;l.trust=20;g.rep=Math.min(100,g.rep+2);event('قابلت '+l.name+'، '+l.job+'، وعرفت أنه يبحث عن '+l.need+'.');tx('مصاريف مقابلة العميل',100);g.cash-=100;save();render();toast('بدأت علاقة جديدة مع '+l.name)}
@@ -698,7 +729,7 @@ function sellProperty(i){const p=g.owned[i];if(!p)return;
  try{window.post('ncpnl',{label:(pl>=0?'ربح بيع — ':'خسارة بيع — ')+p.title,amount:Math.abs(pl),dir:pl>=0?1:-1});}catch(ePL){ }
  event('بعت '+p.title+' مقابل '+fmt(gross)+(payoff?' وسددت تمويل '+fmt(payoff):'')+'.');
  save();render();toast('تم البيع — صافي كاش '+fmt(net));}
-const _props=renderProperties;renderProperties=function(){_props();if(g.owned.length)[...$('ownedList').children].forEach((d,i)=>d.insertAdjacentHTML('beforeend',`<button class="btn red" onclick="sellProperty(${i})">بيع العقار</button>`))};
+const _props=renderProperties;renderProperties=function(){_props();if(g.owned.length)[...$('ownedList').children].forEach(function(d,i){var p=g.owned[i];if(!p)return;var line='';if(p.deliverIn>0){line='<div class="small">لسه ما اتسلّمتش — من غير إيجار</div>'}else if(p.vacant){line='<div class="small bad">فاضية — من غير إيجار</div><button class="btn alt" onclick="__relet('+i+')">أجّرها (500 ج.م)</button>'}else if(p.lease){line='<div class="small">عقد إيجار — باقي '+p.lease.monthsLeft+' شهر • '+p.lease.tenant+'</div>'}d.insertAdjacentHTML('beforeend',line)});if(g.owned.length)[...$('ownedList').children].forEach((d,i)=>d.insertAdjacentHTML('beforeend',`<button class="btn red" onclick="sellProperty(${i})">بيع العقار</button>`))};
 const _deal=resolveDeal;resolveDeal=function(id,c){const before=g.commissions;_deal(id,c);const bonus=Math.round((g.commissions-before)*(g.level-1)*.1);if(bonus>0){g.cash+=bonus;g.commissions+=bonus;tx('علاوة مستوى المكتب',bonus,'in')}refill();save();render()};
 const _buy=buyProperty;buyProperty=function(id){_buy(id);refill();save();render()};
 const _day=advanceDay;advanceDay=function(){const d=g.day;_day();if(g.day===d)return;g.staff.forEach(()=>{if(openLeads().length<8&&Math.random()<.15){const l=addClient();if(l)event('فريقك جاب عميل جديد: '+l.name+'.')}});refill();save();render()};
@@ -1490,7 +1521,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="2b43f468ecc5";</script>
+<script>window.__DIR="A";window.__BUILD="fe6b87b4418d";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
