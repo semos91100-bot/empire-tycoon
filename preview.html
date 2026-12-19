@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · aa181a3dcd47</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · 3abba581e9b0</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -1390,7 +1390,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="aa181a3dcd47";</script>
+<script>window.__DIR="A";window.__BUILD="3abba581e9b0";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -1959,8 +1959,10 @@ refill();render();
         /* A LINE GOES IN THE BLOCK OF THE MONTH IT WAS POSTED IN, not in whatever block happens to be
            closing. An entry written at day 30 for the month that is starting belongs to that month, and
            filing it with the old block is what made a mail say month 6 while its lines sat in month 5. */
-        /* the mortgage lines are written from the balances before the block is sealed, so they land in
-           the month they belong to instead of being posted after the save and lost */
+        /* THE MONTH'S OWN LINES ARE WRITTEN BEFORE ITS BLOCK IS SEALED. The instalment used to be posted
+           after the block was archived, so «قسط تمويل» never appeared in the month that paid it — the
+           debt fell and the ledger stayed silent. Reconciling here puts the line in its own month. */
+        try { if (window.__reconcileMortgages) window.__reconcileMortgages(); } catch (eRm) { }
         var __bl = [], __rest = [], __cap = [];
         (g.ledger || []).forEach(function (e) {
           if (/رأس المال/.test(e.label || '')) { __cap.push(e); return; }
@@ -8813,7 +8815,8 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
       var principalPart = Math.round((inst - interest) * 100) / 100;
       m.balance = Math.round(((m.balance || 0) + interest - inst) * 100) / 100;
       /* one call moves the cash and writes the row it belongs to */
-      try { window.__mc(-inst, 'قسط تمويل — ' + p.title, 'out'); posted++; } catch (e1) { }
+      /* dated to the month being closed, so the line sits in the block that paid it */
+      try { window.__mc(-inst, 'قسط تمويل — ' + p.title, 'out', Math.max(1, (gg.day || 1) - 1)); posted++; } catch (e1) { }
       try { window.post('ncpnl', { label: 'فايدة تمويل — ' + p.title, amount: interest, dir: -1 }); posted++; } catch (e2) { }
       if (principalPart > 0) { try { window.post('ncbs', { label: 'سداد تمويل — ' + p.title, amount: principalPart, dir: -1 }); posted++; } catch (e3) { } }
       m.missed = 0;
@@ -8915,13 +8918,13 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
   /* accounted cash movement where the line is already posted elsewhere: marks the write, posts nothing */
   /* ONE CALL MOVES THE CASH AND WRITES ITS LINE. When a label is given the line is posted here, so the
      wallet and the book can never be written by two different statements that might disagree. */
-  window.__mc = function (d, label, type) {
+  window.__mc = function (d, label, type, day) {
     var gg = G(); if (!gg) return;
     gg.__cashOk = (gg.__cashOk || 0) + 1;
     gg.cash = Math.round(((gg.cash || 0) + (d || 0)) * 100) / 100;
     if (label) {
       try {
-        var e = { day: gg.day || 1, label: label, amount: Math.abs(Math.round((d || 0) * 100) / 100), type: type || (d > 0 ? 'in' : 'out'), nc: 0 };
+        var e = { day: (day || gg.day || 1), label: label, amount: Math.abs(Math.round((d || 0) * 100) / 100), type: type || (d > 0 ? 'in' : 'out'), nc: 0 };
         if (!gg.ledger) gg.ledger = [];
         gg.ledger.unshift(e);
       } catch (eL) { }
