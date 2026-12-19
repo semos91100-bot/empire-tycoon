@@ -514,7 +514,7 @@ function addCompetitor(log=true){
  return true;
 }
 function fresh(){return JSON.parse(JSON.stringify(base))}
-function __saveFp(raw){var h=0,s=String(raw||'');for(var i=0;i<s.length;i+=7){h=(h*31+s.charCodeAt(i))|0}return s.length+':'+h}function __quarantine(raw){var fp=__saveFp(raw);window.__qfp=fp;try{var ks=[];for(var i=0;i<localStorage.length;i++){var K=localStorage.key(i);if(K&&K.indexOf('empire_tycoon_unreadable')===0)ks.push(K)}ks.sort();while(ks.length>=2){try{localStorage.removeItem(ks.shift())}catch(e){}}localStorage.setItem('empire_tycoon_unreadable_'+Date.now(),raw);localStorage.setItem('empire_tycoon_quarantined',fp)}catch(e){}return {fp:fp}}function repairSave(d){if(!d||typeof d!=='object'||Array.isArray(d))return null;var o={};for(var k in d){if(Object.prototype.hasOwnProperty.call(d,k))o[k]=d[k]}var N=function(v,f){v=Number(v);return Number.isFinite(v)?v:f};if(typeof o.name!=='string'||!o.name)o.name='وسيط عقاري';if(typeof o.office!=='string'||!o.office)o.office='مكتب عقاري';o.cash=Math.max(0,N(o.cash,0));o.day=Math.max(1,Math.round(N(o.day,1)));o.rep=Math.min(100,Math.max(0,N(o.rep,50)));o.level=Math.min(10,Math.max(1,Math.round(N(o.level,1))));o.sales=Math.max(0,N(o.sales,0));o.commissions=Math.max(0,N(o.commissions,0));['listings','leads','owned','staff','ledger','events'].forEach(function(k){if(!Array.isArray(o[k]))o[k]=[]});o.listings=o.listings.filter(function(x){return x&&typeof x==='object'}).map(function(x){if(typeof x.title!=='string'||!x.title)x.title='وحدة';if(typeof x.area!=='string'||!x.area)x.area=String(x.city||'القاهرة');x.id=N(x.id,0);x.price=N(x.price,0)||N(x.value,0)||1;return x});o.leads=o.leads.filter(function(x){return x&&typeof x==='object'}).map(function(x){x.id=N(x.id,0);x.name=String(x.name||'عميل');x.job=String(x.job||'—');x.need=String(x.need||'—');x.desc=String(x.desc||'—');x.budget=N(x.budget,0);x.match=N(x.match,0);return x});o.owned=o.owned.filter(function(x){return x&&typeof x==='object'}).map(function(x){x.source=N(x.source,0);x.title=String(x.title||'وحدة');x.area=String(x.area||'القاهرة');x.value=N(x.value,0);x.rent=N(x.rent,0);x.maintenance=N(x.maintenance,0);x.condition=N(x.condition,80);return x});o.staff=o.staff.filter(function(x){return x!=null});o.ledger=o.ledger.filter(function(x){return x&&typeof x==='object'}).map(function(x){x.label=String(x.label||'حركة');x.amount=Math.abs(N(x.amount,0));x.day=Math.max(1,Math.round(N(x.day,o.day)));if(['in','out','asset','debt','invest','sale'].indexOf(x.type)<0)x.type='out';return x});o.events=o.events.filter(function(x){return typeof x==='string'||(x&&typeof x==='object')});if(o.stocks&&typeof o.stocks!=='object')delete o.stocks;if(o.shares&&typeof o.shares!=='object')delete o.shares;var T=function(s,n){s=String(s==null?'':s);return s.length>n?s.slice(0,n):s};o.name=T(o.name,24)||'وسيط عقاري';o.office=T(o.office,32)||'مكتب عقاري';o.listings=o.listings.map(function(x){x.title=T(x.title,100)||'وحدة';x.area=T(x.area,120)||'القاهرة';if(x.kind!=null)x.kind=T(x.kind,40);if(x.owner!=null)x.owner=T(x.owner,100);if(!(Number(x.price)>0))x.price=1;if(x.commission!=null&&!Number.isFinite(Number(x.commission)))delete x.commission;return x}).slice(0,5000);o.leads=o.leads.map(function(x){x.name=T(x.name,80)||'عميل';x.job=T(x.job,80)||'—';x.need=T(x.need,80)||'—';x.desc=T(x.desc,300)||'—';return x}).slice(0,5000);o.owned=o.owned.map(function(x){x.title=T(x.title,100)||'وحدة';x.area=T(x.area,120)||'القاهرة';return x}).slice(0,50000);o.staff=o.staff.map(function(x){return typeof x==='string'?T(x,100):x}).slice(0,60);o.ledger=o.ledger.map(function(x){x.label=T(x.label,160)||'حركة';return x}).slice(0,500);o.events=o.events.map(function(x){return typeof x==='string'?T(x,500):x}).slice(0,200);if(Array.isArray(o.competitors))o.competitors=o.competitors.slice(0,100);o.cash=Math.max(0,o.cash);return o}function load(){let raw=null;try{raw=localStorage.getItem('empire_tycoon_v2')}catch(e){}try{window.__qfp=localStorage.getItem('empire_tycoon_quarantined')||''}catch(e){}var __seenBefore=!!(window.__qfp&&raw&&__saveFp(raw)===window.__qfp);let bad=false,rec='';try{let d=JSON.parse(raw);if(validSave(d)){g={...fresh(),...d}}else{var fx=repairSave(d);if(fx&&validSave(fx)){g={...fresh(),...fx};rec='repair'}else{var kk=null,best=0;if(!__seenBefore){try{for(var i=0;i<localStorage.length;i++){var K=localStorage.key(i);if(K&&K.indexOf('empire_tycoon_unreadable')===0){var ts=parseInt(K.split('_').pop(),10)||0;if(ts>=best){best=ts;kk=K}}}}catch(e){}}var rr=null;if(kk){try{rr=repairSave(JSON.parse(localStorage.getItem(kk)))}catch(e){}}if(rr&&validSave(rr)){g={...fresh(),...rr};rec='recover';try{localStorage.setItem('empire_tycoon_v2',JSON.stringify(g))}catch(e){}}else{if(raw)__quarantine(raw);bad=!!raw&&!__seenBefore;g=fresh();try{localStorage.setItem('empire_tycoon_v2',JSON.stringify(g))}catch(e){}}}}}catch(e){if(raw)__quarantine(raw);bad=!!raw&&!__seenBefore;g=fresh();try{localStorage.setItem('empire_tycoon_v2',JSON.stringify(g))}catch(e){}}initGameData();if(rec&&false){setTimeout(function(){try{var b=document.getElementById('dialogBody'),d2=document.getElementById('dialog');if(b&&d2){b.innerHTML='<div class="eyebrow">ملفك</div><h2 style="font-size:17px;margin:6px 0 10px">ملفك القديم رجع</h2><p class="muted" style="font-size:12.5px;line-height:1.85">اللعبة كانت رفضت الملف المحفوظ، فقريناه وصلّحناه ورجع زي ما هو: الكاش والأصول والعملاء والفريق والعائلة. مفيش حاجة اتمسحت.</p><button class="btn green" style="height:46px;margin-top:10px" onclick="closeDialog()">تمام</button><div style="height:2px"></div>';d2.style.display='flex'}}catch(e){}},900)}else if(bad&&!__seenBefore){setTimeout(function(){try{var b=document.getElementById('dialogBody'),d2=document.getElementById('dialog');if(b&&d2){b.innerHTML='<div class="eyebrow">ملف محفوظ</div><h2 style="font-size:17px;margin:6px 0 10px">الملف القديم مش مقروء</h2><p class="muted" style="font-size:12.5px;line-height:1.85">فيه ملف محفوظ على الجهاز بس اللعبة مش قادرة تقراه، فبدأت من الأول. الملف القديم محفوظ زي ما هو في التخزين باسم empire_tycoon_unreadable — مش اتمسح.</p><button class="btn green" style="height:46px;margin-top:10px" onclick="closeDialog()">تمام</button><div style="height:2px"></div>';d2.style.display='flex'}}catch(e){}},900)}}
+function __saveFp(raw){var h=0,s=String(raw||'');for(var i=0;i<s.length;i+=7){h=(h*31+s.charCodeAt(i))|0}return s.length+':'+h}function __quarantine(raw){var fp=__saveFp(raw);window.__qfp=fp;try{var ks=[];for(var i=0;i<localStorage.length;i++){var K=localStorage.key(i);if(K&&K.indexOf('empire_tycoon_unreadable')===0)ks.push(K)}ks.sort();while(ks.length>=2){try{localStorage.removeItem(ks.shift())}catch(e){}}localStorage.setItem('empire_tycoon_unreadable_'+Date.now(),raw);localStorage.setItem('empire_tycoon_quarantined',fp)}catch(e){}return {fp:fp}}function repairSave(d){if(!d||typeof d!=='object'||Array.isArray(d))return null;var o={};for(var k in d){if(Object.prototype.hasOwnProperty.call(d,k))o[k]=d[k]}var N=function(v,f){v=Number(v);return Number.isFinite(v)?v:f};if(typeof o.name!=='string'||!o.name)o.name='وسيط عقاري';if(typeof o.office!=='string'||!o.office)o.office='مكتب عقاري';o.cash=N(o.cash,0);o.day=Math.max(1,Math.round(N(o.day,1)));o.rep=Math.min(100,Math.max(0,N(o.rep,50)));o.level=Math.min(10,Math.max(1,Math.round(N(o.level,1))));o.sales=Math.max(0,N(o.sales,0));o.commissions=Math.max(0,N(o.commissions,0));['listings','leads','owned','staff','ledger','events'].forEach(function(k){if(!Array.isArray(o[k]))o[k]=[]});o.listings=o.listings.filter(function(x){return x&&typeof x==='object'}).map(function(x){if(typeof x.title!=='string'||!x.title)x.title='وحدة';if(typeof x.area!=='string'||!x.area)x.area=String(x.city||'القاهرة');x.id=N(x.id,0);x.price=N(x.price,0)||N(x.value,0)||1;return x});o.leads=o.leads.filter(function(x){return x&&typeof x==='object'}).map(function(x){x.id=N(x.id,0);x.name=String(x.name||'عميل');x.job=String(x.job||'—');x.need=String(x.need||'—');x.desc=String(x.desc||'—');x.budget=N(x.budget,0);x.match=N(x.match,0);return x});o.owned=o.owned.filter(function(x){return x&&typeof x==='object'}).map(function(x){x.source=N(x.source,0);x.title=String(x.title||'وحدة');x.area=String(x.area||'القاهرة');x.value=N(x.value,0);x.rent=N(x.rent,0);x.maintenance=N(x.maintenance,0);x.condition=N(x.condition,80);return x});o.staff=o.staff.filter(function(x){return x!=null});o.ledger=o.ledger.filter(function(x){return x&&typeof x==='object'}).map(function(x){x.label=String(x.label||'حركة');x.amount=Math.abs(N(x.amount,0));x.day=Math.max(1,Math.round(N(x.day,o.day)));if(['in','out','asset','debt','invest','sale'].indexOf(x.type)<0)x.type='out';return x});o.events=o.events.filter(function(x){return typeof x==='string'||(x&&typeof x==='object')});if(o.stocks&&typeof o.stocks!=='object')delete o.stocks;if(o.shares&&typeof o.shares!=='object')delete o.shares;var T=function(s,n){s=String(s==null?'':s);return s.length>n?s.slice(0,n):s};o.name=T(o.name,24)||'وسيط عقاري';o.office=T(o.office,32)||'مكتب عقاري';o.listings=o.listings.map(function(x){x.title=T(x.title,100)||'وحدة';x.area=T(x.area,120)||'القاهرة';if(x.kind!=null)x.kind=T(x.kind,40);if(x.owner!=null)x.owner=T(x.owner,100);if(!(Number(x.price)>0))x.price=1;if(x.commission!=null&&!Number.isFinite(Number(x.commission)))delete x.commission;return x}).slice(0,5000);o.leads=o.leads.map(function(x){x.name=T(x.name,80)||'عميل';x.job=T(x.job,80)||'—';x.need=T(x.need,80)||'—';x.desc=T(x.desc,300)||'—';return x}).slice(0,5000);o.owned=o.owned.map(function(x){x.title=T(x.title,100)||'وحدة';x.area=T(x.area,120)||'القاهرة';return x}).slice(0,50000);o.staff=o.staff.map(function(x){return typeof x==='string'?T(x,100):x}).slice(0,60);o.ledger=o.ledger.map(function(x){x.label=T(x.label,160)||'حركة';return x}).slice(0,500);o.events=o.events.map(function(x){return typeof x==='string'?T(x,500):x}).slice(0,200);if(Array.isArray(o.competitors))o.competitors=o.competitors.slice(0,100);return o}function load(){let raw=null;try{raw=localStorage.getItem('empire_tycoon_v2')}catch(e){}try{window.__qfp=localStorage.getItem('empire_tycoon_quarantined')||''}catch(e){}var __seenBefore=!!(window.__qfp&&raw&&__saveFp(raw)===window.__qfp);let bad=false,rec='';try{let d=JSON.parse(raw);if(validSave(d)){g={...fresh(),...d}}else{var fx=repairSave(d);if(fx&&validSave(fx)){g={...fresh(),...fx};rec='repair'}else{var kk=null,best=0;if(!__seenBefore){try{for(var i=0;i<localStorage.length;i++){var K=localStorage.key(i);if(K&&K.indexOf('empire_tycoon_unreadable')===0){var ts=parseInt(K.split('_').pop(),10)||0;if(ts>=best){best=ts;kk=K}}}}catch(e){}}var rr=null;if(kk){try{rr=repairSave(JSON.parse(localStorage.getItem(kk)))}catch(e){}}if(rr&&validSave(rr)){g={...fresh(),...rr};rec='recover';try{localStorage.setItem('empire_tycoon_v2',JSON.stringify(g))}catch(e){}}else{if(raw)__quarantine(raw);bad=!!raw&&!__seenBefore;g=fresh();try{localStorage.setItem('empire_tycoon_v2',JSON.stringify(g))}catch(e){}}}}}catch(e){if(raw)__quarantine(raw);bad=!!raw&&!__seenBefore;g=fresh();try{localStorage.setItem('empire_tycoon_v2',JSON.stringify(g))}catch(e){}}initGameData();if(rec&&false){setTimeout(function(){try{var b=document.getElementById('dialogBody'),d2=document.getElementById('dialog');if(b&&d2){b.innerHTML='<div class="eyebrow">ملفك</div><h2 style="font-size:17px;margin:6px 0 10px">ملفك القديم رجع</h2><p class="muted" style="font-size:12.5px;line-height:1.85">اللعبة كانت رفضت الملف المحفوظ، فقريناه وصلّحناه ورجع زي ما هو: الكاش والأصول والعملاء والفريق والعائلة. مفيش حاجة اتمسحت.</p><button class="btn green" style="height:46px;margin-top:10px" onclick="closeDialog()">تمام</button><div style="height:2px"></div>';d2.style.display='flex'}}catch(e){}},900)}else if(bad&&!__seenBefore){setTimeout(function(){try{var b=document.getElementById('dialogBody'),d2=document.getElementById('dialog');if(b&&d2){b.innerHTML='<div class="eyebrow">ملف محفوظ</div><h2 style="font-size:17px;margin:6px 0 10px">الملف القديم مش مقروء</h2><p class="muted" style="font-size:12.5px;line-height:1.85">فيه ملف محفوظ على الجهاز بس اللعبة مش قادرة تقراه، فبدأت من الأول. الملف القديم محفوظ زي ما هو في التخزين باسم empire_tycoon_unreadable — مش اتمسح.</p><button class="btn green" style="height:46px;margin-top:10px" onclick="closeDialog()">تمام</button><div style="height:2px"></div>';d2.style.display='flex'}}catch(e){}},900)}}
 function save(){try{
  /* THE BOOKS ARE THE SAVE: the live month and every closed block go in as arrays, or the player's
     history vanishes on reload and the year summary has nothing to sum. */
@@ -547,7 +547,7 @@ function validSave(d){
  if(!d||typeof d!=='object'||Array.isArray(d))return false;
  const str=(v,n)=>typeof v==='string'&&v.length<=n;
  const num=v=>typeof v==='number'&&Number.isFinite(v);
- return str(d.name,24)&&str(d.office,32)&&num(d.cash)&&d.cash>=0&&num(d.day)&&d.day>=1&&d.day<=100000&&num(d.rep)&&d.rep>=0&&d.rep<=100&&num(d.level)&&d.level>=1&&d.level<=10&&num(d.sales)&&d.sales>=0&&num(d.commissions)&&d.commissions>=0&&
+ return str(d.name,24)&&str(d.office,32)&&num(d.cash)&&num(d.day)&&d.day>=1&&d.day<=100000&&num(d.rep)&&d.rep>=0&&d.rep<=100&&num(d.level)&&d.level>=1&&d.level<=10&&num(d.sales)&&d.sales>=0&&num(d.commissions)&&d.commissions>=0&&
  Array.isArray(d.listings)&&d.listings.length<=5000&&d.listings.every(x=>x&&num(x.id)&&str(x.title,100)&&str(x.area,120)&&num(x.price)&&x.price>0&&(x.commission==null||num(x.commission))&&(x.kind==null||str(x.kind,40))&&(x.owner==null||str(x.owner,100)))&&
  Array.isArray(d.leads)&&d.leads.length<=5000&&d.leads.every(x=>x&&num(x.id)&&str(x.name,80)&&str(x.job,80)&&str(x.need,80)&&str(x.desc,300)&&num(x.budget)&&(x.match==null||num(x.match))&&num(x.trust||0))&&
  Array.isArray(d.owned)&&d.owned.length<=50000&&d.owned.every(x=>x&&num(x.source)&&str(x.title,100)&&str(x.area,120)&&num(x.value)&&num(x.rent)&&num(x.maintenance)&&num(x.condition))&&
@@ -561,7 +561,7 @@ function nav(id){document.querySelectorAll('.screen').forEach(x=>x.classList.tog
 function netWorth(){/* NW IS DERIVED: cash + asset book values − every liability (loan AND unit mortgages). A mortgage balance that is not subtracted here is a debt the player never sees. */var bs=window.balanceSheet?window.balanceSheet():null;var assets=bs?bs.assets:g.owned.reduce((a,p)=>a+p.value,0);var liab=bs?bs.liabilities:(g.loan||0);return Math.round((g.cash+assets+stockPortfolioValue()-liab)*100)/100}
 function stockPortfolioValue(){return Object.entries(g.shares||{}).reduce((a,[k,v])=>a+(g.stocks?.[k]||0)*v,0)+Object.entries(g.globalShares||{}).reduce((a,[k,v])=>a+(g.globalStocks?.[k]||0)*v*(g.fx?.USD||50),0)+Object.entries(g.fxHoldings||{}).reduce((a,[k,v])=>a+(g.fx?.[k]||0)*v,0)+(g.gold?.grams||0)*(g.gold?.price||0)}
 function dailyIncome(){return g.owned.reduce((a,p)=>a+((p.deliverIn>0)?0:p.rent),0)}
-function dailyCost(){var sal=0;(g.staff||[]).forEach(function(s){sal+=((s&&s.salary)?Math.round(s.salary/30):450)});return 250+sal+g.owned.reduce((a,p)=>a+p.maintenance,0)}
+function dailyCost(){var sal=0;(g.staff||[]).forEach(function(s){sal+=((s&&s.salary)?Math.round(s.salary/30):450)});var mnt=0;(g.owned||[]).forEach(function(p){mnt+=Math.round(p.maintenance||0)});return sal+mnt}
 function levelName(){return g.rep<20?'وسيط عقاري مبتدئ':g.rep<45?'وسيط عقاري معروف':g.rep<70?'مدير شركة عقارية':'مستثمر عقاري كبير'}
 function beginMeet(id){let l=g.leads.find(x=>x.id===id);if(!l)return;try{if(window.inJail&&window.inJail()){toast('مش هتقدر تقابل عميل وإنت في الحبس');return}}catch(e){}if(g.cash<100){toast('تحتاج 100 جنيه لمقابلة العميل');return}if(l.met){toast('أنت تعرفت على العميل بالفعل');return}l.met=true;l.trust=20;g.rep=Math.min(100,g.rep+2);event('قابلت '+l.name+'، '+l.job+'، وعرفت أنه يبحث عن '+l.need+'.');tx('مصاريف مقابلة العميل',100);g.cash-=100;save();render();toast('بدأت علاقة جديدة مع '+l.name)}
 function negotiate(id){let l=g.leads.find(x=>x.id===id);if(!l||l.closed){toast('هذا العميل غير متاح للتفاوض');return}let p=g.listings.find(x=>x.id===l.match);if(!p){toast('العقار المرتبط بالعميل غير موجود');return}if(!l.met){toast('قابل العميل أولاً');return}
@@ -1024,8 +1024,7 @@ refill();render();
   /* ---------- costs that scale with the empire ---------- */
   var _dailyCost = dailyCost;
   window.dailyCost = function () {
-    var overhead = Math.round(Math.max(0, netWorth()) * 0.00025);
-    return _dailyCost() + overhead + (g.level - 1) * 600;
+    return _dailyCost() + (g.level - 1) * 600;
   };
 
   /* ---------- day advance: loan clock, jail, shield, theft, expectations ---------- */
@@ -1194,9 +1193,33 @@ refill();render();
   var START_AGE = 25, END_AGE = 80, DAYS_PER_YEAR = 360;
   var HEIRS = ['كريم', 'سلمى', 'عمر', 'نور', 'زياد', 'هالة', 'ياسين', 'ملك'];
   var RIVAL_SEED = [
-    { id: 1, name: 'عائلة الألفي', net: 5000000, growth: 0.00055 },
-    { id: 2, name: 'عائلة شكري', net: 22000000, growth: 0.00075 },
-    { id: 3, name: 'عائلة بهجت', net: 75000000, growth: 0.00095 }
+    { id: 1, name: 'عائلة الألفي', cash: 150000, units: [
+      { title: 'شقة 90 متر', area: 'المعادي – القاهرة', value: 150000 },
+      { title: 'شقة 75 متر', area: 'مدينة نصر – القاهرة', value: 150000 },
+      { title: 'محل 20 متر', area: 'الإسكندرية', value: 150000 },
+      { title: 'مكتب 45 متر', area: 'التجمع الخامس – القاهرة', value: 150000 } ] },
+    { id: 2, name: 'عائلة شكري', cash: 160000, units: [
+      { title: 'شقة 120 متر', area: 'التجمع الخامس – القاهرة', value: 180000 },
+      { title: 'شقة 110 متر', area: 'المعادي – القاهرة', value: 180000 },
+      { title: 'محل 25 متر', area: 'مدينة نصر – القاهرة', value: 180000 },
+      { title: 'مكتب 60 متر', area: 'الإسكندرية', value: 180000 },
+      { title: 'شقة 100 متر', area: 'المنصورة', value: 180000 },
+      { title: 'وحدة سياحية 70 متر', area: 'الغردقة', value: 180000 },
+      { title: 'محل 18 متر', area: 'الإسكندرية', value: 180000 },
+      { title: 'شقة 130 متر', area: 'العلمين الجديدة', value: 180000 } ] },
+    { id: 3, name: 'عائلة بهجت', cash: 240000, units: [
+      { title: 'شقة 140 متر', area: 'التجمع الخامس – القاهرة', value: 230000 },
+      { title: 'شقة 150 متر', area: 'المعادي – القاهرة', value: 230000 },
+      { title: 'فيلا 200 متر', area: 'العلمين الجديدة', value: 230000 },
+      { title: 'محل 30 متر', area: 'مدينة نصر – القاهرة', value: 230000 },
+      { title: 'مكتب 80 متر', area: 'الإسكندرية', value: 230000 },
+      { title: 'وحدة سياحية 90 متر', area: 'شرم الشيخ', value: 230000 },
+      { title: 'شقة 160 متر', area: 'المنصورة', value: 230000 },
+      { title: 'محل 35 متر', area: 'الغردقة', value: 230000 },
+      { title: 'مكتب 95 متر', area: 'التجمع الخامس – القاهرة', value: 230000 },
+      { title: 'شقة 175 متر', area: 'الإسكندرية', value: 230000 },
+      { title: 'وحدة سياحية 110 متر', area: 'الغردقة', value: 230000 },
+      { title: 'شقة 190 متر', area: 'المعادي – القاهرة', value: 230000 } ] }
   ];
 
   function ageOf(bornDay) { return START_AGE + Math.floor((g.day - bornDay) / DAYS_PER_YEAR); }
@@ -1217,7 +1240,7 @@ refill();render();
     if (g.deathPending === undefined) g.deathPending = false;
     if (!g.rivals) {
       g.rivals = RIVAL_SEED.map(function (r) {
-        return { id: r.id, name: r.name, net: r.net, growth: r.growth, gen: 1, bornDay: g.day, died: 0, history: [] };
+        return { id: r.id, name: r.name, cash: (r.cash || 0), units: (r.units || []).slice(), net: (r.cash || 0) + (r.units || []).reduce(function (a, u) { return a + (u.value || 0); }, 0), gen: 1, bornDay: g.day, died: 0, history: [], log: [] };
       });
     }
     g.rivals.forEach(function (r) {
@@ -1227,33 +1250,80 @@ refill();render();
   }
 
   /* ---------- rivals age, die and pass their estate too ---------- */
+  function rivalNet(r) { var v = 0; (r.units || []).forEach(function (u) { v += Math.round(u.value || 0); }); return Math.round((r.cash || 0) + v); }
   function updateRivals() {
-    var R = (typeof REGIMES !== 'undefined' && REGIMES[g.regime]) ? REGIMES[g.regime] : { drift: 0 };
     (g.rivals || []).forEach(function (r) {
-      var drift = r.growth + R.drift * 0.5 + (Math.random() - 0.5) * 0.004;
-      r.net = Math.max(500000, Math.round(r.net * (1 + drift)));
-      var age = ageOf(r.bornDay);
-      if (age >= END_AGE) {
-        var kept = Math.round(r.net * 0.8);
-        r.history.push({ gen: r.gen, net: r.net, day: g.day });
-        r.net = kept;
-        r.gen += 1;
-        r.bornDay = g.day;
-        r.died = (r.died || 0) + 1;
-        event('توفّي كبير ' + r.name + ' وانتقل الإرث إلى الجيل ' + r.gen + ' بعد خصم الضرائب.');
-      }
+      if (!r.units) r.units = [];
+      if (typeof r.cash !== 'number') r.cash = Math.round(r.net || 0);
+      if (!r.log) r.log = [];
+      /* ONCE A MONTH: a family transacts on the month's turn, not on every day tick */
+      var __mk = (typeof window.__monthKey === 'function') ? window.__monthKey(g.day) : Math.floor((g.day || 1) / 30);
+      if (r.__mk === __mk) return;
+      r.__mk = __mk;
+      /* one purchase a month, paid from its own cash, and only a unit the market is showing */
+      try {
+        var open = (g.listings || []).filter(function (p) { return p && !p.closed && Number(p.price) > 0; });
+        if (open.length && r.cash > 60000) {
+          open.sort(function (a, b) { return a.price - b.price; });
+          var pick = open[0];
+          if (r.cash >= pick.price) {
+            r.cash -= pick.price; r.units.push({ title: pick.title, area: pick.area, value: pick.price });
+            pick.closed = true;
+            r.log.unshift({ day: g.day, text: 'اشترت ' + pick.title + ' — ' + pick.area, amount: -pick.price });
+            event(r.name + ' اشترت ' + pick.title + ' في ' + pick.area + ' بـ ' + fmt(pick.price) + '.');
+          }
+        }
+        /* and if upkeep outran its cash, it sells one unit — visibly */
+        if (r.cash < 0 && r.units.length) {
+          var sell = r.units.shift(), gross = Math.round(sell.value * 0.97);
+          r.cash += gross;
+          r.log.unshift({ day: g.day, text: 'باعت ' + sell.title + ' — ' + sell.area, amount: gross });
+          event(r.name + ' باعت ' + sell.title + ' في ' + sell.area + ' بـ ' + fmt(gross) + '.');
+        }
+      } catch (eR) { }
+      /* a client he has not met and not closed can go to a family */
+      try {
+        if (Math.random() < 0.22) {
+          var free = (g.leads || []).filter(function (l) { return l && !l.closed && !l.met; });
+          if (free.length) {
+            var lost = free[Math.floor(Math.random() * free.length)];
+            lost.closed = true; lost.takenBy = r.name;
+            var __comm = Math.round((lost.budget || 0) * 0.02);
+            r.cash += __comm;
+            r.log.unshift({ day: g.day, text: 'عمولة صفقة ' + lost.name, amount: __comm });
+            r.log.unshift({ day: g.day, text: 'وقّعت العميل ' + lost.name + ' (' + lost.need + ')', amount: 0 });
+            event(r.name + ' وقّعت العميل ' + lost.name + ' قبل ما تقابله. العميل ده خرج من دفترك.');
+            try { if (window.__mailAdd) window.__mailAdd('عميل راح لعائلة ' + r.name, '<p class="muted" style="font-size:12.5px;line-height:1.85">' + lost.name + ' كان في دفترك ولسه ما قابلتوش، و' + r.name + ' وقّعته. العميل ده خرج من دفترك.</p>'); } catch (eM) { }
+          }
+        }
+      } catch (eC) { }
+      r.log = r.log.slice(0, 8);
+      r.net = rivalNet(r);
     });
   }
 
   function standings() {
     var rows = [{ id: 0, name: 'عائلتك', net: familyWealth(), you: true }].concat(
-      (g.rivals || []).map(function (r) { return { id: r.id, name: r.name, net: r.net, gen: r.gen }; })
+      (g.rivals || []).map(function (r) { return { id: r.id, name: r.name, net: (typeof rivalNet === 'function' ? rivalNet(r) : r.net), gen: r.gen, units: (r.units || []).length, log: r.log || [] }; })
     );
     rows.sort(function (a, b) { return b.net - a.net; });
     rows.forEach(function (x, i) { x.rank = i + 1; });
     return rows;
   }
   window.familyStandings = standings;
+  window.__rivalLog = function (id) {
+    var r = (g.rivals || []).filter(function (x) { return x.id === id; })[0];
+    var d = document.getElementById('dialogBody'), dlg = document.getElementById('dialog');
+    if (!r || !d || !dlg) return;
+    var rows = (r.log || []).map(function (e) {
+      return '<div class="row" style="padding:7px 0;border-bottom:1px solid #2d4057"><div><b style="font-size:11.5px">' + esc(e.text) + '</b><div class="small">اليوم ' + e.day + '</div></div>' + (e.amount ? '<b class="' + (e.amount > 0 ? 'good' : 'bad') + '">' + (e.amount > 0 ? '+' : '-') + fmt(Math.abs(e.amount)) + '</b>' : '') + '</div>';
+    }).join('');
+    d.innerHTML = '<div class="eyebrow">سجل العائلة</div><h2 style="font-size:17px;margin:6px 0 10px">' + esc(r.name) + '</h2>'
+      + '<p class="muted" style="font-size:12.5px;line-height:1.8">صافي ' + fmt(rivalNet(r)) + ' • ' + (r.units || []).length + ' وحدة • كاش ' + fmt(Math.max(0, Math.round(r.cash || 0))) + '</p>'
+      + (rows || '<div class="empty">مفيش حركة لسه.</div>')
+      + '<button class="btn alt" style="height:44px;margin-top:10px" onclick="closeDialog()">تمام</button>';
+    dlg.style.display = 'flex';
+  };
 
   /* ---------- the death moment ---------- */
   function recordLine(d) {
@@ -1397,7 +1467,7 @@ refill();render();
     if (rl) {
       rl.innerHTML = st.map(function (x) {
         return '<div class="row" style="padding:8px 0;border-bottom:1px solid #2d4057"><div><b style="font-size:12px">' + (x.you ? '★ ' : '') + esc(x.name) + '</b>' +
-          '<div class="small">' + (x.you ? 'عائلتك • الجيل ' + g.generation : 'الجيل ' + x.gen) + '</div></div>' +
+          '<div class="small">' + (x.you ? 'عائلتك • الجيل ' + g.generation : 'الجيل ' + x.gen + ' • ' + (x.units || 0) + ' وحدة') + '</div>' + (x.you ? '' : '<div class="small" onclick="__rivalLog(' + x.id + ')">' + ((x.log && x.log[0]) ? esc(x.log[0].text) : 'مفيش حركة الشهر ده') + ' • السجل ›</div>') + '</div>' +
           '<b class="' + (x.you ? 'good' : 'money') + '">' + fmt(x.net) + '</b></div>';
       }).join('');
     }
@@ -2109,7 +2179,7 @@ refill();render();
           try { if (window.__processPendingSeizures) window.__processPendingSeizures(); } catch (ePZ) { }
           try { if (window.__processPendingSales) window.__processPendingSales(); } catch (ePS1) { }
           /* cash never sits below zero: a negative wallet is a debt with a reason, never a silent minus */
-          try { if (g && g.cash < 0) { var __d = Math.round(-g.cash * 100) / 100; g.cash = 0; g.loan = Math.round(((g.loan || 0) + __d) * 100) / 100; window.post('ncbs', { label: 'قرض تغطية عجز سيولة', amount: __d, dir: 1 }); } } catch (eN) { }
+          try { if (g && g.cash < 0) { var __d = Math.round(-g.cash * 100) / 100; window.post('ncbs', { label: 'عجز سيولة — لازم تغطيه (مش قرض)', amount: __d, dir: -1 }); } } catch (eN) { }
         }
       } catch (eR2) { }
     }
@@ -3969,7 +4039,7 @@ refill();render();
     var gg = G(); if (!gg) return { lines: [], total: 0 };
     var lines = [];
     var office = OFFICE[Math.min(OFFICE.length - 1, (gg.officeTier || 1) - 1)];
-    lines.push({ k: 'office', label: 'إيجار المكتب', amount: office, reason: 'مكتب مستوى ' + (gg.officeTier || 1) });
+    if ((gg.officeTier || 1) > 1) lines.push({ k: 'office', label: 'إيجار المكتب', amount: office, reason: 'مكتب مستوى ' + (gg.officeTier || 1) });
     var salary = 0, roles = [];
     (gg.staff || []).forEach(function (s) {
       /* a hired role carries its own monthly salary; only a legacy string staffer falls back to 450 */
