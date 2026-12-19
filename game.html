@@ -519,7 +519,29 @@ function save(){try{
  /* THE BOOKS ARE THE SAVE: the live month and every closed block go in as arrays, or the player's
     history vanishes on reload and the year summary has nothing to sum. */
  g.ledger=Array.isArray(g.ledger)?g.ledger:[];g.ledgerBook=g.ledgerBook&&typeof g.ledgerBook==='object'?g.ledgerBook:{};
- localStorage.setItem('empire_tycoon_v2',JSON.stringify(g));return true}catch(e){toast('تعذر الحفظ: مساحة التخزين ممتلئة');return false}}
+ /* THE SAVE MUST FIT. The month books grow about ten kilobytes a month and never shrink, so a long game
+   walks into the browser's five-megabyte limit and every save after that fails silently — the player keeps
+   playing while nothing is written. Old months are folded into one summary row each so the stored copy
+   stays bounded; the recent months keep every line, which is what the ledger screen shows anyway. */
+ var __raw=JSON.stringify(g);
+ if(__raw.length>2600000&&g.ledgerBook){
+   var __keys=Object.keys(g.ledgerBook).sort(function(a,b){return parseInt(String(a).replace(/\D/g,''),10)-parseInt(String(b).replace(/\D/g,''),10)});
+   var __keep=24;
+   while(__raw.length>2600000&&__keys.length>__keep){
+     var __drop=__keys.shift();
+     var __rows=g.ledgerBook[__drop]||[],__net=0,__n=0;
+     __rows.forEach(function(r){var a=Math.abs(Math.round((r.amount||0)*100)/100);__net+=(r.type==='in'?a:-a);__n++;});
+     g.ledgerBook[__drop]=[{day:1,label:'ملخص شهر مؤرشف ('+__n+' سطر)',amount:Math.abs(__net),type:__net>=0?'in':'out',nc:0}];
+     __raw=JSON.stringify(g);
+   }
+ }
+ localStorage.setItem('empire_tycoon_v2',__raw);return true}catch(e){
+   /* a save that cannot be written must not look like a save that was: the player is told, and the game
+      offers the file so nothing is lost */
+   try{
+     if(window.__saveFailed){window.__saveFailed();}else{toast('تعذر الحفظ: مساحة التخزين ممتلئة');}
+   }catch(e2){}
+   return false}}
 function esc(v){return String(v??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]))}
 function validSave(d){
  if(!d||typeof d!=='object'||Array.isArray(d))return false;
@@ -9823,5 +9845,40 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
       return r;
     };
   }
+})();
+</script><script>/* WHEN THE SAVE CANNOT BE WRITTEN, THE PLAYER MUST KNOW.
+   A full storage quota used to end with a small toast and a game that kept running while nothing was
+   written. Now the game stops pretending: it says the save failed and hands the player the file. */
+(function () {
+  function G() { try { return g; } catch (e) { return null; } }
+  window.__saveFailed = function () {
+    var d = document.getElementById('dialog'), bd = document.getElementById('dialogBody');
+    var gg = G();
+    var msg = 'مش قادر أحفظ تقدمك: مساحة التخزين في المتصفح امتلأت. اللعبة شغالة، بس أي حاجة تعملها دلوقتي مش بتتسجل.';
+    if (d && bd) {
+      bd.innerHTML = '<div class="eyebrow">الحفظ</div><h2 style="font-size:16px;margin:6px 0 10px">الحفظ وقف</h2>' +
+        '<p class="muted" style="font-size:12.5px;line-height:1.9">' + msg + '</p>' +
+        '<p class="muted" style="font-size:11.5px;line-height:1.8">نزّل نسخة من ملفك دلوقتي، وبعدها افتح اللعبة في تاب جديد أو امسح بيانات الموقع من الإعدادات وارجع استورد الملف.</p>' +
+        '<button class="btn gold" style="width:100%;margin-top:10px" onclick="__saveDownload()">نزّل نسخة من ملفي</button>' +
+        '<button class="btn" style="width:100%;margin-top:8px" onclick="__saveDismiss()">تمام</button>';
+      d.style.display = 'flex';
+    } else {
+      try { toast(msg); } catch (e) { }
+    }
+  };
+  window.__saveDownload = function () {
+    var gg = G(); if (!gg) return;
+    try {
+      var blob = new Blob([JSON.stringify(gg)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'empire-tycoon-save-' + (gg.day || 1) + '.json';
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { try { URL.revokeObjectURL(a.href); a.remove(); } catch (e) { } }, 1500);
+    } catch (e) { }
+  };
+  window.__saveDismiss = function () {
+    var d = document.getElementById('dialog'); if (d) d.style.display = 'none';
+  };
 })();
 </script></body></html>
