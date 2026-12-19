@@ -9432,12 +9432,50 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     return added;
   };
 
+  /* THE SCREEN MUST SHOW THE THREE THINGS A BUYER NEEDS AT ONCE: his cash, the listings he can reach,
+     and why a listing is a good buy. The chip and the why line are painted onto the cards after the
+     screen is drawn, so they can never drift from the numbers behind them. */
+  window.__marketPaint = function () {
+    var gg = G(); if (!gg) return;
+    var scr = document.getElementById('properties');
+    if (!scr || !scr.classList.contains('active')) return;
+    var cash = Math.round(gg.cash || 0);
+    var live = (gg.listings || []).filter(function (l) { return l && !l.closed; });
+    var reach = live.filter(function (l) { return (l.price || 0) <= cash; }).length;
+    var chip = document.getElementById('__cashChip');
+    if (!chip) {
+      chip = document.createElement('div');
+      chip.id = '__cashChip';
+      chip.style.cssText = 'position:sticky;top:0;z-index:5;margin:0 0 10px;padding:10px 12px;border-radius:12px;' +
+        'background:#1C1218;border:1px solid #3A2A32;display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#F4EEE2';
+      scr.insertBefore(chip, scr.firstChild);
+    }
+    chip.innerHTML = '<span>كاشك: <b dir="ltr">' + nf(cash) + ' ج.م</b></span>' +
+      '<span style="color:#7EC089">' + reach + ' معروض تحت قدرتك</span>';
+    /* the why line on each card, matched by the listing's own title */
+    live.forEach(function (l) {
+      if (!l.__why) return;
+      var cards = [].slice.call(scr.querySelectorAll('div')).filter(function (d) {
+        return d.children.length > 1 && (d.innerText || '').indexOf(l.title) >= 0 && (d.innerText || '').indexOf(nf(l.price)) >= 0;
+      });
+      var card = cards[cards.length - 1];
+      if (!card || card.querySelector('.__whyLine')) return;
+      var line = document.createElement('div');
+      line.className = '__whyLine';
+      line.style.cssText = 'margin:6px 0 0;font-size:11px;color:#C9A24A';
+      line.textContent = 'ليه دي صفقة؟ ' + l.__why;
+      var btn = card.querySelector('button');
+      if (btn && btn.parentNode === card) card.insertBefore(line, btn); else card.appendChild(line);
+    });
+  };
+
   /* run it whenever the market is drawn or refilled, and after every month */
   ['render', 'nav', 'refill'].forEach(function (fn) {
     var orig = window[fn];
     if (typeof orig === 'function') window[fn] = function () {
       var r = orig.apply(this, arguments);
       try { window.__marketFit(); } catch (e) { }
+      try { window.__marketPaint(); } catch (e2) { }
       return r;
     };
   });
