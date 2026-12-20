@@ -558,7 +558,7 @@ function event(t){g.events.unshift(t);g.events=g.events.slice(0,12)}
 function tx(label,amount,type='out'){if(!Number.isFinite(amount))throw new Error('tx: non-finite amount for '+label);if(!Number.isFinite(g.cash))throw new Error('tx: cash is not a number');if(!amount)return;g.ledger.unshift({day:g.day,m:(g.monthlife?g.monthlife.mcount:0),label,amount,type,nc:(arguments[3]?1:0)});if(g.ledger.length>400)g.ledger.length=400;if(type==='in')g.monthIn=(g.monthIn||0)+amount;else if(type==='out')g.monthOut=(g.monthOut||0)+amount;g.cash=Math.round((g.cash||0)*100)/100}
 function begin(){let n=$('name').value.trim().slice(0,24);if(!n){toast('اكتب اسمك أولاً');return}g.name=n;g.office=($('office').value.trim()||base.office).slice(0,32);if(!g.leads.length){g.leads=base.leadPool.slice(0,3).map(x=>({...JSON.parse(JSON.stringify(x)),id:g.nextId++,met:false,trust:0,closed:false}));}save();$('intro').style.display='none';render();toast('أهلاً يا '+n+'! عندك 3 عملاء محتملين في أول يوم.')}
 function nav(id){document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.id===id));if(id==='market')renderMarket();else if(id==='properties')renderProperties();else if(id==='business')renderBusiness();else if(id==='ledger')renderLedger();else if(id==='leads')renderLeads();else render()}
-function netWorth(){/* NW IS DERIVED: cash + asset book values − every liability (loan AND unit mortgages). A mortgage balance that is not subtracted here is a debt the player never sees. */var bs=window.balanceSheet?window.balanceSheet():null;var assets=bs?bs.assets:g.owned.reduce((a,p)=>a+p.value,0);var liab=bs?bs.liabilities:(g.loan||0);return Math.round((g.cash+assets+stockPortfolioValue()-liab)*100)/100}
+function netWorth(){/* NW IS DERIVED: cash + asset book values − every liability (loan AND unit mortgages). A mortgage balance that is not subtracted here is a debt the player never sees. */var bs=window.balanceSheet?window.balanceSheet():null;var assets=bs?bs.assets:g.owned.reduce((a,p)=>a+p.value,0);var liab=bs?bs.liabilities:(g.loan||0);var __spv=bs?0:stockPortfolioValue();return Math.round((g.cash+assets+__spv-liab)*100)/100}
 function stockPortfolioValue(){return Object.entries(g.shares||{}).reduce((a,[k,v])=>a+(g.stocks?.[k]||0)*v,0)+Object.entries(g.globalShares||{}).reduce((a,[k,v])=>a+(g.globalStocks?.[k]||0)*v*(g.fx?.USD||50),0)+Object.entries(g.fxHoldings||{}).reduce((a,[k,v])=>a+(g.fx?.[k]||0)*v,0)+(g.gold?.grams||0)*(g.gold?.price||0)}
 window.__leaseMonths=12;window.__leaseNames=['أسرة عبد الرحمن','أسرة شعبان','أسرة فهمي','شركة النور','أسرة الجندي','أسرة سليم','مؤسسة الدلتا','أسرة كامل'];
   window.__leaseStart=function(p){p.vacant=false;p.lease={startDay:g.day,monthsLeft:12,endDay:g.day+360,tenant:window.__leaseNames[Math.floor(Math.random()*window.__leaseNames.length)]};return p.lease};
@@ -7727,7 +7727,7 @@ refill();render();
     mine.forEach(function (w) {
       h += '<div class="citem"><div class="crow"><b style="font-size:13px">' + (w.ar || w.role) + '</b>' +
         '<span class="mvchg ' + (w.share ? 'dn' : 'flat') + '">' + Math.round((w.share || 0) * 100) + '%</span></div>' +
-        '<div class="csmall">راتب ' + money(w.salary || 0) + ' في الشهر • فتح ' + (w.worked || 0) + ' ملف • خد ' + money(w.paid || 0) + ' نصيب لحد دلوقتي</div></div>';
+        '<div class="csmall">راتب ' + money(w.salary || 0) + ' في الشهر • فتح ' + ((w.role==='secretary'&&(G()||{}).secretary)?((G().secretary.wins||0)+(G().secretary.losses||0)):(w.worked || 0)) + ' ملف • خد ' + money((w.role==='secretary'&&(G()||{}).secretary)?((G().secretary.earned)||0):(w.paid || 0)) + ' نصيب لحد دلوقتي</div></div>';
     });
     Object.keys(ROLES).forEach(function (k) {
       if (mine.some(function (x) { return x.key === k; })) return;
@@ -10229,7 +10229,7 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     if(gg.cash<cost){say('محتاج '+money(cost));return}
     cash(-cost,'تعيين سكرتيرة');
     gg.secretary={name:'هدى — سكرتيرة المبيعات',salary:9000,hired:gg.day,wins:0,losses:0,log:[]};
-    gg.staff=gg.staff||[]; gg.staff.push({ar:'هدى — سكرتيرة',salary:9000});
+    gg.staff=gg.staff||[]; gg.staff.push({ar:'هدى — سكرتيرة',salary:9000,role:'secretary'});
     log('عيّنت هدى سكرتيرة مبيعات براتب 9,000 شهرياً.');
     saveR();
   };
@@ -10247,7 +10247,7 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
         cash(comm,'عمولة صفقة — '+s.name+' — '+l.name);
         l.closed=true; if(p)p.closed=true;
         gg.commissions=(gg.commissions||0)+comm; gg.sales=(gg.sales||0)+1;
-        s.wins++; s.log.unshift({day:gg.day,text:'أغلقت '+l.name+' — عمولة '+money(comm),win:true});
+        s.wins++; s.earned=(s.earned||0)+comm; s.log.unshift({day:gg.day,text:'أغلقت '+l.name+' — عمولة '+money(comm),win:true});
         log(s.name+' أغلقت صفقة '+l.name+' بعمولة '+money(comm)+'.');
       }else{
         s.losses++; s.log.unshift({day:gg.day,text:'فاتت '+l.name+' — ما عرفتش تقفل',win:false});
