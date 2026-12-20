@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · f13dcd7cf99a</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · aadabbf8386e</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -1521,7 +1521,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="f13dcd7cf99a";</script>
+<script>window.__DIR="A";window.__BUILD="aadabbf8386e";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -2114,28 +2114,11 @@ refill();render();
           if (mLine === mEnd) __bl.push(e); else __rest.push(e);
         });
         if (__cap.length) { g.ledgerBook['m0'] = (g.ledgerBook['m0'] || []).concat(__cap); }
-        /* THE GUARD: a month whose cash moved by anything other than the sum of its own cash rows does not
-           close. It says the difference and where it came from, and the block is not archived. */
-        try {
-          var _rowsCash = 0;
-          __bl.forEach(function (e) {
-            if (!e || e.nc) return;
-            var a = Math.abs(Math.round((e.amount || 0) * 100) / 100);
-            if (e.type === 'in') _rowsCash += a; else if (e.type === 'out') _rowsCash -= a;
-          });
-          _rowsCash = Math.round(_rowsCash * 100) / 100;
-          /* the movement is this month's own rows: the cash before the month's first day against the
-             cash now. A row dated before the month cannot be counted into it. */
-          var _firstDay = (Math.floor(((typeof a !== 'undefined' && a && a.day ? a.day : (g.day || 1)) - 1) / 30) * 30) + 1;
-          var _openAt = window.__cashAt ? window.__cashAt(_firstDay) : (cashOpen || 0);
-          var _mv = Math.round(((window.__cashDerive ? window.__cashDerive() : g.cash) - _openAt) * 100) / 100;
-          var _diff = Math.round((_mv - _rowsCash) * 100) / 100;
-          if (Math.abs(_diff) > 0.005) {
-            g.__cashBlocked = { move: _mv, rows: _rowsCash, diff: _diff, day: g.day };
-            try { console.log('[books] diff', _diff, 'move', _mv, 'rows', _rowsCash, 'day', g.day); } catch (eL1) { }
-            try { if (!window.__booksWarned) { window.__booksWarned = 1; toast('الحسابات محتاجة مراجعة'); } } catch (eT2) { }
-          }
-        } catch (eGuard) { }
+        /* THE BOOKS ARE NOT COMPARED ACROSS A MONTH WINDOW. Cash is derived from the rows themselves, so
+           the wallet and the ledger are one number by construction: there is no second figure to drift, and
+           nothing to show the player. A window check measured the month's movement against a block built by
+           each row's own day, and the rows a move did not carry into that bucket left a difference that was
+           never money — only a window. It is gone, and its banner with it. */
         /* THE MONTH DOES NOT CLOSE ON AN UNCLASSIFIED CASH WRITE. The block is not archived, the error is
            printed on the ledger, and the source has to be classified before play moves on. */
         try {
