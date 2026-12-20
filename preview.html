@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · bb02a531c7e3</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · 1ab7013c31ad</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -423,7 +423,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
  <div class="hero"><div class="eyebrow">توسيع الإمبراطورية</div><h1>الشركة والموظفون</h1><p class="muted">وظّف فريقاً يساعدك على اكتساب العملاء، ثم وسّع نشاطك إلى قطاعات جديدة.</p></div>
  <div class="card"><h2>فريق العمل</h2><div id="staffList"></div><button class="btn" onclick="hire()">توظيف وسيط عقاري (راتب 13,500 ج.م شهرياً)</button></div>
  <div class="card"><h2>تطوير المكتب</h2><p class="muted">المكتب الأفضل يجذب عملاء أكثر ويرفع ثقة السوق.</p><div class="row"><b id="officeName">مكتب النخبة العقاري</b><span class="money" id="upgradeCost">8,000 ج.م</span></div><button class="btn alt" onclick="upgrade()">ترقية المكتب</button></div>
- <div class="card"><h2>مشاريع جديدة</h2><div id="ventures"></div></div>
+ <div class="card"><h2>مشاريع جديدة</h2><div id="ventures"></div><div id="bizBlock"></div></div>
 </section>
 <section id="market" class="screen">
  <div class="hero"><div class="eyebrow">التمويل والاستثمار</div><h1>السوق والبنوك</h1><p class="muted">تداول شركات مدرجة فعلياً بالبورصة المصرية، واختر بنكاً مصرياً حقيقياً للتمويل. الأسعار داخل اللعبة محاكاة وليست أسعار تداول لحظية.</p></div>
@@ -1521,7 +1521,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="bb02a531c7e3";</script>
+<script>window.__DIR="A";window.__BUILD="1ab7013c31ad";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -2436,13 +2436,11 @@ refill();render();
   window.save = function () {
     try {
       var gg = (typeof g !== 'undefined') ? g : null;
-      if (gg && Number.isFinite(gg.cash) && gg.cash < 0) {
+      if (gg && Number.isFinite(gg.cash) && gg.cash < 0 && !gg.__shortfallNoted) {
         var d = Math.round(-gg.cash * 100) / 100;
-        gg.cash = 0;
-        gg.loan = Math.round(((gg.loan || 0) + d) * 100) / 100;
-        try { tx('تمويل بنكي — تغطية عجز سيولة', d, 'in'); } catch (e1) { }
-        try { event('رصيدك نزل تحت الصفر، فالبنك غطّى العجز ' + fmt(d) + ' ج.م كتمويل عليك — الرصيد رجع صفر.'); } catch (e2) { }
-        try { toast('عجز سيولة ' + nf(d) + ' ج.م — اتحوّل لتمويل، الرصيد صفر.'); } catch (e3) { }
+        gg.__shortfallNoted = 1;
+        try { window.post('ncbs', { label: 'عجز سيولة — لازم تغطيه (مش قرض)', amount: d, dir: -1 }); } catch (e1) { }
+        try { event('الكاش نزل تحت الصفر بـ ' + fmt(d) + ' ج.م. العجز مسجّل في الدفتر ومش قرض — سدّده أو بيع أصل.'); } catch (e2) { }
       }
     } catch (e) { }
     return base.apply(this, arguments);
@@ -10113,5 +10111,225 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
   window.renderMarket=function(){var r=_rm&&_rm.apply(this,arguments);try{paintLoanCard()}catch(e){}return r};
   try{var _nav=window.nav;window.nav=function(id){var r=_nav.apply(this,arguments);if(id==='market'){try{paintLoanCard()}catch(e){}}return r}}catch(e){}
   try{var card=document.getElementById('loanCard');if(card)paintLoanCard()}catch(e){}
+})();
+</script><script>/* ---------- HOTELS, DEVELOPMENT, SECRETARY ---------- */
+(function(){
+  function G(){try{return typeof g!=='undefined'?g:null}catch(e){return null}}
+  function money(n){return Math.round(n||0).toLocaleString('en-US')+' ج.م'}
+  function cash(d,label){var gg=G();if(window.__mc)window.__mc(d,label);else gg.cash+=d}
+  function say(t){try{toast(t)}catch(e){}}
+  function log(t){try{event(t)}catch(e){}}
+  function saveR(){try{save()}catch(e){}try{render()}catch(e){}}
+  function esc2(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])})}
+
+  var HOTELS=[['فندق النيل بلازا','القاهرة',120],['منتجع الغردقة بيتش','الغردقة',90],['فندق الأقصر بالاس','الأقصر',70],['شرم ريف ريزورت','شرم الشيخ',140],['أسوان نايل فيو','أسوان',60],['العلمين سيزون','العلمين الجديدة',110]];
+  var LANDS=[['أرض 1200 متر','التجمع الخامس – القاهرة',1200000],['أرض 900 متر','الإسكندرية',800000],['أرض 2000 متر','العلمين الجديدة',1600000],['أرض 700 متر','الغردقة',600000]];
+
+  function ensure(){
+    var gg=G(); if(!gg) return;
+    if(!Array.isArray(gg.hotelOffers)) gg.hotelOffers=[];
+    if(!Array.isArray(gg.hotelDeals)) gg.hotelDeals=[];
+    if(!Array.isArray(gg.lands)) gg.lands=LANDS.map(function(l,i){return {id:i+1,title:l[0],area:l[1],price:l[2]}});
+    if(!Array.isArray(gg.projects)) gg.projects=[];
+    if(!gg.secretary) gg.secretary=null;
+  }
+
+  function makeHotel(){
+    var pick=HOTELS[Math.floor(Math.random()*HOTELS.length)];
+    var rooms=pick[2];
+    var nw=Math.max(300000,Math.round((typeof netWorth==='function'?netWorth():(G().cash||0))));
+    var price=Math.round(Math.min(120000000,Math.max(1200000,nw*(4+Math.random()*5)))/1000)*1000;
+    var occ=0.45+Math.random()*0.4;
+    var licence=Math.random()>0.25;
+    return {id:'h'+Date.now().toString(36)+Math.floor(Math.random()*99),name:pick[0],city:pick[1],rooms:rooms,
+      price:price,ask:price,occ:Math.round(occ*100),licence:licence,
+      commPct:2.5,floor:Math.round(price*(licence?0.92:0.84)*(0.9+occ*0.2)),rounds:0,closed:false};
+  }
+  window.__findHotel=function(){
+    var gg=G(); if(!gg) return;
+    ensure();
+    var cost=2000;
+    if(gg.cash<cost){say('محتاج '+money(cost)+' للبحث عن فندق');return}
+    cash(-cost,'بحث عن فندق للبيع');
+    var h=makeHotel(); gg.hotelOffers.unshift(h); gg.hotelOffers=gg.hotelOffers.slice(0,4);
+    log('وصل عرض فندق: '+h.name+' في '+h.city+' — '+h.rooms+' غرفة.');
+    saveR();
+    window.__hotelSheet(h.id);
+  };
+  window.__hotelSheet=function(id){
+    var gg=G(); var h=(gg.hotelOffers||[]).filter(function(x){return x.id===id})[0];
+    var d=document.getElementById('dialogBody'), dlg=document.getElementById('dialog');
+    if(!h||!d||!dlg) return;
+    var comm=Math.round(h.price*h.commPct/100);
+    var h2='<div class="eyebrow">وساطة فندقية</div><h2 style="font-size:17px;margin:6px 0 10px">'+esc2(h.name)+'</h2>'
+      +'<p class="muted" style="font-size:12.5px;line-height:1.9">'+esc2(h.city)+' • '+h.rooms+' غرفة • إشغال '+h.occ+'%<br>'
+      +'السعر المطلوب: <b>'+money(h.price)+'</b><br>الرخصة: <b>'+(h.licence?'سارية':'منتهية — بتخفض السعر')+'</b><br>'
+      +'عمولتك: <b>'+h.commPct+'%</b> = <b>'+money(comm)+'</b> (تتقال قبل التوقيع)</p>';
+    if(h.closed){ h2+='<p class="muted">الصفقة اتقفلت.</p><button class="btn alt" onclick="closeDialog()">تمام</button>'; }
+    else{
+      h2+='<button class="btn green" onclick="__hotelOffer(\''+h.id+'\',-3)">اعرض أقل 3%</button>'
+        +'<button class="btn" onclick="__hotelOffer(\''+h.id+'\',0)">وافق على السعر</button>'
+        +'<button class="btn alt" onclick="closeDialog()">اسيبها</button>';
+    }
+    d.innerHTML=h2; dlg.style.display='flex';
+  };
+  window.__hotelOffer=function(id,delta){
+    var gg=G(); var h=(gg.hotelOffers||[]).filter(function(x){return x.id===id})[0];
+    if(!h) return;
+    var price=Math.round(h.price*(1+delta/100));
+    h.rounds++;
+    var ok=price>=h.floor;
+    if(ok){
+      h.price=price; h.closed=true;
+      var comm=Math.round(price*h.commPct/100);
+      cash(comm,'عمولة وساطة فندق — '+h.name);
+      try{tx('عمولة بيع فندق '+h.name,comm,'in')}catch(e){}
+      gg.hotelDeals.unshift({name:h.name,city:h.city,price:price,comm:comm,day:gg.day});
+      gg.commissions=(gg.commissions||0)+comm; gg.sales=(gg.sales||0)+1;
+      log('قفلت بيع '+h.name+' بـ '+money(price)+' — عمولتك '+money(comm)+'.');
+      say('تمت — عمولتك '+money(comm));
+      try{closeDialog()}catch(e){}
+      saveR();
+    }else{
+      h.price=Math.round(h.price*0.985);
+      say('المالك رفض. طلب '+money(h.price));
+      window.__hotelSheet(id); saveR();
+    }
+  };
+
+  /* ---- development ---- */
+  window.__buyLand=function(id){
+    var gg=G(); ensure();
+    var l=(gg.lands||[]).filter(function(x){return x.id===id})[0];
+    if(!l){say('الأرض مش متاحة');return}
+    if(gg.cash<l.price){say('محتاج '+money(l.price));return}
+    cash(-l.price,'شراء أرض — '+l.title);
+    try{tx('شراء أرض '+l.title,l.price)}catch(e){}
+    gg.lands=gg.lands.filter(function(x){return x.id!==id});
+    var months=6+Math.floor(Math.random()*6);
+    var buildCost=Math.round(l.price*0.9);
+    var units=2+Math.floor(Math.random()*4);
+    gg.projects.push({id:'p'+Date.now().toString(36),land:l.title,area:l.area,months:months,monthsLeft:months,
+      perMonth:Math.round(buildCost/months),units:units,stopped:false,reason:'',title:'مشروع '+l.title});
+    log('اشتريت '+l.title+' في '+l.area+' وبدأت البناء — '+months+' شهر، '+money(Math.round(buildCost/months))+' شهرياً.');
+    saveR();
+  };
+  function projectTick(){
+    var gg=G(); if(!gg||!Array.isArray(gg.projects)) return;
+    gg.projects.forEach(function(p){
+      if(p.stopped||p.monthsLeft<=0) return;
+      if((gg.cash||0)<p.perMonth){ p.stopped=true; p.reason='السيولة ماكفتش — البناء واقف'; log('البناء في '+p.title+' وقف: السيولة ماكفتش. مش هيبقى قرض.'); return; }
+      cash(-p.perMonth,'بناء '+p.title);
+      try{tx('بناء '+p.title,p.perMonth)}catch(e){}
+      p.monthsLeft--;
+      if(p.monthsLeft===0){
+        var perUnit=Math.round((p.perMonth*p.months)/p.units*1.25);
+        for(var i=0;i<p.units;i++){
+          var u={source:90000+Math.floor(Math.random()*9999),title:'وحدة في '+p.title,area:p.area,value:perUnit,baseValue:perUnit,rent:Math.round(perUnit*0.00035),maintenance:80,condition:100};
+          gg.owned.push(u);
+          if(window.__leaseStart) window.__leaseStart(u);
+        }
+        log('خلص '+p.title+' — '+p.units+' وحدة دخلت محفظتك.');
+      }
+    });
+  }
+  window.__resumeProject=function(id){
+    var gg=G(); var p=(gg.projects||[]).filter(function(x){return x.id===id})[0];
+    if(!p||!p.stopped) return;
+    if(gg.cash<p.perMonth){say('محتاج '+money(p.perMonth)+' عشان تكمّل الشهر');return}
+    p.stopped=false;p.reason='';
+    saveR();
+  };
+
+  /* ---- secretary ---- */
+  window.__hireSecretary=function(){
+    var gg=G(); ensure();
+    if(gg.secretary){say('عندك سكرتيرة بالفعل');return}
+    var cost=15000;
+    if(gg.cash<cost){say('محتاج '+money(cost));return}
+    cash(-cost,'تعيين سكرتيرة');
+    gg.secretary={name:'هدى — سكرتيرة المبيعات',salary:9000,hired:gg.day,wins:0,losses:0,log:[]};
+    gg.staff=gg.staff||[]; gg.staff.push({ar:'هدى — سكرتيرة',salary:9000});
+    log('عيّنت هدى سكرتيرة مبيعات براتب 9,000 شهرياً.');
+    saveR();
+  };
+  function secretaryTick(){
+    var gg=G(); if(!gg||!gg.secretary) return;
+    var open=(gg.leads||[]).filter(function(l){return l&&!l.closed&&l.met});
+    var s=gg.secretary;
+    if(!open.length){ s.log.unshift({day:gg.day,text:'مفيش عملاء قابلتهم — مفيش شغل',win:false}); }
+    else{
+      var l=open[Math.floor(Math.random()*open.length)];
+      var p=(gg.listings||[]).filter(function(x){return x.id===l.match})[0];
+      var chance=0.45+(gg.rep||0)/400;   /* worse than the player: his own negotiation starts at 0.72 */
+      if(p&&Math.random()<chance){
+        var comm=Math.round((p.price||0)*0.02*0.8);   /* she gives away 20% of the fee */
+        cash(comm,'عمولة صفقة — '+s.name);
+        try{tx('عمولة صفقة أغلقتها '+s.name+' — '+l.name,comm,'in')}catch(e){}
+        l.closed=true; if(p)p.closed=true;
+        gg.commissions=(gg.commissions||0)+comm; gg.sales=(gg.sales||0)+1;
+        s.wins++; s.log.unshift({day:gg.day,text:'أغلقت '+l.name+' — عمولة '+money(comm),win:true});
+        log(s.name+' أغلقت صفقة '+l.name+' بعمولة '+money(comm)+'.');
+      }else{
+        s.losses++; s.log.unshift({day:gg.day,text:'فاتت '+l.name+' — ما عرفتش تقفل',win:false});
+      }
+    }
+    s.log=s.log.slice(0,10);
+  }
+
+  window.__monthHooks=window.__monthHooks||[];
+  window.__monthHooks.push(function(){try{projectTick()}catch(e){}});
+  window.__monthHooks.push(function(){try{secretaryTick()}catch(e){}});
+  window.__monthHooks.push(function(){try{ensure();if(Math.random()<0.35){var gg=G();if((gg.hotelOffers||[]).length<4){gg.hotelOffers.push(makeHotel());log('عرض فندق جديد وصل: '+gg.hotelOffers[0].name)}}}catch(e){}});
+
+  /* ---- the screen ---- */
+  function renderBlock(){
+    var gg=G(); if(!gg) return; ensure();
+    var box=document.getElementById('bizBlock'); if(!box) return;
+    var h='';
+    h+='<div class="card"><div class="row"><h2>وساطة الفنادق</h2><button class="btn alt" onclick="__findHotel()">ابحث عن فندق (2,000)</button></div>';
+    h+='<p class="muted" style="font-size:12px">صفقة فندق أكبر من شقة وبتاخد وقت. عمولتك 2.5% من سعر البيع، وبتتقال قبل التوقيع.</p>';
+    if(!(gg.hotelOffers||[]).length) h+='<div class="empty">مفيش عروض حالياً — ابحث.</div>';
+    (gg.hotelOffers||[]).slice(0,3).forEach(function(o){
+      h+='<div class="item"><div class="row"><b>'+esc2(o.name)+'</b><span class="pill">'+o.rooms+' غرفة</span></div>'
+        +'<div class="small">'+esc2(o.city)+' • إشغال '+o.occ+'% • رخصة '+(o.licence?'سارية':'منتهية')+'</div>'
+        +'<div class="row"><span class="muted">السعر</span><b class="money">'+money(o.price)+'</b></div>'
+        +'<div class="row"><span class="muted">عمولتك 2.5%</span><b class="good">'+money(Math.round(o.price*0.025))+'</b></div>'
+        +'<button class="btn" onclick="__hotelSheet(\''+o.id+'\')">افتح الصفقة</button></div>';
+    });
+    h+='</div>';
+    h+='<div class="card"><h2>شركة التطوير</h2><p class="muted" style="font-size:12px">اشتري أرض، ابني، وبعد كده الوحدات تدخل محفظتك وتتأجر بعقد 12 شهر. البناء بيكلف شهرياً؛ لو السيولة خلصت البناء بيقف ومش بيتحول قرض.</p>';
+    (gg.lands||[]).forEach(function(l){
+      h+='<div class="item"><div class="row"><b>'+esc2(l.title)+'</b><span class="pill">'+esc2(l.area)+'</span></div>'
+        +'<div class="row"><span class="muted">سعر الأرض</span><b class="money">'+money(l.price)+'</b></div>'
+        +'<button class="btn alt" onclick="__buyLand('+l.id+')">اشتري وابدأ البناء</button></div>';
+    });
+    (gg.projects||[]).forEach(function(p){
+      h+='<div class="item"><div class="row"><b>'+esc2(p.title)+'</b><span class="pill '+(p.stopped?'bad':'good')+'">'+(p.stopped?'واقف':'شغّال')+'</span></div>'
+        +'<div class="small">'+esc2(p.area)+' • باقي '+p.monthsLeft+' شهر • '+money(p.perMonth)+'/شهر • '+p.units+' وحدة</div>'
+        +(p.stopped?'<div class="small bad">'+esc2(p.reason)+'</div><button class="btn" onclick="__resumeProject(\''+p.id+'\')">كمّل البناء</button>':'')
+        +'</div>';
+    });
+    h+='</div>';
+    h+='<div class="card"><h2>السكرتيرة</h2>';
+    if(!gg.secretary){
+      h+='<p class="muted" style="font-size:12px">سكرتيرة مبيعات بتشتغل الصفقات بدالك: راتب 9,000 شهرياً، وعمولتها أقل منك لأن تفاوضها أضعف.</p><button class="btn" onclick="__hireSecretary()">عيّن سكرتيرة (15,000)</button>';
+    }else{
+      var s=gg.secretary;
+      h+='<div class="row"><b>'+esc2(s.name)+'</b><span class="pill">'+money(s.salary)+'/شهر</span></div>';
+      h+='<div class="row"><span class="muted">أغلقت / فاتت</span><b><span class="good">'+s.wins+'</span> / <span class="bad">'+s.losses+'</span></b></div>';
+      h+=(s.log||[]).slice(0,5).map(function(e){return '<div class="small '+(e.win?'good':'muted')+'">اليوم '+e.day+' — '+esc2(e.text)+'</div>'}).join('');
+    }
+    h+='</div>';
+    box.innerHTML=h;
+  }
+  window.__bizBlock=renderBlock;
+  try{
+    var _rb=window.renderBusiness;
+    window.renderBusiness=function(){var r=_rb&&_rb.apply(this,arguments);try{renderBlock()}catch(e){}return r};
+    var _nav=window.nav;
+    window.nav=function(id){var r=_nav.apply(this,arguments);if(id==='business'){try{renderBlock()}catch(e){}}return r};
+  }catch(e){}
+  document.addEventListener('DOMContentLoaded',function(){try{renderBlock()}catch(e){}});
 })();
 </script></body></html>
