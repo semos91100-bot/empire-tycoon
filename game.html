@@ -593,7 +593,7 @@ window.__leaseMonths=12;window.__leaseNames=['أسرة عبد الرحمن','أ�
   window.__monthHooks=window.__monthHooks||[];window.__monthHooks.push(window.__leaseTick);
 function dailyIncome(){return g.owned.reduce((a,p)=>a+((p.deliverIn>0||p.vacant)?0:p.rent),0)}
 function dailyCost(){var sal=0;(g.staff||[]).forEach(function(s){sal+=((s&&s.salary)?Math.round(s.salary/30):450)});var mnt=0;(g.owned||[]).forEach(function(p){mnt+=Math.round(p.maintenance||0)});return sal+mnt}
-function levelName(){return g.rep<20?'وسيط عقاري مبتدئ':g.rep<45?'وسيط عقاري معروف':g.rep<70?'مدير شركة عقارية':'مستثمر عقاري كبير'}
+function levelName(){var __r=g.rep||0,__nw=0;try{__nw=netWorth()}catch(e){}var __w=__nw>=20000000?3:__nw>=5000000?2:__nw>=1000000?1:0;var __t=__r<20?0:__r<45?1:__r<70?2:3;var __k=Math.max(__t,__w);return __k===3?'مستثمر عقاري كبير':__k===2?'مدير شركة عقارية':__k===1?'وسيط عقاري معروف':'وسيط عقاري مبتدئ'}
 function beginMeet(id){let l=g.leads.find(x=>x.id===id);if(!l)return;try{if(window.inJail&&window.inJail()){toast('مش هتقدر تقابل عميل وإنت في الحبس');return}}catch(e){}if(g.cash<100){toast('تحتاج 100 جنيه لمقابلة العميل');return}if(l.met){toast('أنت تعرفت على العميل بالفعل');return}l.met=true;l.trust=20;g.rep=Math.min(100,g.rep+2);event('قابلت '+l.name+'، '+l.job+'، وعرفت أنه يبحث عن '+l.need+'.');tx('مصاريف مقابلة العميل',100);g.cash-=100;save();render();toast('بدأت علاقة جديدة مع '+l.name)}
 function negotiate(id){let l=g.leads.find(x=>x.id===id);if(!l||l.closed){toast('هذا العميل غير متاح للتفاوض');return}let p=g.listings.find(x=>x.id===l.match);if(!p){toast('العقار المرتبط بالعميل غير موجود');return}if(!l.met){toast('قابل العميل أولاً');return}
 let options=[
@@ -8274,9 +8274,6 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     if (dash.firstChild !== s) dash.insertBefore(s, dash.firstChild);
     var fm = function (v) {
       v = Math.round(v || 0); var a = Math.abs(v);
-      if (a >= 1e9) return (v / 1e9).toFixed(a >= 1e10 ? 0 : 1).replace(/\.0$/, '') + ' مليار';
-      if (a >= 1e6) return (v / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace(/\.0$/, '') + ' مليون';
-      if (a >= 1e5) return Math.round(v / 1e3) + ' ألف';
       return v.toLocaleString('en-US');
     };
     var net = 0, cash = 0;
@@ -8284,10 +8281,10 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     try { cash = Math.round((G() || {}).cash || 0); } catch (e) { }
     var want = '<div style="flex:1;background:rgba(201,162,74,.09);border:1px solid rgba(201,162,74,.38);border-radius:12px;padding:8px 11px">' +
         '<div style="font-size:9.5px;letter-spacing:1.1px;color:#A5928F">' + (net < 0 ? 'صافي الثروة — عليك مديونية' : 'صافي الثروة') + '</div>' +
-        '<div dir="ltr" style="font-size:17px;font-weight:700;color:' + (net < 0 ? '#D97B6D' : '#C9A24A') + ';font-variant-numeric:tabular-nums;line-height:1.35">' + fm(net) + ' ج.م</div></div>' +
+        '<div dir="ltr" style="font-size:15px;font-weight:700;color:' + (net < 0 ? '#D97B6D' : '#C9A24A') + ';font-variant-numeric:tabular-nums;line-height:1.35">' + fm(net) + ' ج.م</div></div>' +
         '<div style="flex:1;background:rgba(255,255,255,.04);border:1px solid #33222A;border-radius:12px;padding:8px 11px">' +
         '<div style="font-size:9.5px;letter-spacing:1.1px;color:#A5928F">النقد المتاح</div>' +
-        '<div dir="ltr" style="font-size:15px;font-weight:700;color:#F4EEE2;font-variant-numeric:tabular-nums;line-height:1.5">' + fm(cash) + ' ج.م</div></div>';
+        '<div dir="ltr" style="font-size:14px;font-weight:700;color:#F4EEE2;font-variant-numeric:tabular-nums;line-height:1.6">' + fm(cash) + ' ج.م</div></div>';
     if (s.dataset.v !== want) { s.innerHTML = want; s.dataset.v = want; }
   }
   window.__relabelMonth = relabel;
