@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · 33b613831ce5</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · f7d559bb87ca</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -1521,7 +1521,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="33b613831ce5";</script>
+<script>window.__DIR="A";window.__BUILD="f7d559bb87ca";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -7739,6 +7739,14 @@ refill();render();
     return m;
   };
 
+  window.__staffPaid = function (ar) {
+    var gg = G(); if (!gg || !ar) return 0;
+    var rows = (gg.ledger || []).slice();
+    Object.keys(gg.ledgerBook || {}).forEach(function (k) { rows = rows.concat(gg.ledgerBook[k] || []); });
+    var t = 0, pre = 'نصيب ' + String(ar) + ' (';
+    rows.forEach(function (e) { if (e && String(e.label || '').indexOf(pre) === 0) t += Math.abs(e.amount || 0); });
+    return Math.round(t);
+  };
   window.__staffPaint = function () {
     var gg = G(); if (!gg) return;
     var mine = hired();
@@ -7747,7 +7755,7 @@ refill();render();
     mine.forEach(function (w) {
       h += '<div class="citem"><div class="crow"><b style="font-size:13px">' + (w.ar || w.role) + '</b>' +
         '<span class="mvchg ' + (w.share ? 'dn' : 'flat') + '">' + Math.round((w.share || 0) * 100) + '%</span></div>' +
-        '<div class="csmall">راتب ' + money(w.salary || 0) + ' في الشهر • فتح ' + ((w.role==='secretary'&&(G()||{}).secretary)?((G().secretary.wins||0)+(G().secretary.losses||0)):(w.worked || 0)) + ' ملف • خد ' + money((w.role==='secretary'&&(G()||{}).secretary)?((G().secretary.earned)||0):(w.paid || 0)) + ' نصيب لحد دلوقتي</div></div>';
+        '<div class="csmall">راتب ' + money(w.salary || 0) + ' في الشهر • فتح ' + ((w.role==='secretary'&&(G()||{}).secretary)?((G().secretary.wins||0)+(G().secretary.losses||0)):(w.worked || 0)) + ' ملف • خد ' + money((w.role==='secretary'&&(G()||{}).secretary)?((G().secretary.earned)||0):(window.__staffPaid?(window.__staffPaid(w.ar||w.role)):(w.paid||0))) + ' نصيب لحد دلوقتي</div></div>';
     });
     Object.keys(ROLES).forEach(function (k) {
       if (mine.some(function (x) { return x.key === k; })) return;

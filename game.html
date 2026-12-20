@@ -7739,6 +7739,14 @@ refill();render();
     return m;
   };
 
+  window.__staffPaid = function (ar) {
+    var gg = G(); if (!gg || !ar) return 0;
+    var rows = (gg.ledger || []).slice();
+    Object.keys(gg.ledgerBook || {}).forEach(function (k) { rows = rows.concat(gg.ledgerBook[k] || []); });
+    var t = 0, pre = 'نصيب ' + String(ar) + ' (';
+    rows.forEach(function (e) { if (e && String(e.label || '').indexOf(pre) === 0) t += Math.abs(e.amount || 0); });
+    return Math.round(t);
+  };
   window.__staffPaint = function () {
     var gg = G(); if (!gg) return;
     var mine = hired();
@@ -7747,7 +7755,7 @@ refill();render();
     mine.forEach(function (w) {
       h += '<div class="citem"><div class="crow"><b style="font-size:13px">' + (w.ar || w.role) + '</b>' +
         '<span class="mvchg ' + (w.share ? 'dn' : 'flat') + '">' + Math.round((w.share || 0) * 100) + '%</span></div>' +
-        '<div class="csmall">راتب ' + money(w.salary || 0) + ' في الشهر • فتح ' + ((w.role==='secretary'&&(G()||{}).secretary)?((G().secretary.wins||0)+(G().secretary.losses||0)):(w.worked || 0)) + ' ملف • خد ' + money((w.role==='secretary'&&(G()||{}).secretary)?((G().secretary.earned)||0):(w.paid || 0)) + ' نصيب لحد دلوقتي</div></div>';
+        '<div class="csmall">راتب ' + money(w.salary || 0) + ' في الشهر • فتح ' + ((w.role==='secretary'&&(G()||{}).secretary)?((G().secretary.wins||0)+(G().secretary.losses||0)):(w.worked || 0)) + ' ملف • خد ' + money((w.role==='secretary'&&(G()||{}).secretary)?((G().secretary.earned)||0):(window.__staffPaid?(window.__staffPaid(w.ar||w.role)):(w.paid||0))) + ' نصيب لحد دلوقتي</div></div>';
     });
     Object.keys(ROLES).forEach(function (k) {
       if (mine.some(function (x) { return x.key === k; })) return;
