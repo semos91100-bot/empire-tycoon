@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · d6cad9c87fc3</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · fec9b27320a7</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -555,7 +555,7 @@ function validSave(d){
 }
 function toast(t){$('toast').textContent=t;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2300)}
 function event(t){g.events.unshift(t);g.events=g.events.slice(0,12)}
-function tx(label,amount,type='out'){if(!Number.isFinite(amount))throw new Error('tx: non-finite amount for '+label);if(!Number.isFinite(g.cash))throw new Error('tx: cash is not a number');if(!amount)return;g.ledger.unshift({day:g.day,m:(g.monthlife?g.monthlife.mcount:0),label,amount,type,nc:(arguments[3]?1:0)});if(g.ledger.length>400)g.ledger.length=400;if(type==='in')g.monthIn=(g.monthIn||0)+amount;else if(type==='out')g.monthOut=(g.monthOut||0)+amount;g.cash=Math.round((g.cash||0)*100)/100}
+function tx(label,amount,type='out'){if(!Number.isFinite(amount))throw new Error('tx: non-finite amount for '+label);if(!Number.isFinite(g.cash))throw new Error('tx: cash is not a number');if(!amount)return;g.ledger.unshift({day:g.day,m:(g.monthlife?g.monthlife.mcount:0),label,amount,type,nc:(arguments[3]?1:0)});if(g.ledger.length>400)g.ledger.length=400;if(type==='in')g.monthIn=(g.monthIn||0)+amount;else if(type==='out')g.monthOut=(g.monthOut||0)+amount;if(type==='in'&&/^عمولة/.test(String(label||''))){g.mcomm=g.mcomm||{n:0,sum:0};g.mcomm.n++;g.mcomm.sum+=Math.abs(amount||0);}g.cash=Math.round((g.cash||0)*100)/100}
 function begin(){let n=$('name').value.trim().slice(0,24);if(!n){toast('اكتب اسمك أولاً');return}g.name=n;g.office=($('office').value.trim()||base.office).slice(0,32);if(!g.leads.length){g.leads=base.leadPool.slice(0,3).map(x=>({...JSON.parse(JSON.stringify(x)),id:g.nextId++,met:false,trust:0,closed:false}));}save();$('intro').style.display='none';render();toast('أهلاً يا '+n+'! عندك 3 عملاء محتملين في أول يوم.')}
 function nav(id){document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.id===id));if(id==='market')renderMarket();else if(id==='properties')renderProperties();else if(id==='business')renderBusiness();else if(id==='ledger')renderLedger();else if(id==='leads')renderLeads();else render()}
 function netWorth(){/* NW IS DERIVED: cash + asset book values − every liability (loan AND unit mortgages). A mortgage balance that is not subtracted here is a debt the player never sees. */var bs=window.balanceSheet?window.balanceSheet():null;var assets=bs?bs.assets:g.owned.reduce((a,p)=>a+p.value,0);var liab=bs?bs.liabilities:(g.loan||0);var __spv=bs?0:stockPortfolioValue();return Math.round((g.cash+assets+__spv-liab)*100)/100}
@@ -1521,7 +1521,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="d6cad9c87fc3";</script>
+<script>window.__DIR="A";window.__BUILD="fec9b27320a7";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -2192,6 +2192,7 @@ refill();render();
           try { if (window.__processOverdue) window.__processOverdue(); } catch (ePO) { }
           try { if (window.__processPendingSeizures) window.__processPendingSeizures(); } catch (ePZ) { }
           try { if (window.__processPendingSales) window.__processPendingSales(); } catch (ePS1) { }
+          try { if (window.__postTickCharges) window.__postTickCharges(); } catch (ePT) { }
           /* cash never sits below zero: a negative wallet is a debt with a reason, never a silent minus */
           try { if (g && g.cash < 0) { var __d = Math.round(-g.cash * 100) / 100; window.post('ncbs', { label: 'عجز سيولة — لازم تغطيه (مش قرض)', amount: __d, dir: -1 }); } } catch (eN) { }
         }
@@ -4308,6 +4309,7 @@ refill();render();
   function nf(n) { return Math.round(n).toLocaleString('en-US'); }
   /* ---- 1. marketing and the commission split are MONTHLY, charged once inside the month roll ---- */
   function monthlyCharges() {
+    return; /* posted after the tick by __postTickCharges, or the close swallows the line */
     var gg = G(); if (!gg) return;
     var c = gg.mcomm || { n: 0, sum: 0 };
     var mkt = c.n * 35, split = Math.round(c.sum * 0.15);
@@ -6869,11 +6871,7 @@ refill();render();
     if (!gg || !list) return;
     /* the tax on idle cash */
     var tax = idleTax(gg);
-    if (tax > 0) {
-      gg.cash -= tax;
-      try { tx('ضريبة كاش راكد — فوق السقف', tax); } catch (e) { }
-      try { event('دفعت ' + money(tax) + ' ضريبة على كاش فوق سقفك (' + money(window.__cashCap()) + ').'); } catch (e) { }
-    }
+    if (tax > 0) { gg.__taxDue = Math.round(((gg.__taxDue || 0) + tax) * 100) / 100; }
     /* expired offers */
     list.slice().forEach(function (d) {
       if ((gg.day || 1) >= (d.expiresDay || 0)) {
@@ -8835,7 +8833,7 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
   /* the legacy type names keep working, mapped onto the six classes */
   window.tx = function (label, amount, type, opts) {
     var t = type || 'out';
-    if (t === 'in') return window.post('income', { label: label, amount: amount, ref: opts && opts.ref });
+    if (t === 'in') { window.post('income', { label: label, amount: amount, ref: opts && opts.ref }); try { if (/^عمولة/.test(String(label || ''))) { var __g = (typeof g !== 'undefined' ? g : null); if (__g) { __g.mcomm = __g.mcomm || { n: 0, sum: 0 }; __g.mcomm.n++; __g.mcomm.sum += Math.abs(amount || 0); } } } catch (eMC) { } return; }
     if (t === 'asset' || t === 'debt') {
       return window.post('ncbs', { label: label, amount: amount, dir: /مصادرة|إغلاق|بيع|سداد|خروج/.test(label) ? -1 : 1, ref: opts && opts.ref });
     }
@@ -10312,6 +10310,19 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     h+='</div>';
     box.innerHTML=h;
   }
+  window.__postTickCharges=function(){
+    var gg=G(); if(!gg) return 0;
+    var paid=0;
+    var t=Math.round(gg.__taxDue||0);
+    if(t>0){ gg.__taxDue=0; try{ cash(-t,'ضريبة كاش راكد — فوق السقف'); paid+=t; }catch(e){} try{ event('دفعت '+money(t)+' ضريبة على كاش فوق سقفك ('+money(window.__cashCap())+').'); }catch(e2){} }
+    var c=gg.mcomm||{n:0,sum:0};
+    var mkt=Math.round((c.n||0)*35), split=Math.round((c.sum||0)*0.15);
+    if(mkt>0){ try{ cash(-mkt,'تسويق الشهر ('+c.n+' صفقة)'); paid+=mkt; }catch(e3){} }
+    if(split>0){ try{ cash(-split,'نصيب الفريق 15% من عمولات الشهر ('+Math.round(c.sum)+')'); paid+=split; }catch(e4){} }
+    gg.__monthCharges={deals:(c.n||0),mkt:mkt,split:split};
+    gg.mcomm={n:0,sum:0};
+    return paid;
+  };
   window.__bizBlock=renderBlock;
   try{
     var _rb=window.renderBusiness;
