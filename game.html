@@ -10255,7 +10255,7 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
   };
   function secretaryTick(){
     var gg=G(); if(!gg||!gg.secretary) return;
-    var open=(gg.leads||[]).filter(function(l){return l&&!l.closed&&l.met});
+    var open=(gg.leads||[]).filter(function(l){return l&&!l.closed});
     var s=gg.secretary;
     if(!open.length){ s.log.unshift({day:gg.day,text:'مفيش عملاء قابلتهم — مفيش شغل',win:false}); }
     else{
