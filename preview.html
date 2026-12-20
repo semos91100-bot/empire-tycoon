@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · b039bce7dd2a</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · 105ad453f385</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -1521,7 +1521,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="b039bce7dd2a";</script>
+<script>window.__DIR="A";window.__BUILD="105ad453f385";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -10262,9 +10262,19 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
   window.__monthHooks.push(function(){try{ensure();if(Math.random()<0.35){var gg=G();if((gg.hotelOffers||[]).length<4){gg.hotelOffers.push(makeHotel());log('عرض فندق جديد وصل: '+gg.hotelOffers[0].name)}}}catch(e){}});
 
   /* ---- the screen ---- */
+  function hostBlock(){
+    var box=document.getElementById('bizBlock'); if(!box) return null;
+    var par=box.parentNode;
+    if(par && par.nodeType===1 && getComputedStyle(par).display==='none'){
+      var host=document.getElementById('bizHost');
+      if(!host){ host=document.createElement('div'); host.className='card'; host.id='bizHost'; (par.parentNode||document.body).appendChild(host); }
+      host.appendChild(box);
+    }
+    return box;
+  }
   function renderBlock(){
     var gg=G(); if(!gg) return; ensure();
-    var box=document.getElementById('bizBlock'); if(!box) return;
+    var box=hostBlock(); if(!box) return;
     var h='';
     h+='<div class="card"><div class="row"><h2>وساطة الفنادق</h2><button class="btn alt" onclick="__findHotel()">ابحث عن فندق (2,000)</button></div>';
     h+='<p class="muted" style="font-size:12px">صفقة فندق أكبر من شقة وبتاخد وقت. عمولتك 2.5% من سعر البيع، وبتتقال قبل التوقيع.</p>';

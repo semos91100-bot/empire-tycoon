@@ -10262,9 +10262,19 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
   window.__monthHooks.push(function(){try{ensure();if(Math.random()<0.35){var gg=G();if((gg.hotelOffers||[]).length<4){gg.hotelOffers.push(makeHotel());log('عرض فندق جديد وصل: '+gg.hotelOffers[0].name)}}}catch(e){}});
 
   /* ---- the screen ---- */
+  function hostBlock(){
+    var box=document.getElementById('bizBlock'); if(!box) return null;
+    var par=box.parentNode;
+    if(par && par.nodeType===1 && getComputedStyle(par).display==='none'){
+      var host=document.getElementById('bizHost');
+      if(!host){ host=document.createElement('div'); host.className='card'; host.id='bizHost'; (par.parentNode||document.body).appendChild(host); }
+      host.appendChild(box);
+    }
+    return box;
+  }
   function renderBlock(){
     var gg=G(); if(!gg) return; ensure();
-    var box=document.getElementById('bizBlock'); if(!box) return;
+    var box=hostBlock(); if(!box) return;
     var h='';
     h+='<div class="card"><div class="row"><h2>وساطة الفنادق</h2><button class="btn alt" onclick="__findHotel()">ابحث عن فندق (2,000)</button></div>';
     h+='<p class="muted" style="font-size:12px">صفقة فندق أكبر من شقة وبتاخد وقت. عمولتك 2.5% من سعر البيع، وبتتقال قبل التوقيع.</p>';
