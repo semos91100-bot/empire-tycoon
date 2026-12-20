@@ -398,7 +398,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 <header><div class="brand"><div><div class="logo">EMPIRE TYCOON </div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
- <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
+ <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ</div></div>
  <div class="stats">
   <div class="stat"><small>النقد المتاح</small><b id="cash">15,000 ج.م</b></div>
   <div class="stat"><small>صافي الثروة</small><b id="net">15,000 ج.م</b></div>
@@ -442,7 +442,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
  <div class="card"><h2>سجل الحسابات</h2><div id="ledgerList"></div></div>
  <div class="card"><h2>حفظ ونقل البيانات</h2><p class="muted">حفظ تلقائي محلي على الجهاز. يمكنك تصدير نسخة احتياطية واستيرادها لاحقاً.</p><button class="btn alt" onclick="exportSave()">تصدير نسخة احتياطية</button><button class="btn alt" onclick="document.getElementById('importFile').click()">استيراد نسخة احتياطية</button><input id="importFile" type="file" accept="application/json" style="display:none" onchange="importSave(event)"><button class="btn red" onclick="newGame()">مسح الحفظ وبدء قصة جديدة</button></div>
 </section>
-</main></div>
+<section id="chains" class="screen"><div class="hero"><div class="eyebrow">السلاسل • فروعك</div><h1>سلاسل الأعمال</h1><p class="muted">افتح أول فرع من أي نوع، وبعدها فروع تانية من نفس النوع تتحول لسلسلة. كل فرع ليه إيجاره ورواتبه ومديره، والصافي بيتجمع فوق.</p></div><div class="card" id="chainTotals"></div><div id="chainBody"></div></section></main></div>
 <nav class="tabs"><div class="tabsin">
 <button class="tab active" data-id="dash" onclick="nav('dash')"><b>⌂</b>الرئيسية</button>
 <button class="tab" data-id="leads" onclick="nav('leads')"><b>♙</b>العملاء</button>
@@ -514,7 +514,7 @@ function addCompetitor(log=true){
  return true;
 }
 function fresh(){return JSON.parse(JSON.stringify(base))}
-function __saveFp(raw){var h=0,s=String(raw||'');for(var i=0;i<s.length;i+=7){h=(h*31+s.charCodeAt(i))|0}return s.length+':'+h}function __quarantine(raw){var fp=__saveFp(raw);window.__qfp=fp;try{var ks=[];for(var i=0;i<localStorage.length;i++){var K=localStorage.key(i);if(K&&K.indexOf('empire_tycoon_unreadable')===0)ks.push(K)}ks.sort();while(ks.length>=2){try{localStorage.removeItem(ks.shift())}catch(e){}}localStorage.setItem('empire_tycoon_unreadable_'+Date.now(),raw);localStorage.setItem('empire_tycoon_quarantined',fp)}catch(e){}return {fp:fp}}function repairSave(d){if(!d||typeof d!=='object'||Array.isArray(d))return null;var o={};for(var k in d){if(Object.prototype.hasOwnProperty.call(d,k))o[k]=d[k]}var N=function(v,f){v=Number(v);return Number.isFinite(v)?v:f};if(typeof o.name!=='string'||!o.name)o.name='وسيط عقاري';if(typeof o.office!=='string'||!o.office)o.office='مكتب عقاري';o.cash=N(o.cash,0);o.day=Math.max(1,Math.round(N(o.day,1)));o.rep=Math.min(100,Math.max(0,N(o.rep,50)));o.level=Math.min(10,Math.max(1,Math.round(N(o.level,1))));o.sales=Math.max(0,N(o.sales,0));o.commissions=Math.max(0,N(o.commissions,0));['listings','leads','owned','staff','ledger','events'].forEach(function(k){if(!Array.isArray(o[k]))o[k]=[]});o.listings=o.listings.filter(function(x){return x&&typeof x==='object'}).map(function(x){if(typeof x.title!=='string'||!x.title)x.title='وحدة';if(typeof x.area!=='string'||!x.area)x.area=String(x.city||'القاهرة');x.id=N(x.id,0);x.price=N(x.price,0)||N(x.value,0)||1;return x});o.leads=o.leads.filter(function(x){return x&&typeof x==='object'}).map(function(x){x.id=N(x.id,0);x.name=String(x.name||'عميل');x.job=String(x.job||'—');x.need=String(x.need||'—');x.desc=String(x.desc||'—');x.budget=N(x.budget,0);x.match=N(x.match,0);return x});o.owned=o.owned.filter(function(x){return x&&typeof x==='object'}).map(function(x){x.source=N(x.source,0);x.title=String(x.title||'وحدة');x.area=String(x.area||'القاهرة');x.value=N(x.value,0);x.rent=N(x.rent,0);x.maintenance=N(x.maintenance,0);x.condition=N(x.condition,80);return x});o.staff=o.staff.filter(function(x){return x!=null});o.ledger=o.ledger.filter(function(x){return x&&typeof x==='object'}).map(function(x){x.label=String(x.label||'حركة');x.amount=Math.abs(N(x.amount,0));x.day=Math.max(1,Math.round(N(x.day,o.day)));if(['in','out','asset','debt','invest','sale'].indexOf(x.type)<0)x.type='out';return x});o.events=o.events.filter(function(x){return typeof x==='string'||(x&&typeof x==='object')});if(o.stocks&&typeof o.stocks!=='object')delete o.stocks;if(o.shares&&typeof o.shares!=='object')delete o.shares;var T=function(s,n){s=String(s==null?'':s);return s.length>n?s.slice(0,n):s};o.name=T(o.name,24)||'وسيط عقاري';o.office=T(o.office,32)||'مكتب عقاري';o.listings=o.listings.map(function(x){x.title=T(x.title,100)||'وحدة';x.area=T(x.area,120)||'القاهرة';if(x.kind!=null)x.kind=T(x.kind,40);if(x.owner!=null)x.owner=T(x.owner,100);if(!(Number(x.price)>0))x.price=1;if(x.commission!=null&&!Number.isFinite(Number(x.commission)))delete x.commission;return x}).slice(0,5000);o.leads=o.leads.map(function(x){x.name=T(x.name,80)||'عميل';x.job=T(x.job,80)||'—';x.need=T(x.need,80)||'—';x.desc=T(x.desc,300)||'—';return x}).slice(0,5000);o.owned=o.owned.map(function(x){x.title=T(x.title,100)||'وحدة';x.area=T(x.area,120)||'القاهرة';return x}).slice(0,50000);o.staff=o.staff.map(function(x){return typeof x==='string'?T(x,100):x}).slice(0,60);o.ledger=o.ledger.map(function(x){x.label=T(x.label,160)||'حركة';return x}).slice(0,500);o.events=o.events.map(function(x){return typeof x==='string'?T(x,500):x}).slice(0,200);if(Array.isArray(o.competitors))o.competitors=o.competitors.slice(0,100);return o}function load(){let raw=null;try{raw=localStorage.getItem('empire_tycoon_v2')}catch(e){}try{window.__qfp=localStorage.getItem('empire_tycoon_quarantined')||''}catch(e){}var __seenBefore=!!(window.__qfp&&raw&&__saveFp(raw)===window.__qfp);let bad=false,rec='';try{let d=JSON.parse(raw);if(validSave(d)){g={...fresh(),...d}}else{var fx=repairSave(d);if(fx&&validSave(fx)){g={...fresh(),...fx};rec='repair'}else{var kk=null,best=0;if(!__seenBefore){try{for(var i=0;i<localStorage.length;i++){var K=localStorage.key(i);if(K&&K.indexOf('empire_tycoon_unreadable')===0){var ts=parseInt(K.split('_').pop(),10)||0;if(ts>=best){best=ts;kk=K}}}}catch(e){}}var rr=null;if(kk){try{rr=repairSave(JSON.parse(localStorage.getItem(kk)))}catch(e){}}if(rr&&validSave(rr)){g={...fresh(),...rr};rec='recover';try{localStorage.setItem('empire_tycoon_v2',JSON.stringify(g))}catch(e){}}else{if(raw)__quarantine(raw);bad=!!raw&&!__seenBefore;g=fresh();try{localStorage.setItem('empire_tycoon_v2',JSON.stringify(g))}catch(e){}}}}}catch(e){if(raw)__quarantine(raw);bad=!!raw&&!__seenBefore;g=fresh();try{localStorage.setItem('empire_tycoon_v2',JSON.stringify(g))}catch(e){}}initGameData();if(rec&&false){setTimeout(function(){try{var b=document.getElementById('dialogBody'),d2=document.getElementById('dialog');if(b&&d2){b.innerHTML='<div class="eyebrow">ملفك</div><h2 style="font-size:17px;margin:6px 0 10px">ملفك القديم رجع</h2><p class="muted" style="font-size:12.5px;line-height:1.85">اللعبة كانت رفضت الملف المحفوظ، فقريناه وصلّحناه ورجع زي ما هو: الكاش والأصول والعملاء والفريق والعائلة. مفيش حاجة اتمسحت.</p><button class="btn green" style="height:46px;margin-top:10px" onclick="closeDialog()">تمام</button><div style="height:2px"></div>';d2.style.display='flex'}}catch(e){}},900)}else if(bad&&!__seenBefore){setTimeout(function(){try{var b=document.getElementById('dialogBody'),d2=document.getElementById('dialog');if(b&&d2){b.innerHTML='<div class="eyebrow">ملف محفوظ</div><h2 style="font-size:17px;margin:6px 0 10px">الملف القديم مش مقروء</h2><p class="muted" style="font-size:12.5px;line-height:1.85">فيه ملف محفوظ على الجهاز بس اللعبة مش قادرة تقراه، فبدأت من الأول. الملف القديم محفوظ زي ما هو في التخزين باسم empire_tycoon_unreadable — مش اتمسح.</p><button class="btn green" style="height:46px;margin-top:10px" onclick="closeDialog()">تمام</button><div style="height:2px"></div>';d2.style.display='flex'}}catch(e){}},900)}}
+function __saveFp(raw){var h=0,s=String(raw||'');for(var i=0;i<s.length;i+=7){h=(h*31+s.charCodeAt(i))|0}return s.length+':'+h}function __quarantine(raw){var fp=__saveFp(raw);window.__qfp=fp;try{var ks=[];for(var i=0;i<localStorage.length;i++){var K=localStorage.key(i);if(K&&K.indexOf('empire_tycoon_unreadable')===0)ks.push(K)}ks.sort();while(ks.length>=2){try{localStorage.removeItem(ks.shift())}catch(e){}}localStorage.setItem('empire_tycoon_unreadable_'+Date.now(),raw);localStorage.setItem('empire_tycoon_quarantined',fp)}catch(e){}return {fp:fp}}function repairSave(d){if(!d||typeof d!=='object'||Array.isArray(d))return null;var o={};for(var k in d){if(Object.prototype.hasOwnProperty.call(d,k))o[k]=d[k]}var N=function(v,f){v=Number(v);return Number.isFinite(v)?v:f};if(typeof o.name!=='string'||!o.name)o.name='وسيط عقاري';if(typeof o.office!=='string'||!o.office)o.office='مكتب عقاري';o.cash=N(o.cash,0);o.day=Math.max(1,Math.round(N(o.day,1)));o.rep=Math.min(100,Math.max(0,N(o.rep,50)));o.officeTier=Math.min(3,Math.max(1,Math.round(N(o.officeTier,(N(o.level,1)>1?Math.min(3,N(o.level,1)):1)))));o.sales=Math.max(0,N(o.sales,0));o.commissions=Math.max(0,N(o.commissions,0));['listings','leads','owned','staff','ledger','events'].forEach(function(k){if(!Array.isArray(o[k]))o[k]=[]});o.listings=o.listings.filter(function(x){return x&&typeof x==='object'}).map(function(x){if(typeof x.title!=='string'||!x.title)x.title='وحدة';if(typeof x.area!=='string'||!x.area)x.area=String(x.city||'القاهرة');x.id=N(x.id,0);x.price=N(x.price,0)||N(x.value,0)||1;return x});o.leads=o.leads.filter(function(x){return x&&typeof x==='object'}).map(function(x){x.id=N(x.id,0);x.name=String(x.name||'عميل');x.job=String(x.job||'—');x.need=String(x.need||'—');x.desc=String(x.desc||'—');x.budget=N(x.budget,0);x.match=N(x.match,0);return x});o.owned=o.owned.filter(function(x){return x&&typeof x==='object'}).map(function(x){x.source=N(x.source,0);x.title=String(x.title||'وحدة');x.area=String(x.area||'القاهرة');x.value=N(x.value,0);x.rent=N(x.rent,0);x.maintenance=N(x.maintenance,0);x.condition=N(x.condition,80);return x});o.staff=o.staff.filter(function(x){return x!=null});o.ledger=o.ledger.filter(function(x){return x&&typeof x==='object'}).map(function(x){x.label=String(x.label||'حركة');x.amount=Math.abs(N(x.amount,0));x.day=Math.max(1,Math.round(N(x.day,o.day)));if(['in','out','asset','debt','invest','sale'].indexOf(x.type)<0)x.type='out';return x});o.events=o.events.filter(function(x){return typeof x==='string'||(x&&typeof x==='object')});if(o.stocks&&typeof o.stocks!=='object')delete o.stocks;if(o.shares&&typeof o.shares!=='object')delete o.shares;var T=function(s,n){s=String(s==null?'':s);return s.length>n?s.slice(0,n):s};o.name=T(o.name,24)||'وسيط عقاري';o.office=T(o.office,32)||'مكتب عقاري';o.listings=o.listings.map(function(x){x.title=T(x.title,100)||'وحدة';x.area=T(x.area,120)||'القاهرة';if(x.kind!=null)x.kind=T(x.kind,40);if(x.owner!=null)x.owner=T(x.owner,100);if(!(Number(x.price)>0))x.price=1;if(x.commission!=null&&!Number.isFinite(Number(x.commission)))delete x.commission;return x}).slice(0,5000);o.leads=o.leads.map(function(x){x.name=T(x.name,80)||'عميل';x.job=T(x.job,80)||'—';x.need=T(x.need,80)||'—';x.desc=T(x.desc,300)||'—';return x}).slice(0,5000);o.owned=o.owned.map(function(x){x.title=T(x.title,100)||'وحدة';x.area=T(x.area,120)||'القاهرة';return x}).slice(0,50000);o.staff=o.staff.map(function(x){return typeof x==='string'?T(x,100):x}).slice(0,60);o.ledger=o.ledger.map(function(x){x.label=T(x.label,160)||'حركة';return x}).slice(0,500);o.events=o.events.map(function(x){return typeof x==='string'?T(x,500):x}).slice(0,200);if(Array.isArray(o.competitors))o.competitors=o.competitors.slice(0,100);return o}function load(){let raw=null;try{raw=localStorage.getItem('empire_tycoon_v2')}catch(e){}try{window.__qfp=localStorage.getItem('empire_tycoon_quarantined')||''}catch(e){}var __seenBefore=!!(window.__qfp&&raw&&__saveFp(raw)===window.__qfp);let bad=false,rec='';try{let d=JSON.parse(raw);if(validSave(d)){g={...fresh(),...d}}else{var fx=repairSave(d);if(fx&&validSave(fx)){g={...fresh(),...fx};rec='repair'}else{var kk=null,best=0;if(!__seenBefore){try{for(var i=0;i<localStorage.length;i++){var K=localStorage.key(i);if(K&&K.indexOf('empire_tycoon_unreadable')===0){var ts=parseInt(K.split('_').pop(),10)||0;if(ts>=best){best=ts;kk=K}}}}catch(e){}}var rr=null;if(kk){try{rr=repairSave(JSON.parse(localStorage.getItem(kk)))}catch(e){}}if(rr&&validSave(rr)){g={...fresh(),...rr};rec='recover';try{localStorage.setItem('empire_tycoon_v2',JSON.stringify(g))}catch(e){}}else{if(raw)__quarantine(raw);bad=!!raw&&!__seenBefore;g=fresh();try{localStorage.setItem('empire_tycoon_v2',JSON.stringify(g))}catch(e){}}}}}catch(e){if(raw)__quarantine(raw);bad=!!raw&&!__seenBefore;g=fresh();try{localStorage.setItem('empire_tycoon_v2',JSON.stringify(g))}catch(e){}}initGameData();if(rec&&false){setTimeout(function(){try{var b=document.getElementById('dialogBody'),d2=document.getElementById('dialog');if(b&&d2){b.innerHTML='<div class="eyebrow">ملفك</div><h2 style="font-size:17px;margin:6px 0 10px">ملفك القديم رجع</h2><p class="muted" style="font-size:12.5px;line-height:1.85">اللعبة كانت رفضت الملف المحفوظ، فقريناه وصلّحناه ورجع زي ما هو: الكاش والأصول والعملاء والفريق والعائلة. مفيش حاجة اتمسحت.</p><button class="btn green" style="height:46px;margin-top:10px" onclick="closeDialog()">تمام</button><div style="height:2px"></div>';d2.style.display='flex'}}catch(e){}},900)}else if(bad&&!__seenBefore){setTimeout(function(){try{var b=document.getElementById('dialogBody'),d2=document.getElementById('dialog');if(b&&d2){b.innerHTML='<div class="eyebrow">ملف محفوظ</div><h2 style="font-size:17px;margin:6px 0 10px">الملف القديم مش مقروء</h2><p class="muted" style="font-size:12.5px;line-height:1.85">فيه ملف محفوظ على الجهاز بس اللعبة مش قادرة تقراه، فبدأت من الأول. الملف القديم محفوظ زي ما هو في التخزين باسم empire_tycoon_unreadable — مش اتمسح.</p><button class="btn green" style="height:46px;margin-top:10px" onclick="closeDialog()">تمام</button><div style="height:2px"></div>';d2.style.display='flex'}}catch(e){}},900)}}
 function save(){try{
  /* THE BOOKS ARE THE SAVE: the live month and every closed block go in as arrays, or the player's
     history vanishes on reload and the year summary has nothing to sum. */
@@ -614,7 +614,7 @@ function generateLead(){if(g.cash<300){toast('تحتاج 300 جنيه للتسو
 function buyProperty(id){let p=g.listings.find(x=>x.id===id);if(!p||!Number.isFinite(p.price)||p.price<=0){toast('العقار غير متاح');return}let price=p.price;if(g.cash<price){toast('رصيدك لا يكفي لشراء العقار');return}if(g.owned.some(x=>x.source===id)){toast('أنت تمتلك هذا العقار بالفعل');return}if(!confirm('شراء '+p.title+' مقابل '+fmt(price)+'؟'))return;window.__mc?window.__mc(-price):(g.cash-=price);g.owned.push({source:id,title:p.title,area:p.area,value:price,baseValue:price,rent:Math.round(price*.00035),maintenance:80,condition:80,marketTrend:0});tx('شراء '+p.title,price);event('اشتريت '+p.title+' في '+p.area+'. أصبح لديك أصل عقاري يدر إيجاراً شهرياً.');save();render();toast('تم شراء العقار وإضافته لمحفظتك')}
 function renovate(i){let p=g.owned[i];if(!p)return;if(g.cash<2500){toast('تحتاج 2,500 جنيه للتجديد');return}g.cash-=2500;p.value=Math.round(p.value*1.08);p.rent=Math.round(p.rent*1.15);p.condition=100;tx('تجديد '+p.title,2500);event('جددت '+p.title+' فزادت قيمته وإيراد إيجاره.');save();render();toast('اكتمل التجديد')}
 function hire(){if(g.staff.length>=4){toast('الحد الأقصى للفريق في هذه النسخة 4 موظفين');return}if(g.cash<1500){toast('تحتاج 1,500 جنيه لتعيين الموظف');return}g.cash-=1500;let names=['سارة – وسيطة عقارية','عمر – مسؤول مبيعات','نور – خدمة عملاء','يوسف – مدير تسويق'];let n=names[g.staff.length];g.staff.push(n);tx('تعيين '+n,1500);event('انضم '+n+' إلى فريق المكتب. زادت قدرتك على جذب العملاء.');save();render();toast('تم تعيين '+n)}
-function upgrade(){let cost=g.level===1?8000:25000;if(g.level>=3){toast('وصل المكتب لأعلى مستوى متاح حالياً');return}if(g.cash<cost){toast('رصيدك لا يكفي للترقية');return}window.__mc?window.__mc(-cost):(g.cash-=cost);g.level++;g.rep=Math.min(100,g.rep+5);tx('ترقية المكتب للمستوى '+g.level,cost);event('تم تطوير المكتب إلى المستوى '+g.level+'.');save();render();toast('تم تطوير المكتب')}
+function upgrade(){let __ot=(g.officeTier||1);let cost=__ot===1?8000:25000;if(__ot>=3){toast('وصل المكتب لأعلى مستوى متاح حالياً');return}if(g.cash<cost){toast('رصيدك لا يكفي للترقية');return}window.__mc?window.__mc(-cost):(g.cash-=cost);g.officeTier=(__ot+1);g.rep=Math.min(100,g.rep+5);tx('ترقية المكتب للمستوى '+g.officeTier,cost);event('تم تطوير المكتب إلى المستوى '+g.officeTier+'.');save();render();toast('تم تطوير المكتب')}
 function openVenture(type){let configs={hotel:{name:'إدارة فندق صغير',cost:120000,desc:'ادخل قطاع الضيافة وحقق دخلاً شهرياً أعلى.'},factory:{name:'ورشة تجهيز أثاث',cost:80000,desc:'نشاط إنتاجي صغير يجهز وحدات العقارات.'},trade:{name:'شركة تجارة مواد بناء',cost:60000,desc:'شراء مواد بالجملة وبيعها بهامش ربح.'}};
 let c=configs[type];if(g.ventures?.includes(type)){toast('هذا المشروع مملوك بالفعل');return}if(netWorth()<100000||g.cash<c.cost){toast('تحتاج صافي ثروة 100 ألف وسيولة '+fmt(c.cost));return}
 if(!confirm('تأسيس '+c.name+' بتكلفة '+fmt(c.cost)+'؟'))return;window.__mc?window.__mc(-c.cost):(g.cash-=c.cost);g.ventures=g.ventures||[];g.ventures.push(type);g.businessIncome=(g.businessIncome||0)+(type==='hotel'?850:type==='factory'?550:450);tx('تأسيس '+c.name,c.cost);event('أسست '+c.name+'. بدأت إمبراطوريتك تتوسع خارج الوساطة العقارية.');save();render();toast('تم تأسيس المشروع')}
@@ -658,7 +658,7 @@ function updateMarket(){
  if(Math.random()<0.38)addCompetitor(true);
  if(Math.random()<0.07)addCompetitor(true);
  }}
-function takeLoan(){var loanCap=Math.round((50000+Math.round((g.rep||0)*3000)+(g.owned||[]).length*5000)*(g.legacy?1.2:1)*(1+0.03*((g.level||1)-1)));if(g.loan>=loanCap){toast('وصلت للحد الأقصى للقرض ('+fmt(loanCap)+')');return}const bank=$('bankSelect')?.value||BANKS[0];if(g.loan>0&&g.loanBank!==bank){toast('سدد التمويل الحالي قبل تغيير البنك');return}let amount=Math.min(10000,50000-g.loan);g.cash+=amount;g.loan+=amount;g.loanBank=bank;g.loanRate=0.0006;tx('تمويل من '+bank,amount,'in');event('حصلت على تمويل داخل اللعبة من '+bank+' بقيمة '+fmt(amount)+'.');save();render();toast('تم تسجيل التمويل')}
+function takeLoan(){var loanCap=Math.round((50000+Math.round((g.rep||0)*3000)+(g.owned||[]).length*5000)*(g.legacy?1.2:1)*(1+0.03*(window.__tier(g)-1)));if(g.loan>=loanCap){toast('وصلت للحد الأقصى للقرض ('+fmt(loanCap)+')');return}const bank=$('bankSelect')?.value||BANKS[0];if(g.loan>0&&g.loanBank!==bank){toast('سدد التمويل الحالي قبل تغيير البنك');return}let amount=Math.min(10000,50000-g.loan);g.cash+=amount;g.loan+=amount;g.loanBank=bank;g.loanRate=0.0006;tx('تمويل من '+bank,amount,'in');event('حصلت على تمويل داخل اللعبة من '+bank+' بقيمة '+fmt(amount)+'.');save();render();toast('تم تسجيل التمويل')}
 function repayLoan(){if(!g.loan){toast('ليس عليك قروض حالياً');return}let amount=Math.min(5000,g.loan,g.cash);if(amount<=0){toast('السيولة غير كافية للسداد');return}window.__mc?window.__mc(-amount):(g.cash-=amount);g.loan-=amount;tx('سداد تمويل '+(g.loanBank||'البنك'),amount,'debt');if(g.loan===0)g.loanBank='';event('سددت '+fmt(amount)+' من المديونية البنكية.');save();render();toast('تم تسجيل السداد')}
 function tradeStock(code,side){let price=g.stocks[code],owned=(g.shares||{})[code]||0;if(!Number.isFinite(price))return;if(side==='buy'){if(g.cash<price*10){toast('السيولة لا تكفي لشراء 10 أسهم');return}g.cash-=price*10;g.shares[code]=owned+10;tx('شراء 10 أسهم '+code,price*10)}else{if(owned<10){toast('لا تملك 10 أسهم للبيع');return}g.cash+=price*10;g.shares[code]=owned-10;tx('بيع 10 أسهم '+code,price*10,'in')}save();render();toast(side==='buy'?'تم شراء الأسهم':'تم بيع الأسهم')}
 function globalExchange(code){return ['AAPL','MSFT','NVDA','AMZN','GOOGL','META','TSLA'].includes(code)?'NASDAQ':(['KO','ORCL','HSBC','TSM'].includes(code)?'NYSE':(['BMW','MBG','SIE','NESN'].includes(code)?'Frankfurt / SIX':(['AZN','SHEL'].includes(code)?'London / NYSE ADR':'Tokyo / NYSE ADR')))}
@@ -681,11 +681,11 @@ function importSave(e){let f=e.target.files[0];if(!f)return;if(f.size>2*1024*102
 function newGame(){if(confirm('سيتم حذف تقدمك الحالي نهائياً من هذا المتصفح. هل تريد المتابعة؟')){try{localStorage.removeItem('empire_tycoon_v2');localStorage.removeItem('ledgerAll');localStorage.removeItem('stkIntro');}catch(e){}location.reload()}}
 function render(){
 if(!g)return;
-$('day').textContent='اليوم '+g.day;$('playerSub').textContent=(g.name?g.name+' • ':'')+g.office;$('hello').textContent='أهلاً يا '+g.name;$('rankline').textContent=levelName()+' • المستوى '+g.level;
-$('cash').textContent=fmt(g.cash);$('net').textContent=fmt(netWorth());$('rep').textContent=g.rep+' / 100';$('income').textContent=fmt((dailyIncome()+(g.businessIncome||0))*30);$('dailyCost').textContent=fmt(dailyCost());$('officeTier').textContent='مكتب مستوى '+Math.max(g.level||1,g.officeTier||1);
+$('day').textContent='اليوم '+g.day;$('playerSub').textContent=(g.name?g.name+' • ':'')+g.office;$('hello').textContent='أهلاً يا '+g.name;$('rankline').textContent=levelName();
+$('cash').textContent=fmt(g.cash);$('net').textContent=fmt(netWorth());$('rep').textContent=g.rep+' / 100';$('income').textContent=fmt((dailyIncome()+(g.businessIncome||0))*30);$('dailyCost').textContent=fmt(dailyCost());$('officeTier').textContent='مكتب مستوى '+Math.max(1,g.officeTier||1);
 $('goal').textContent=g.sales===0?(g.leads.some(x=>x.met)?'أغلق أول صفقة عقارية':'قابل أول عميل محتمل'):(g.owned.length===0?'اشترِ أول عقار لحسابك':'وسّع شركتك واستثمر في قطاع جديد');
 $('goalText').textContent=g.sales===0?'تعرّف على عميل، اختر العقار المناسب، وابدأ التفاوض حتى تحصل على عمولتك.':'استخدم أرباح الوساطة لشراء الأصول وتطوير المكتب وتأسيس مشاريع جديدة.';
-$('events').innerHTML=g.events.slice(0,5).map(x=>'<div class="feed">'+esc(x)+'</div>').join('');$('officeName').textContent=g.office;$('upgradeCost').textContent=fmt(g.level===1?8000:25000);
+$('events').innerHTML=g.events.slice(0,5).map(x=>'<div class="feed">'+esc(x)+'</div>').join('');$('officeName').textContent=g.office;$('upgradeCost').textContent=fmt((g.officeTier||1)===1?8000:25000);
 const active=document.querySelector('.screen.active')?.id||'dash';if(active==='leads')renderLeads();else if(active==='properties')renderProperties();else if(active==='business')renderBusiness();else if(active==='ledger')renderLedger();else if(active==='market')renderMarket();
 }
 function renderLeads(){let el=$('leadList');el.innerHTML='';if(!g.leads.length){el.innerHTML='<div class="empty">لا يوجد عملاء في دفتر العلاقات بعد. ابحث عن عميل جديد أو ابدأ بمقابلة العملاء المتاحين.</div>'}
@@ -730,12 +730,12 @@ function sellProperty(i){const p=g.owned[i];if(!p)return;
  event('بعت '+p.title+' مقابل '+fmt(gross)+(payoff?' وسددت تمويل '+fmt(payoff):'')+'.');
  save();render();toast('تم البيع — صافي كاش '+fmt(net));}
 const _props=renderProperties;renderProperties=function(){_props();if(g.owned.length)[...$('ownedList').children].forEach(function(d,i){var p=g.owned[i];if(!p)return;var line='';if(p.deliverIn>0){line='<div class="small">لسه ما اتسلّمتش — من غير إيجار</div>'}else if(p.vacant){line='<div class="small bad">فاضية — من غير إيجار</div><button class="btn alt" onclick="__relet('+i+')">أجّرها (500 ج.م)</button>'}else if(p.lease){line='<div class="small">عقد إيجار — باقي '+p.lease.monthsLeft+' شهر • '+p.lease.tenant+'</div>'}d.insertAdjacentHTML('beforeend',line)});if(g.owned.length)[...$('ownedList').children].forEach((d,i)=>d.insertAdjacentHTML('beforeend',`<button class="btn red" onclick="sellProperty(${i})">بيع العقار</button>`))};
-const _deal=resolveDeal;resolveDeal=function(id,c){const before=g.commissions;_deal(id,c);const bonus=Math.round((g.commissions-before)*(g.level-1)*.1);if(bonus>0){g.cash+=bonus;g.commissions+=bonus;tx('علاوة مستوى المكتب',bonus,'in')}refill();save();render()};
+const _deal=resolveDeal;resolveDeal=function(id,c){const before=g.commissions;_deal(id,c);const bonus=Math.round((g.commissions-before)*(window.__tier(g)-1)*.1);if(bonus>0){g.cash+=bonus;g.commissions+=bonus;tx('علاوة مستوى المكتب',bonus,'in')}refill();save();render()};
 const _buy=buyProperty;buyProperty=function(id){var __n0=(g.owned||[]).length;_buy(id);try{var __o=(g.owned||[])[__n0];if(__o&&!(__o.deliverIn>0)&&!__o.lease&&!__o.vacant&&window.__leaseStart)window.__leaseStart(__o)}catch(eL){}refill();save();render()};
 const _day=advanceDay;advanceDay=function(){const d=g.day;_day();if(g.day===d)return;g.staff.forEach(()=>{if(openLeads().length<8&&Math.random()<.15){const l=addClient();if(l)event('فريقك جاب عميل جديد: '+l.name+'.')}});refill();save();render()};
 function acquire(id){const c=g.competitors.find(x=>x.id===id);if(!c)return;const cost=Math.round(c.capital*1.5),inc=Math.round(c.capital*.004);if(g.cash<cost){toast('تحتاج '+fmt(cost));return}if(!confirm('الاستحواذ على '+c.name+' مقابل '+fmt(cost)+'؟ الدخل اليومي: '+fmt(inc)))return;window.__mc?window.__mc(-cost):(g.cash-=cost);g.competitors=g.competitors.filter(x=>x!==c);g.businessIncome=(g.businessIncome||0)+inc;g.acquired=(g.acquired||0)+1;tx('استحواذ على '+c.name,cost);event('استحوذت على '+c.name+'.');save();render();toast('تم الاستحواذ')}
 const _market=renderMarket;renderMarket=function(){_market();const list=[...g.competitors].sort((a,b)=>b.capital-a.capital);[...$('competitorList').children].forEach((d,i)=>{const c=list[i];if(c)d.insertAdjacentHTML('beforeend',`<button class="btn alt" onclick="acquire(${c.id})">استحواذ (${fmt(c.capital*1.5)})</button>`)})};
-const GOALS=[['أول صفقة',()=>g.sales>=1,1000],['أول عقار',()=>g.owned.length>=1,2000],['10 صفقات',()=>g.sales>=10,10000],['أول استحواذ',()=>(g.acquired||0)>=1,5000],['مكتب مستوى 3',()=>g.level>=3,8000],['ثروة مليون',()=>netWorth()>=1e6,25000],['إمبراطور: ثروة 10 مليون',()=>netWorth()>=1e7,100000]];
+const GOALS=[['أول صفقة',()=>g.sales>=1,1000],['أول عقار',()=>g.owned.length>=1,2000],['10 صفقات',()=>g.sales>=10,10000],['أول استحواذ',()=>(g.acquired||0)>=1,5000],['مكتب مستوى 3',()=>(g.officeTier||1)>=3,8000],['ثروة مليون',()=>netWorth()>=1e6,25000],['إمبراطور: ثروة 10 مليون',()=>netWorth()>=1e7,100000]];
 $('events').parentElement.insertAdjacentHTML('beforebegin','<div class="card"><h2>الإنجازات</h2><div id="goals"></div></div>');
 const _render=render;render=function(){if(!g)return;if(g.name){g.done=g.done||[];GOALS.forEach(([n,ok,r])=>{if(!g.done.includes(n)&&ok()){g.done.push(n);window.__mc?window.__mc(r):(g.cash+=r);tx('مكافأة إنجاز: '+n,r,'in');event('إنجاز جديد: '+n+' — مكافأة '+fmt(r)+' ج.م');save()}})}_render();$('goals').innerHTML=GOALS.map(([n,,r])=>`<div class="row"><span class="${(g.done||[]).includes(n)?'good':'muted'}">${(g.done||[]).includes(n)?'✓':'○'} ${n}</span><span class="small">${fmt(r)}</span></div>`).join('')};
 refill();render();
@@ -1035,7 +1035,7 @@ refill();render();
     l.trust = Math.max(0, Math.min(100, l.trust + o.trust));
     if (success) {
       var commission = window.__commOf(price, commissionShare());
-      var bonus = Math.round(commission * (g.level - 1) * 0.1);
+      var bonus = Math.round(commission * (window.__tier(g) - 1) * 0.1);
       commission += bonus;
       g.cash += commission; g.commissions += commission; g.sales++;
       g.periodSales = (g.periodSales || 0) + 1;
@@ -1055,7 +1055,7 @@ refill();render();
   /* ---------- costs that scale with the empire ---------- */
   var _dailyCost = dailyCost;
   window.dailyCost = function () {
-    return _dailyCost() + (g.level - 1) * 600;
+    return _dailyCost() + (window.__tier(g) - 1) * 600;
   };
 
   /* ---------- day advance: loan clock, jail, shield, theft, expectations ---------- */
@@ -1112,7 +1112,7 @@ refill();render();
     }
 
     if (!inJail() && g.day - (g.periodStart || 1) >= 30) {
-      var baseT = 2 + g.level + Math.floor(g.staff.length * 0.5);
+      var baseT = 2 + window.__tier(g) + Math.floor(g.staff.length * 0.5);
       var target = Math.min(6, Math.max(baseT, Math.round((g.lastPeriodSales || 0) * 0.7)));
       var done = g.periodSales || 0;
       g.lastPeriodSales = done;
@@ -1148,7 +1148,7 @@ refill();render();
     var comps = (g.competitors || []).length;
     var pr = g.pressure || { stolen: 0, missed: 0, met: 0 };
     var share = Math.round(commissionShare() * 100);
-    var baseT = 2 + g.level + Math.floor(g.staff.length * 0.5);
+    var baseT = 2 + window.__tier(g) + Math.floor(g.staff.length * 0.5);
     var target = Math.min(6, Math.max(baseT, Math.round((g.lastPeriodSales || 0) * 0.7)));
     var done = g.periodSales || 0;
     var overhead = Math.round(Math.max(0, netWorth()) * 0.00025);
@@ -1521,6 +1521,14 @@ refill();render();
 })();
 
 </script>
+<script>/* the level is gone. every figure that used to scale with it now scales with
+   one visible number: net worth, in millions. one function, one place. */
+(function () {
+  function nw() { try { return Math.max(0, (typeof netWorth === 'function') ? (Number(netWorth()) || 0) : 0); } catch (e) { return 0; } }
+  window.__tier = function () { return Math.max(1, Math.min(10, 1 + Math.floor(nw() / 1000000))); };
+  window.__tierOf = function (v) { return Math.max(1, Math.min(10, 1 + Math.floor(Math.max(0, Number(v) || 0) / 1000000))); };
+})();
+</script>
 <script>window.__DIR="A";window.__BUILD="";try{Object.defineProperty(window,"__fastMonth",{value:0,writable:false});Object.defineProperty(window,"__noMonthEvent",{value:0,writable:false})}catch(e){};</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
@@ -1804,6 +1812,7 @@ refill();render();
   var SECONDARY = [['business', '▣', 'الشركة', 'الفريق وتطوير المكتب والمشاريع'],
                    ['ledger', '▥', 'الحسابات', 'الخزينة والشراكات والملف الكامل'],
                    ['family', '♜', 'العائلة', 'الأجيال وشجرة العائلة والترتيب'],
+                   ['chains','▩','السلاسل','فروعك من كل نوع في مكان واحد'],
                    ['log', '✦', 'السجل', 'آخر ما جرى في السوق والصفقات']];
   var SEC_IDS = SECONDARY.map(function (s) { return s[0]; });
   function cardWith(root, txt) {
@@ -4517,7 +4526,7 @@ refill();render();
   /* broker commission: 2% up to a base that grows with level and reputation, plus 0.3% of the value above 2M, so a villa always pays more than a flat */
   window.__commOf = function (price, share, noPressure) {
     var gg = G(); if (!gg) return Math.round(price * 0.02);
-    var sh = (share == null ? 1 : share), base = 30000 + 4000 * ((gg.level || 1) - 1) + (gg.rep || 0) * 300;
+    var sh = (share == null ? 1 : share), base = 30000 + 4000 * (window.__tier(gg) - 1) + (gg.rep || 0) * 300;
     var c = (Math.min(price * 0.02, base) + 0.003 * Math.max(0, price - 2000000)) * sh;
     if (!noPressure) c *= (1 - Math.min(0.2, 0.02 * (gg.rivalPressure || 0)));
     return Math.round(c);
@@ -4635,39 +4644,16 @@ refill();render();
   };
   window.__LV = LV; window.__UNLOCK = UN;
   window.__lvlOf = function (xp) { var n = 1; for (var i = 2; i <= 10; i++) if ((xp || 0) >= LV[i]) n = i; return n; };
-  function addXP(n) {
-    var gg = G(); if (!gg || !n) return;
-    gg.xp = (gg.xp || 0) + Math.round(n);
-    var L = window.__lvlOf(gg.xp);
-    if (L > (gg.level || 1)) {
-      gg.level = L;
-      try { toast('مستوى ' + L + ' — ' + (UN[L] || '')); } catch (e) { }
-      try { ev('وصلت للمستوى ' + L + ' — ' + (UN[L] || '')); } catch (e) { }
-    }
-  }
+  function addXP(n) { /* no level, no XP: work shows up as cash, net worth and closed deals */ }
   window.__addXP = addXP;
-  function leadsPM(gg) { var L = gg.level || 1; return 2 + (L >= 2 ? 1 : 0) + (L >= 3 ? 1 : 0) + (L >= 5 ? 1 : 0) + (L >= 7 ? 1 : 0) + (L >= 9 ? 1 : 0); }
-  function budgetMul(gg) { var L = gg.level || 1; return (L >= 2 ? 1.25 : 1) * (L >= 6 ? 1.2 : 1); }
+  function leadsPM(gg) { var L = window.__tier(gg); return 2 + (L >= 2 ? 1 : 0) + (L >= 3 ? 1 : 0) + (L >= 5 ? 1 : 0) + (L >= 7 ? 1 : 0) + (L >= 9 ? 1 : 0); }
+  function budgetMul(gg) { var L = window.__tier(gg); return (L >= 2 ? 1.25 : 1) * (L >= 6 ? 1.2 : 1); }
   function staffPts(gg) {
     var st = (gg && gg.staff) || [], n = 0;
     st.forEach(function (x) { if (/مبيعات/.test(x)) n += 8; else if (/وسيط/.test(x)) n += 5; });
     return n;
   }
-  function paintLevel(gg) {
-    try {
-      var host = document.getElementById('dash'); if (!host) return;
-      var prev = document.getElementById('lvlBox'); if (prev && prev.parentNode) prev.parentNode.removeChild(prev);
-      var box = document.createElement('div'); box.id = 'lvlBox'; box.className = 'card';
-      host.insertBefore(box, host.firstChild);
-      var L = gg.level || 1, xp = gg.xp || 0;
-      var lo = LV[L], hi = LV[Math.min(10, L + 1)];
-      var pct = L >= 10 ? 100 : Math.max(0, Math.min(100, Math.round((xp - lo) / Math.max(1, hi - lo) * 100)));
-      var next = L >= 10 ? 'وصلت لأعلى مستوى' : 'اللي جاي في مستوى ' + (L + 1) + ': ' + (UN[L + 1] || '');
-      box.innerHTML = '<div class="row"><h2>المستوى ' + L + ' من 10</h2><span class="pill">' + xp + ' XP</span></div>' +
-        '<div style="height:10px;background:#2a2118;border-radius:6px;overflow:hidden;margin:8px 0"><div style="height:100%;width:' + pct + '%;background:#c9a24a"></div></div>' +
-        '<p class="muted" style="margin:0">' + next + (L >= 10 ? '' : ' • فاضل ' + Math.max(0, hi - xp) + ' XP') + '</p>';
-    } catch (e) { }
-  }
+  function paintLevel(gg) { try { var prev = document.getElementById('lvlBox'); if (prev && prev.parentNode) prev.parentNode.removeChild(prev); } catch (e) { } }
   function closingProb(l, held, alt) {
     var gg = G(), p = 0.35 + (l.trust || 0) / 150 + (held ? (held > 1 ? 0.25 : 0.15) : 0) + (alt ? 0.2 : 0) - 0.04 * Math.min(5, (gg && gg.rivalPressure) || 0) + staffPts(gg) / 100;
     return Math.max(0.2, Math.min(0.95, p));
@@ -4705,7 +4691,7 @@ refill();render();
     });
     s.threads = keep;
     if (gg._lvlGen === undefined) gg._lvlGen = gg.generation || 1;
-    if (gg._lvlGen !== (gg.generation || 1)) { gg._lvlGen = gg.generation || 1; gg.level = 1; gg.xp = 0; }
+    
     ensureLeads(gg, s, leadsPM(gg));
     freshClients(gg, s).slice(0, leadsPM(gg)).forEach(function (l) {
       var p = listing(gg, l.listingId);
@@ -4716,8 +4702,8 @@ refill();render();
     var met = s.clients.filter(function (l) { return l.met && !s.items.some(function (i) { return i.kind === 'viewing' && i.leadId === l.id; }); }).sort(function (a, b) { return (a.trust || 0) - (b.trust || 0); })[0];
     if (met) s.items.push({ id: uid(), kind: 'viewing', title: 'معاينة مطلوبة', who: met.name, note: 'ثقته ' + (met.trust || 0) + ' من 100 — المعاينة بتزوّد 25 نقطة ثقة واحتمال الإتمام', cost: 150, days: 30, leadId: met.id, listingId: met.listingId });
     var hasA = (gg.staff || []).some(function (x) { return /وسيط/.test(x); }), hasB = (gg.staff || []).some(function (x) { return /مبيعات/.test(x); });
-    if ((gg.level || 1) >= 5 && !hasA && !s.items.some(function (i) { return i.kind === 'hireA'; })) s.items.push({ id: uid(), kind: 'hireA', title: 'تعيين وسيط عقاري', who: 'مكتبك', note: '+5 نقاط إتمام على كل صفقة • راتبه 450 ج.م في الشهر داخل المصاريف • مش إجباري', cost: 0, days: 30 });
-    if ((gg.level || 1) >= 8 && !hasB && !s.items.some(function (i) { return i.kind === 'hireB'; })) s.items.push({ id: uid(), kind: 'hireB', title: 'تعيين مسؤول مبيعات', who: 'مكتبك', note: '+8 نقاط إتمام على كل صفقة • راتبه 550 ج.م في الشهر داخل المصاريف • مش إجباري', cost: 0, days: 30 });
+    if (window.__tier(gg) >= 5 && !hasA && !s.items.some(function (i) { return i.kind === 'hireA'; })) s.items.push({ id: uid(), kind: 'hireA', title: 'تعيين وسيط عقاري', who: 'مكتبك', note: '+5 نقاط إتمام على كل صفقة • راتبه 450 ج.م في الشهر داخل المصاريف • مش إجباري', cost: 0, days: 30 });
+    if (window.__tier(gg) >= 8 && !hasB && !s.items.some(function (i) { return i.kind === 'hireB'; })) s.items.push({ id: uid(), kind: 'hireB', title: 'تعيين مسؤول مبيعات', who: 'مكتبك', note: '+8 نقاط إتمام على كل صفقة • راتبه 550 ج.م في الشهر داخل المصاريف • مش إجباري', cost: 0, days: 30 });
     var open = (gg.listings || []).filter(function (l) { return !l.closed && !ownedBySrc(gg, l.id); });
     var openC = open.filter(function (l) { return s.clients.some(function (x) { return x.listingId === l.id; }); });
     if (openC.length) {
@@ -6726,7 +6712,7 @@ refill();render();
   /* ---------- 7. the cash ceiling ---------- */
   window.__cashCap = function () {
     var gg = G(); if (!gg) return 0;
-    var L = Math.max(1, gg.level || 1);
+    var L = window.__tier(gg);
     return Math.round(400000 * Math.pow(L, 1.8));
   };
   function idleTax(gg) {
@@ -6835,7 +6821,7 @@ refill();render();
     if (!box) {
       box = document.createElement('div'); box.id = 'dealBox'; box.className = 'card';
       /* at the top of the dashboard: something is waiting for him the moment he opens the app */
-      var top = document.getElementById('lvlBox') || dash.firstChild;
+      var top = dash.firstChild;
       if (top && top.parentNode) top.parentNode.insertBefore(box, top);
       else dash.appendChild(box);
     }
@@ -10012,7 +9998,7 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     var monthly=(typeof dailyIncome==='function'?dailyIncome():0)+(gg.businessIncome||0);
     var rep=Math.max(0,gg.rep||0);
     var base=cash*1.5+props*0.45+monthly*30*18+rep*4000;
-    var lvl=1+0.08*((gg.level||1)-1);
+    var lvl=1+0.08*(window.__tier(gg)-1);
     var lim=Math.round(base*lvl/1000)*1000;
     return Math.min(10000000,Math.max(20000,lim));
   };
@@ -10345,6 +10331,7 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     var paid=0;
     var t=Math.round(gg.__taxDue||0);
     if(t>0){ gg.__taxDue=0; try{ cash(-t,'ضريبة كاش راكد — فوق السقف'); paid+=t; }catch(e){} try{ event('دفعت '+money(t)+' ضريبة على كاش فوق سقفك ('+money(window.__cashCap())+').'); }catch(e2){} }
+    try{ if(window.__postTickChains) window.__postTickChains(); }catch(eCh) { }
     var __ready=gg.__staffReady||[];
     __ready.forEach(function(x){
       var l=x.lead; var p=(gg.listings||[]).filter(function(y){return String(y.id)===String(x.listingId)})[0];
@@ -10373,4 +10360,385 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
   }catch(e){}
   document.addEventListener('DOMContentLoaded',function(){try{renderBlock()}catch(e){}});
 })();
-</script></body></html>
+</script><style>/* ================= ART LAYER — the game's new face ================= */
+.heroArt{position:relative;overflow:hidden;padding:0;border-color:#3d2a2e}
+.heroArt .skyline{position:absolute;inset:0;background-size:cover;background-position:center bottom;opacity:.95;pointer-events:none}
+.heroArt .skyfade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,6,7,.72) 0%,rgba(10,6,7,.30) 42%,rgba(10,6,7,.86) 100%);pointer-events:none}
+.heroArt .heroin{position:relative;padding:15px 14px 13px}
+.heroArt h1{text-shadow:0 2px 14px rgba(0,0,0,.65)}
+.heroArt .eyebrow{color:#e6c67e;letter-spacing:.26em}
+.heroArt .muted{color:#e8dccd;opacity:.9;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.heroArt .chips span{background:rgba(12,7,8,.72);border-color:rgba(201,162,74,.45);backdrop-filter:blur(2px)}
+/* property strip on the dashboard */
+.assetstrip{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
+.assetstrip::-webkit-scrollbar{display:none}
+.assetcard{flex:0 0 128px;border:1px solid var(--line);border-radius:3px;overflow:hidden;background:#120b0d}
+.assetcard .thumb{height:70px;background-size:cover;background-position:center;position:relative}
+.assetcard .thumb::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(10,6,7,.85) 100%)}
+.assetcard .meta{padding:6px 8px 8px}
+.assetcard b{display:block;font-size:11px;color:#efe6d8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.assetcard span{display:block;font-size:9.5px;color:var(--gold);margin-top:2px;font-variant-numeric:tabular-nums}
+/* chains screen */
+.brandrow{display:flex;align-items:center;gap:10px}
+.chaincard{border:1px solid var(--line);border-radius:var(--r);background:linear-gradient(158deg,#1b1114,#120b0d 70%);margin-bottom:11px;overflow:hidden}
+.chainhead{position:relative;height:84px;background-size:cover;background-position:center}
+.chainhead::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,6,7,.15),rgba(12,8,9,.92))}
+.chainhead .ct{position:absolute;inset:auto 12px 9px 12px;display:flex;align-items:flex-end;justify-content:space-between;z-index:1}
+.chainhead h2{font-size:16px}
+.chainhead .tot{font-size:12px;color:var(--gold);font-variant-numeric:tabular-nums}
+.branch{display:grid;grid-template-columns:44px 1fr auto;gap:9px;align-items:center;padding:9px 11px;border-top:1px solid var(--line2)}
+.branch .bthumb{width:44px;height:34px;border-radius:2px;background-size:cover;background-position:center;border:1px solid #2c1d22}
+.branch .bmain b{font-size:11.5px;color:#efe6d8}
+.branch .bmain span{display:block;font-size:9.5px;color:var(--muted);margin-top:2px}
+.branch .bnum{text-align:end;font-variant-numeric:tabular-nums;font-size:11.5px}
+.branch .bnum i{display:block;font-size:9px;color:var(--muted);font-style:normal;margin-top:2px}
+.branch .bnum .pos{color:#8ec98b}.branch .bnum .neg{color:#d97b6d}
+.chainfoot{padding:9px 11px 11px;border-top:1px solid var(--line2);display:flex;gap:8px;align-items:center}
+.chainfoot .btn{flex:1}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+.mbtn{border:1px solid var(--line);background:#150d10;border-radius:3px;padding:8px;text-align:start;color:var(--cream);font-family:inherit}
+.mbtn b{display:block;font-size:11px}
+.mbtn span{display:block;font-size:9px;color:var(--muted);margin-top:2px}
+.mbtn.on{border-color:var(--gold);background:#1d1410}
+/* the hero keeps its own two-column layout; the sky is a layer behind it, never a grid cell */
+.heroArt{display:block!important}
+.heroArt .heroin{position:relative;display:flex;gap:12px;align-items:center;justify-content:space-between;width:100%}
+.heroArt .heroin>*{min-width:0}
+.heroArt .heroin>*:first-child{flex:1 1 auto}
+.chainhead{background:linear-gradient(158deg,#241820,#140c0f 78%)}
+</style>
+<script>window.__ART={"skyline": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 360 168\" width=\"360\" height=\"168\" preserveAspectRatio=\"xMidYMax slice\"><defs><linearGradient id=\"sky\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#150c0f\"/><stop offset=\".55\" stop-color=\"#2a171a\"/><stop offset=\"1\" stop-color=\"#4a2a22\"/></linearGradient><linearGradient id=\"glow\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#E8B25C\" stop-opacity=\"0\"/><stop offset=\"1\" stop-color=\"#E8B25C\" stop-opacity=\".30\"/></linearGradient><linearGradient id=\"nile\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#2b1a1d\"/><stop offset=\"1\" stop-color=\"#120a0c\"/></linearGradient><radialGradient id=\"moon\" cx=\".5\" cy=\".5\" r=\".5\"><stop offset=\"0\" stop-color=\"#F6E3B6\" stop-opacity=\".95\"/><stop offset=\"1\" stop-color=\"#F6E3B6\" stop-opacity=\"0\"/></radialGradient></defs><rect width=\"360\" height=\"168\" fill=\"url(#sky)\"/><rect x=\"0\" y=\"70\" width=\"360\" height=\"70\" fill=\"url(#glow)\"/><circle cx=\"292\" cy=\"40\" r=\"26\" fill=\"url(#moon)\"/><circle cx=\"292\" cy=\"40\" r=\"9\" fill=\"#F6E3B6\" opacity=\".85\"/><circle cx=\"296\" cy=\"37\" r=\"8\" fill=\"#2a171a\" opacity=\".85\"/><rect x=\"0\" y=\"86\" width=\"18\" height=\"32\" fill=\"#201216\" opacity=\".85\"/><rect x=\"22\" y=\"74\" width=\"28\" height=\"44\" fill=\"#201216\" opacity=\".85\"/><rect x=\"53\" y=\"70\" width=\"34\" height=\"48\" fill=\"#201216\" opacity=\".85\"/><rect x=\"93\" y=\"82\" width=\"16\" height=\"36\" fill=\"#201216\" opacity=\".85\"/><rect x=\"115\" y=\"73\" width=\"16\" height=\"45\" fill=\"#201216\" opacity=\".85\"/><rect x=\"134\" y=\"62\" width=\"21\" height=\"56\" fill=\"#201216\" opacity=\".85\"/><rect x=\"161\" y=\"78\" width=\"24\" height=\"40\" fill=\"#201216\" opacity=\".85\"/><rect x=\"188\" y=\"88\" width=\"31\" height=\"30\" fill=\"#201216\" opacity=\".85\"/><rect x=\"222\" y=\"78\" width=\"19\" height=\"40\" fill=\"#201216\" opacity=\".85\"/><rect x=\"244\" y=\"91\" width=\"20\" height=\"27\" fill=\"#201216\" opacity=\".85\"/><rect x=\"266\" y=\"61\" width=\"24\" height=\"57\" fill=\"#201216\" opacity=\".85\"/><rect x=\"292\" y=\"89\" width=\"22\" height=\"29\" fill=\"#201216\" opacity=\".85\"/><rect x=\"317\" y=\"90\" width=\"24\" height=\"28\" fill=\"#201216\" opacity=\".85\"/><rect x=\"345\" y=\"80\" width=\"24\" height=\"38\" fill=\"#201216\" opacity=\".85\"/><rect x=\"-6\" y=\"55\" width=\"26\" height=\"67\" fill=\"#180e12\"/><rect x=\"8\" y=\"62\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.38\"/><rect x=\"-1\" y=\"73\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.74\"/><rect x=\"8\" y=\"73\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.71\"/><rect x=\"-1\" y=\"84\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.51\"/><rect x=\"8\" y=\"84\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.26\"/><rect x=\"-1\" y=\"95\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.33\"/><rect x=\"8\" y=\"95\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.47\"/><rect x=\"8\" y=\"106\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.54\"/><rect x=\"22\" y=\"48\" width=\"33\" height=\"74\" fill=\"#180e12\"/><rect x=\"35.5\" y=\"39\" width=\"6\" height=\"9\" fill=\"#180e12\"/><rect x=\"36\" y=\"55\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.36\"/><rect x=\"45\" y=\"55\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.26\"/><rect x=\"36\" y=\"66\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.35\"/><rect x=\"27\" y=\"77\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.66\"/><rect x=\"36\" y=\"77\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.38\"/><rect x=\"45\" y=\"99\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.55\"/><rect x=\"45\" y=\"110\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.42\"/><rect x=\"60\" y=\"79\" width=\"36\" height=\"43\" fill=\"#180e12\"/><rect x=\"83\" y=\"97\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.45\"/><rect x=\"65\" y=\"108\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.66\"/><rect x=\"74\" y=\"108\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.27\"/><rect x=\"83\" y=\"108\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.37\"/><rect x=\"99\" y=\"41\" width=\"32\" height=\"81\" fill=\"#180e12\"/><rect x=\"112.0\" y=\"32\" width=\"6\" height=\"9\" fill=\"#180e12\"/><rect x=\"104\" y=\"59\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.48\"/><rect x=\"113\" y=\"59\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.78\"/><rect x=\"122\" y=\"59\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.41\"/><rect x=\"104\" y=\"70\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.3\"/><rect x=\"104\" y=\"92\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.68\"/><rect x=\"113\" y=\"103\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.38\"/><rect x=\"122\" y=\"103\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.58\"/><rect x=\"104\" y=\"114\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.53\"/><rect x=\"133\" y=\"79\" width=\"24\" height=\"43\" fill=\"#180e12\"/><rect x=\"142.0\" y=\"70\" width=\"6\" height=\"9\" fill=\"#180e12\"/><rect x=\"138\" y=\"86\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.52\"/><rect x=\"147\" y=\"86\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.36\"/><rect x=\"147\" y=\"97\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.68\"/><rect x=\"138\" y=\"108\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.52\"/><rect x=\"158\" y=\"55\" width=\"31\" height=\"67\" fill=\"#180e12\"/><rect x=\"172\" y=\"62\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.71\"/><rect x=\"181\" y=\"62\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.62\"/><rect x=\"181\" y=\"73\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.38\"/><rect x=\"172\" y=\"95\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.36\"/><rect x=\"181\" y=\"95\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.37\"/><rect x=\"163\" y=\"106\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.31\"/><rect x=\"181\" y=\"106\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.42\"/><rect x=\"194\" y=\"77\" width=\"39\" height=\"45\" fill=\"#180e12\"/><rect x=\"210.5\" y=\"68\" width=\"6\" height=\"9\" fill=\"#180e12\"/><rect x=\"208\" y=\"84\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.39\"/><rect x=\"217\" y=\"95\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.3\"/><rect x=\"199\" y=\"106\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.38\"/><rect x=\"235\" y=\"55\" width=\"44\" height=\"67\" fill=\"#180e12\"/><rect x=\"254.0\" y=\"46\" width=\"6\" height=\"9\" fill=\"#180e12\"/><rect x=\"249\" y=\"62\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.33\"/><rect x=\"267\" y=\"62\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.38\"/><rect x=\"249\" y=\"73\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.63\"/><rect x=\"258\" y=\"73\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.43\"/><rect x=\"267\" y=\"84\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.43\"/><rect x=\"249\" y=\"95\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.42\"/><rect x=\"267\" y=\"95\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.32\"/><rect x=\"249\" y=\"106\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.36\"/><rect x=\"284\" y=\"68\" width=\"38\" height=\"54\" fill=\"#180e12\"/><rect x=\"300.0\" y=\"59\" width=\"6\" height=\"9\" fill=\"#180e12\"/><rect x=\"289\" y=\"75\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.33\"/><rect x=\"298\" y=\"75\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.69\"/><rect x=\"307\" y=\"75\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.58\"/><rect x=\"307\" y=\"86\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.73\"/><rect x=\"316\" y=\"86\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.44\"/><rect x=\"298\" y=\"97\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.42\"/><rect x=\"307\" y=\"97\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.46\"/><rect x=\"316\" y=\"97\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.31\"/><rect x=\"289\" y=\"108\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.6\"/><rect x=\"298\" y=\"108\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.73\"/><rect x=\"307\" y=\"108\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.71\"/><rect x=\"325\" y=\"57\" width=\"24\" height=\"65\" fill=\"#180e12\"/><rect x=\"334.0\" y=\"48\" width=\"6\" height=\"9\" fill=\"#180e12\"/><rect x=\"330\" y=\"64\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.71\"/><rect x=\"339\" y=\"64\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.55\"/><rect x=\"330\" y=\"75\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.62\"/><rect x=\"339\" y=\"86\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.26\"/><rect x=\"330\" y=\"97\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.73\"/><rect x=\"339\" y=\"97\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.53\"/><rect x=\"330\" y=\"108\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.72\"/><rect x=\"339\" y=\"108\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.68\"/><rect x=\"354\" y=\"67\" width=\"40\" height=\"55\" fill=\"#180e12\"/><rect x=\"359\" y=\"74\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.32\"/><rect x=\"359\" y=\"85\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.47\"/><rect x=\"386\" y=\"85\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.37\"/><rect x=\"368\" y=\"96\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.4\"/><rect x=\"377\" y=\"96\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.5\"/><rect x=\"386\" y=\"96\" width=\"3.2\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.45\"/><g fill=\"#120a0c\"><rect x=\"34\" y=\"96\" width=\"10\" height=\"30\"/><rect x=\"31\" y=\"90\" width=\"16\" height=\"7\" rx=\"2\"/><path d=\"M39 78 q7 8 0 13 q-7 -5 0 -13z\"/><rect x=\"60\" y=\"104\" width=\"46\" height=\"24\" rx=\"3\"/><path d=\"M60 104 q23 -22 46 0z\"/><rect x=\"80\" y=\"88\" width=\"5\" height=\"12\"/></g><rect x=\"0\" y=\"126\" width=\"360\" height=\"42\" fill=\"url(#nile)\"/><rect x=\"28\" y=\"130.0\" width=\"44\" height=\"1\" fill=\"#C9A24A\" opacity=\"0.13\"/><rect x=\"101\" y=\"132.6\" width=\"30\" height=\"1\" fill=\"#C9A24A\" opacity=\"0.2\"/><rect x=\"169\" y=\"135.2\" width=\"68\" height=\"1\" fill=\"#C9A24A\" opacity=\"0.06\"/><rect x=\"224\" y=\"137.8\" width=\"57\" height=\"1\" fill=\"#C9A24A\" opacity=\"0.15\"/><rect x=\"276\" y=\"140.4\" width=\"20\" height=\"1\" fill=\"#C9A24A\" opacity=\"0.09\"/><rect x=\"41\" y=\"143.0\" width=\"62\" height=\"1\" fill=\"#C9A24A\" opacity=\"0.08\"/><rect x=\"90\" y=\"145.6\" width=\"31\" height=\"1\" fill=\"#C9A24A\" opacity=\"0.16\"/><rect x=\"79\" y=\"148.2\" width=\"74\" height=\"1\" fill=\"#C9A24A\" opacity=\"0.08\"/><rect x=\"319\" y=\"150.8\" width=\"22\" height=\"1\" fill=\"#C9A24A\" opacity=\"0.19\"/><rect x=\"56\" y=\"153.4\" width=\"51\" height=\"1\" fill=\"#C9A24A\" opacity=\"0.15\"/><rect x=\"132\" y=\"156.0\" width=\"32\" height=\"1\" fill=\"#C9A24A\" opacity=\"0.12\"/><rect x=\"278\" y=\"158.6\" width=\"45\" height=\"1\" fill=\"#C9A24A\" opacity=\"0.13\"/><rect x=\"256\" y=\"161.2\" width=\"46\" height=\"1\" fill=\"#C9A24A\" opacity=\"0.07\"/><rect x=\"201\" y=\"163.8\" width=\"72\" height=\"1\" fill=\"#C9A24A\" opacity=\"0.12\"/><g transform=\"translate(120,128) scale(1.05)\" fill=\"#0d0709\" opacity=\"0.9\"><rect x=\"-1.4\" y=\"-26\" width=\"2.8\" height=\"26\"/><path d=\"M0 -26 q-13 -6 -18 2 q10 -2 18 2z\"/><path d=\"M0 -26 q13 -6 18 2 q-10 -2 -18 2z\"/><path d=\"M0 -26 q-9 -12 -3 -18 q4 8 3 18z\"/><path d=\"M0 -26 q9 -12 3 -18 q-4 8 -3 18z\"/></g><g transform=\"translate(206,128) scale(0.9)\" fill=\"#0d0709\" opacity=\"0.85\"><rect x=\"-1.4\" y=\"-26\" width=\"2.8\" height=\"26\"/><path d=\"M0 -26 q-13 -6 -18 2 q10 -2 18 2z\"/><path d=\"M0 -26 q13 -6 18 2 q-10 -2 -18 2z\"/><path d=\"M0 -26 q-9 -12 -3 -18 q4 8 3 18z\"/><path d=\"M0 -26 q9 -12 3 -18 q-4 8 -3 18z\"/></g><g transform=\"translate(268,128) scale(0.8)\" fill=\"#0d0709\" opacity=\"0.8\"><rect x=\"-1.4\" y=\"-26\" width=\"2.8\" height=\"26\"/><path d=\"M0 -26 q-13 -6 -18 2 q10 -2 18 2z\"/><path d=\"M0 -26 q13 -6 18 2 q-10 -2 -18 2z\"/><path d=\"M0 -26 q-9 -12 -3 -18 q4 8 3 18z\"/><path d=\"M0 -26 q9 -12 3 -18 q-4 8 -3 18z\"/></g><g transform=\"translate(330,128) scale(0.95)\" fill=\"#0d0709\" opacity=\"0.85\"><rect x=\"-1.4\" y=\"-26\" width=\"2.8\" height=\"26\"/><path d=\"M0 -26 q-13 -6 -18 2 q10 -2 18 2z\"/><path d=\"M0 -26 q13 -6 18 2 q-10 -2 -18 2z\"/><path d=\"M0 -26 q-9 -12 -3 -18 q4 8 3 18z\"/><path d=\"M0 -26 q9 -12 3 -18 q-4 8 -3 18z\"/></g></svg>", "tower": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 80\" width=\"120\" height=\"80\" preserveAspectRatio=\"xMidYMid slice\"><defs><linearGradient id=\"stower\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#241318\"/><stop offset=\"1\" stop-color=\"#160d10\"/></linearGradient></defs><rect width=\"120\" height=\"80\" fill=\"url(#stower)\"/><rect x=\"26\" y=\"16\" width=\"30\" height=\"56\" fill=\"#0f0809\"/><rect x=\"60\" y=\"30\" width=\"26\" height=\"42\" fill=\"#120a0c\"/><rect x=\"30\" y=\"20\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\"0.5\"/><rect x=\"38\" y=\"20\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\"0.77\"/><rect x=\"46\" y=\"20\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\"0.41\"/><rect x=\"30\" y=\"28\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\"0.7\"/><rect x=\"38\" y=\"28\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\"0.74\"/><rect x=\"46\" y=\"28\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\"0.73\"/><rect x=\"30\" y=\"36\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\"0.54\"/><rect x=\"38\" y=\"36\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\"0.65\"/><rect x=\"46\" y=\"36\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\"0.58\"/><rect x=\"30\" y=\"44\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\"0.32\"/><rect x=\"38\" y=\"44\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\"0.51\"/><rect x=\"46\" y=\"44\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\"0.52\"/><rect x=\"30\" y=\"52\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\"0.79\"/><rect x=\"38\" y=\"52\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\"0.45\"/><rect x=\"46\" y=\"52\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\"0.61\"/><rect x=\"30\" y=\"60\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\"0.6\"/><rect x=\"38\" y=\"60\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\"0.37\"/><rect x=\"46\" y=\"60\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\"0.38\"/><rect x=\"30\" y=\"68\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\"0.47\"/><rect x=\"38\" y=\"68\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\"0.65\"/><rect x=\"46\" y=\"68\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\"0.36\"/><rect x=\"64\" y=\"34\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\".55\"/><rect x=\"72\" y=\"34\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\".55\"/><rect x=\"80\" y=\"34\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\".55\"/><rect x=\"64\" y=\"42\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\".55\"/><rect x=\"72\" y=\"42\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\".55\"/><rect x=\"80\" y=\"42\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\".55\"/><rect x=\"64\" y=\"50\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\".55\"/><rect x=\"72\" y=\"50\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\".55\"/><rect x=\"80\" y=\"50\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\".55\"/><rect x=\"64\" y=\"58\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\".55\"/><rect x=\"72\" y=\"58\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\".55\"/><rect x=\"80\" y=\"58\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\".55\"/><rect x=\"64\" y=\"66\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\".55\"/><rect x=\"72\" y=\"66\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\".55\"/><rect x=\"80\" y=\"66\" width=\"4\" height=\"4\" fill=\"#C9A24A\" opacity=\".55\"/></svg>", "villa": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 80\" width=\"120\" height=\"80\" preserveAspectRatio=\"xMidYMid slice\"><defs><linearGradient id=\"svilla\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#241318\"/><stop offset=\"1\" stop-color=\"#160d10\"/></linearGradient></defs><rect width=\"120\" height=\"80\" fill=\"url(#svilla)\"/><path d=\"M22 46 L56 24 L90 46 Z\" fill=\"#120a0c\"/><rect x=\"26\" y=\"46\" width=\"60\" height=\"26\" fill=\"#0f0809\"/><rect x=\"44\" y=\"54\" width=\"10\" height=\"18\" fill=\"#C9A24A\" opacity=\".55\"/><rect x=\"62\" y=\"52\" width=\"12\" height=\"9\" fill=\"#C9A24A\" opacity=\".7\"/><circle cx=\"30\" cy=\"64\" r=\"8\" fill=\"#0b0607\"/><circle cx=\"92\" cy=\"62\" r=\"10\" fill=\"#0b0607\"/></svg>", "chalet": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 80\" width=\"120\" height=\"80\" preserveAspectRatio=\"xMidYMid slice\"><defs><linearGradient id=\"schalet\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#241318\"/><stop offset=\"1\" stop-color=\"#160d10\"/></linearGradient></defs><rect width=\"120\" height=\"80\" fill=\"url(#schalet)\"/><path d=\"M28 48 L58 28 L88 48 Z\" fill=\"#120a0c\"/><rect x=\"32\" y=\"48\" width=\"52\" height=\"24\" fill=\"#0f0809\"/><rect x=\"48\" y=\"56\" width=\"20\" height=\"16\" fill=\"#C9A24A\" opacity=\".5\"/><path d=\"M96 72 q-10 -5 -14 2 q8 -2 14 2z\" fill=\"#0b0607\"/><rect x=\"94\" y=\"52\" width=\"2\" height=\"20\" fill=\"#0b0607\"/></svg>", "shop": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 80\" width=\"120\" height=\"80\" preserveAspectRatio=\"xMidYMid slice\"><defs><linearGradient id=\"sshop\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#241318\"/><stop offset=\"1\" stop-color=\"#160d10\"/></linearGradient></defs><rect width=\"120\" height=\"80\" fill=\"url(#sshop)\"/><rect x=\"26\" y=\"34\" width=\"68\" height=\"38\" fill=\"#0f0809\"/><path d=\"M26.0 34 h11.3 v7 q-5.6 4 -11.3 0z\" fill=\"#C9A24A\" opacity=\".35\"/><path d=\"M37.3 34 h11.3 v7 q-5.6 4 -11.3 0z\" fill=\"#C9A24A\" opacity=\".35\"/><path d=\"M48.6 34 h11.3 v7 q-5.6 4 -11.3 0z\" fill=\"#C9A24A\" opacity=\".35\"/><path d=\"M59.900000000000006 34 h11.3 v7 q-5.6 4 -11.3 0z\" fill=\"#C9A24A\" opacity=\".35\"/><path d=\"M71.2 34 h11.3 v7 q-5.6 4 -11.3 0z\" fill=\"#C9A24A\" opacity=\".35\"/><path d=\"M82.5 34 h11.3 v7 q-5.6 4 -11.3 0z\" fill=\"#C9A24A\" opacity=\".35\"/><rect x=\"44\" y=\"50\" width=\"32\" height=\"22\" fill=\"#C9A24A\" opacity=\".45\"/></svg>", "land": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 80\" width=\"120\" height=\"80\" preserveAspectRatio=\"xMidYMid slice\"><defs><linearGradient id=\"sland\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#241318\"/><stop offset=\"1\" stop-color=\"#160d10\"/></linearGradient></defs><rect width=\"120\" height=\"80\" fill=\"url(#sland)\"/><path d=\"M12 66 L34 44 L74 44 L96 66 Z\" fill=\"#160d10\" stroke=\"#3a2620\" stroke-width=\"1\"/><rect x=\"33\" y=\"36\" width=\"2\" height=\"12\" fill=\"#8A6D2F\"/><rect x=\"73\" y=\"36\" width=\"2\" height=\"12\" fill=\"#8A6D2F\"/><rect x=\"12\" y=\"66\" width=\"84\" height=\"2\" fill=\"#C9A24A\" opacity=\".35\"/></svg>", "hotel": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 80\" width=\"120\" height=\"80\" preserveAspectRatio=\"xMidYMid slice\"><defs><linearGradient id=\"shotel\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#241318\"/><stop offset=\"1\" stop-color=\"#160d10\"/></linearGradient></defs><rect width=\"120\" height=\"80\" fill=\"url(#shotel)\"/><rect x=\"30\" y=\"14\" width=\"60\" height=\"58\" fill=\"#0f0809\"/><rect x=\"34\" y=\"18\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.37\"/><rect x=\"44\" y=\"18\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.72\"/><rect x=\"54\" y=\"18\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.79\"/><rect x=\"64\" y=\"18\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.48\"/><rect x=\"74\" y=\"18\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.56\"/><rect x=\"84\" y=\"18\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.55\"/><rect x=\"34\" y=\"27\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.89\"/><rect x=\"44\" y=\"27\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.36\"/><rect x=\"54\" y=\"27\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.63\"/><rect x=\"64\" y=\"27\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.79\"/><rect x=\"74\" y=\"27\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.69\"/><rect x=\"84\" y=\"27\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.68\"/><rect x=\"34\" y=\"36\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.86\"/><rect x=\"44\" y=\"36\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.72\"/><rect x=\"54\" y=\"36\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.53\"/><rect x=\"64\" y=\"36\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.7\"/><rect x=\"74\" y=\"36\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.51\"/><rect x=\"84\" y=\"36\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.61\"/><rect x=\"34\" y=\"45\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.63\"/><rect x=\"44\" y=\"45\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.51\"/><rect x=\"54\" y=\"45\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.46\"/><rect x=\"64\" y=\"45\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.48\"/><rect x=\"74\" y=\"45\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.79\"/><rect x=\"84\" y=\"45\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.89\"/><rect x=\"34\" y=\"54\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.5\"/><rect x=\"44\" y=\"54\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.82\"/><rect x=\"54\" y=\"54\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.38\"/><rect x=\"64\" y=\"54\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.78\"/><rect x=\"74\" y=\"54\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.86\"/><rect x=\"84\" y=\"54\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.76\"/><rect x=\"34\" y=\"63\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.79\"/><rect x=\"44\" y=\"63\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.58\"/><rect x=\"54\" y=\"63\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.45\"/><rect x=\"64\" y=\"63\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.47\"/><rect x=\"74\" y=\"63\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.46\"/><rect x=\"84\" y=\"63\" width=\"5\" height=\"5\" fill=\"#C9A24A\" opacity=\"0.89\"/><rect x=\"56\" y=\"60\" width=\"8\" height=\"12\" fill=\"#C9A24A\" opacity=\".8\"/></svg>"};</script>
+<script>/* ---------- CHAINS: one system for every business he opens ---------- */
+(function(){
+  var RAW = window.__ART || {};
+  var ART = {};
+  Object.keys(RAW).forEach(function(k){ ART[k] = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(RAW[k]).replace(/[()']/g,function(c){return '%'+c.charCodeAt(0).toString(16)}) });
+  function G(){ try { return g } catch(e){ return null } }
+  function money(n){ return Math.round(n||0).toLocaleString('en-US')+' ج.م' }
+  function cash(d,label){ var gg=G(); if(!gg) return; if(window.__mc) window.__mc(d,label); else gg.cash=(gg.cash||0)+d; }
+  function say(t){ try{ toast(t) }catch(e){} }
+  function log(t){ try{ event(t) }catch(e){} }
+  function saveR(){ try{ save() }catch(e){} try{ render() }catch(e){} }
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])}) }
+
+  var TYPES = {
+    rest:  { ar:'مطعم',        base:900000,  rev:0.135, rent:0.011, staff:0.055, art:'shop' },
+    hotel: { ar:'فندق',        base:4200000, rev:0.115, rent:0.008, staff:0.062, art:'hotel' },
+    cafe:  { ar:'مقهى',        base:520000,  rev:0.150, rent:0.012, staff:0.060, art:'shop' },
+    pharm: { ar:'صيدلية',      base:700000,  rev:0.130, rent:0.011, staff:0.050, art:'shop' },
+    market:{ ar:'سوبر ماركت',  base:1200000, rev:0.120, rent:0.010, staff:0.058, art:'shop' },
+    gym:   { ar:'جيم',         base:800000,  rev:0.125, rent:0.011, staff:0.052, art:'tower' },
+    bakery:{ ar:'مخبز',        base:400000,  rev:0.145, rent:0.012, staff:0.058, art:'shop' },
+    laundry:{ar:'مغسلة',       base:350000,  rev:0.140, rent:0.012, staff:0.055, art:'shop' }
+  };
+  var AREAS = [
+    { ar:'المعادي', f:1.10 }, { ar:'مدينة نصر', f:1.05 }, { ar:'التجمع الخامس', f:1.18 },
+    { ar:'وسط البلد', f:0.92 }, { ar:'شبرا', f:0.80 }, { ar:'الإسكندرية', f:1.02 },
+    { ar:'الغردقة', f:1.12 }, { ar:'المنصورة', f:0.95 }
+  ];
+  var MANAGERS = [
+    { id:'m1', ar:'سامي عبد اللطيف', q:0.86, cut:0.05 },
+    { id:'m2', ar:'هالة منير',       q:0.95, cut:0.06 },
+    { id:'m3', ar:'رامي شوقي',       q:1.08, cut:0.07 },
+    { id:'m4', ar:'نيفين فؤاد',      q:1.18, cut:0.09 }
+  ];
+
+  function ensure(){
+    var gg=G(); if(!gg) return null;
+    if(!Array.isArray(gg.chains)) gg.chains=[];
+    return gg;
+  }
+  function typeOf(k){ return TYPES[k] }
+  function branchesOf(gg,k){ return (gg.chains||[]).filter(function(b){ return b.type===k }) }
+  function managerOf(id){ for(var i=0;i<MANAGERS.length;i++) if(MANAGERS[i].id===id) return MANAGERS[i]; return null }
+
+  /* the nth branch of a type costs more than the one before it */
+  function branchCost(k,n){ var t=TYPES[k]; if(!t) return 0; return Math.round(t.base*Math.pow(1.45,n)/1000)*1000 }
+
+  /* one branch's month: revenue, rent, staff, the manager's cut, and the bad months */
+  function branchMonth(b){
+    var t=TYPES[b.type], a=AREAS[b.area]||AREAS[0], m=managerOf(b.mgr);
+    var chainIdx=(b.n||0);                              /* 0 for the first branch */
+    var saturation=1/(1+0.10*chainIdx);                 /* a chain starts eating its own demand */
+    var jitter=0.88+Math.random()*0.24;
+    var rev=Math.round(t.base*t.rev*a.f*saturation*(m?m.q:0.82)*jitter);
+    var rent=Math.round(t.base*t.rent*a.f);
+    var staff=Math.round(t.base*t.staff);
+    var cut=m?Math.round(rev*m.cut):0;
+    var repair=0;
+    if(Math.random()<0.12) repair=Math.round(t.base*(0.05+Math.random()*0.10));
+    var net=rev-rent-staff-cut-repair;
+    return { rev:rev, rent:rent, staff:staff, cut:cut, repair:repair, net:net };
+  }
+
+  window.__chainOpen=function(k,areaIdx){
+    var gg=ensure(); if(!gg) return;
+    var t=typeOf(k); if(!t){ say('نوع مش موجود'); return }
+    var n=branchesOf(gg,k).length;
+    var cost=branchCost(k,n);
+    if((gg.cash||0)<cost){ say('محتاج '+money(cost)+' لفتح الفرع'); return }
+    var area=(areaIdx==null?0:areaIdx);
+    cash(-cost,'افتتاح فرع '+t.ar+' — '+AREAS[area].ar);
+    gg.chains.push({ id:'c'+Date.now().toString(36)+Math.floor(Math.random()*99), type:k, area:area, n:n, mgr:null, opened:(gg.day||1), label:t.ar+' — '+AREAS[area].ar });
+    log('فتحت فرع '+t.ar+' في '+AREAS[area].ar+' بـ '+money(cost)+'.');
+    saveR(); paint();
+  };
+  window.__chainSetManager=function(id,mgrId){
+    var gg=ensure(); if(!gg) return;
+    var b=(gg.chains||[]).filter(function(x){ return x.id===id })[0]; if(!b) return;
+    b.mgr=mgrId||null;
+    var m=managerOf(mgrId);
+    if(m) log('عيّنت '+m.ar+' مديراً لفرع '+b.label+' — بياخد '+Math.round(m.cut*100)+'% من إيراد الفرع.');
+    saveR(); paint();
+  };
+  window.__chainSell=function(id){
+    var gg=ensure(); if(!gg) return;
+    var b=(gg.chains||[]).filter(function(x){ return x.id===id })[0]; if(!b) return;
+    var t=TYPES[b.type]; var back=Math.round(branchCost(b.type,b.n)*0.55);
+    gg.chains=(gg.chains||[]).filter(function(x){ return x.id!==id });
+    cash(back,'بيع فرع '+t.ar+' — '+AREAS[b.area].ar);
+    log('بعت فرع '+b.label+' بـ '+money(back)+'.');
+    saveR(); paint();
+  };
+
+  /* the month: every branch posts its own lines, after the tick, so nothing is swallowed */
+  function chainsTick(){
+    var gg=G(); if(!gg||!Array.isArray(gg.chains)||!gg.chains.length) return;
+    gg.__chainDue=gg.__chainDue||[];
+    gg.chains.forEach(function(b){
+      var r=branchMonth(b);
+      gg.__chainDue.push({ id:b.id, label:b.label, type:b.type, area:AREAS[b.area].ar, mgr:(managerOf(b.mgr)||{}).ar||'', r:r });
+    });
+  }
+  window.__postTickChains=function(){
+    var gg=G(); if(!gg) return 0;
+    var due=gg.__chainDue||[]; var paid=0;
+    due.forEach(function(x){
+      var t=TYPES[x.type]; var a=x.area;
+      try{ cash(x.r.rev,'دخل فرع '+t.ar+' — '+a); }catch(e){}
+      try{ cash(-x.r.rent,'إيجار فرع '+t.ar+' — '+a); }catch(e){}
+      try{ cash(-x.r.staff,'رواتب فرع '+t.ar+' — '+a); }catch(e){}
+      if(x.r.cut>0){ try{ cash(-x.r.cut,'نصيب مدير فرع '+t.ar+' — '+a+' ('+x.mgr+')'); }catch(e){} }
+      if(x.r.repair>0){ try{ cash(-x.r.repair,'إصلاحات فرع '+t.ar+' — '+a); }catch(e){} }
+      paid+=x.r.net;
+    });
+    gg.__chainDue=[];
+    return paid;
+  };
+
+  function chainTotals(){
+    var gg=G(); if(!gg) return { rev:0, cost:0, net:0, n:0, chains:0 };
+    var t={ rev:0, rent:0, staff:0, cut:0, repair:0, net:0, n:0 };
+    (gg.chains||[]).forEach(function(b){
+      var est=b.__last||null;
+      if(!est){ var m=managerOf(b.mgr), tt=TYPES[b.type], a=AREAS[b.area]||AREAS[0];
+        var saturation=1/(1+0.10*(b.n||0));
+        est={ rev:Math.round(tt.base*tt.rev*a.f*saturation*(m?m.q:0.82)), rent:Math.round(tt.base*tt.rent*a.f), staff:Math.round(tt.base*tt.staff), cut:0, repair:0 };
+        est.cut=m?Math.round(est.rev*m.cut):0;
+        est.net=est.rev-est.rent-est.staff-est.cut;
+      }
+      t.rev+=est.rev; t.rent+=est.rent; t.staff+=est.staff; t.cut+=(est.cut||0); t.repair+=(est.repair||0); t.net+=est.net; t.n++;
+    });
+    var kinds={}; (gg.chains||[]).forEach(function(b){ kinds[b.type]=1 });
+    t.chains=Object.keys(kinds).length;
+    return t;
+  }
+  window.__chainTotals=chainTotals;
+
+  function paint(){
+    var gg=G(); if(!gg) return;
+    var box=document.getElementById('chainBody'); if(!box) return;
+    ensure();
+    var tot=chainTotals();
+    var head=document.getElementById('chainTotals');
+    if(head){
+      head.innerHTML='<div class="stats" style="margin:0"><div class="stat"><small>صافي الشهر من السلاسل</small><b style="color:'+(tot.net>=0?'#8ec98b':'#d97b6d')+'">'+money(tot.net)+'</b></div>'
+        +'<div class="stat"><small>فروع • سلاسل</small><b>'+tot.n+' • '+tot.chains+'</b></div>'
+        +'<div class="stat"><small>إيراد شهري</small><b>'+money(tot.rev)+'</b></div>'
+        +'<div class="stat"><small>مصاريف شهرية</small><b>'+money(tot.rent+tot.staff+tot.cut+tot.repair)+'</b></div></div>';
+    }
+    var h='';
+    Object.keys(TYPES).forEach(function(k){
+      var bs=branchesOf(gg,k); if(!bs.length) return;
+      var t=TYPES[k], n=bs.length;
+      var sub={rev:0,net:0};
+      var rows=bs.map(function(b){
+        var m=managerOf(b.mgr), a=AREAS[b.area]||AREAS[0];
+        var saturation=1/(1+0.10*(b.n||0));
+        var rev=Math.round(t.base*t.rev*a.f*saturation*(m?m.q:0.82));
+        var rent=Math.round(t.base*t.rent*a.f), staff=Math.round(t.base*t.staff), cut=m?Math.round(rev*m.cut):0;
+        var net=rev-rent-staff-cut;
+        sub.rev+=rev; sub.net+=net;
+        return '<div class="branch" onclick="__chainManagerSheet(\''+b.id+'\')">'
+          +'<div class="bthumb" style="background-image:url(&quot;'+(ART[t.art]||'')+'&quot;)"></div>'
+          +'<div class="bmain"><b>'+esc(b.label)+'</b><span>'+(m?esc(m.ar)+' • '+Math.round(m.cut*100)+'%':'من غير مدير — إيراد أضعف')+'</span></div>'
+          +'<div class="bnum '+(net>=0?'pos':'neg')+'">'+money(net)+'<i>إيجار '+money(rent)+' • رواتب '+money(staff)+'</i></div></div>';
+      }).join('');
+      h+='<div class="chaincard"><div class="chainhead">'
+        +'<div class="ct"><h2>سلسلة '+esc(t.ar)+'</h2><span class="tot">'+n+' فرع • صافي '+money(sub.net)+'</span></div></div>'
+        +rows
+        +'<div class="chainfoot"><button class="btn" onclick="__chainAreaSheet(\''+k+'\')">افتح فرع جديد — '+money(branchCost(k,n))+'</button></div></div>';
+    });
+    if(!h){
+      h='<div class="card"><p class="muted">مفيش فروع لسه. افتح أول فرع من أي نوع، وبعدها افتح فروع تانية من نفس النوع وتتحول لسلسلة: كل فرع ليه إيجاره ورواتبه ومديره، والصافي بيتجمع في رقم واحد فوق.</p></div>';
+    }
+    h+='<div class="card"><h2>افتح فرع جديد</h2><div class="mgrid">';
+    Object.keys(TYPES).forEach(function(k){
+      var t=TYPES[k], n=branchesOf(gg,k).length;
+      h+='<button class="mbtn" onclick="__chainAreaSheet(\''+k+'\')"><b>'+esc(t.ar)+'</b><span>الفرع '+(n+1)+' • '+money(branchCost(k,n))+'</span></button>';
+    });
+    h+='</div></div>';
+    box.innerHTML=h;
+  }
+  window.__chainPaint=paint;
+
+  /* sheets */
+  window.__chainAreaSheet=function(k){
+    var t=TYPES[k]; if(!t) return;
+    var gg=G(); var n=branchesOf(gg,k).length;
+    var d=document.getElementById('dialogBody'), dlg=document.getElementById('dialog');
+    if(!d||!dlg) return;
+    var h='<div class="eyebrow">فرع جديد</div><h2 style="font-size:17px;margin:6px 0 8px">'+esc(t.ar)+' — الفرع '+(n+1)+'</h2>'
+      +'<p class="muted" style="font-size:12px">التكلفة '+money(branchCost(k,n))+' • إيجار شهري ورواتب بتتحسب على الفرع • اختار المنطقة:</p><div class="mgrid">';
+    AREAS.forEach(function(a,i){
+      h+='<button class="mbtn" onclick="__chainOpen(\''+k+'\','+i+');closeDialog()"><b>'+esc(a.ar)+'</b><span>قوة السوق ×'+a.f.toFixed(2)+'</span></button>';
+    });
+    h+='</div><button class="btn alt" style="margin-top:9px" onclick="closeDialog()">اسيبها</button>';
+    d.innerHTML=h; dlg.style.display='flex';
+  };
+  window.__chainManagerSheet=function(id){
+    var gg=G(); var b=(gg.chains||[]).filter(function(x){ return x.id===id })[0]; if(!b) return;
+    var d=document.getElementById('dialogBody'), dlg=document.getElementById('dialog');
+    if(!d||!dlg) return;
+    var h='<div class="eyebrow">مدير الفرع</div><h2 style="font-size:16px;margin:6px 0 8px">'+esc(b.label)+'</h2>'
+      +'<p class="muted" style="font-size:12px">المدير بيرفع إيراد الفرع وبياخد نسبة منه. من غير مدير الفرع بيشتغل أضعف.</p><div class="mgrid">';
+    h+='<button class="mbtn'+(b.mgr?'':' on')+'" onclick="__chainSetManager(\''+id+'\',null);closeDialog()"><b>من غير مدير</b><span>إيراد ×0.82 • من غير نسبة</span></button>';
+    MANAGERS.forEach(function(m){
+      h+='<button class="mbtn'+(b.mgr===m.id?' on':'')+'" onclick="__chainSetManager(\''+id+'\',\''+m.id+'\');closeDialog()"><b>'+esc(m.ar)+'</b><span>إيراد ×'+m.q.toFixed(2)+' • بياخد '+Math.round(m.cut*100)+'%</span></button>';
+    });
+    h+='</div><button class="btn alt" style="margin-top:9px" onclick="__chainSell(\''+id+'\');closeDialog()">بيع الفرع</button>';
+    d.innerHTML=h; dlg.style.display='flex';
+  };
+
+  window.__monthHooks=window.__monthHooks||[];
+  window.__monthHooks.push(function(){ try{ chainsTick() }catch(e){} });
+  var _nav=window.nav;
+  window.nav=function(id){ var r=_nav.apply(this,arguments); if(id==='chains'){ try{ paint() }catch(e){} } return r };
+  document.addEventListener('DOMContentLoaded',function(){ try{ paint() }catch(e){} });
+  setTimeout(function(){ try{ paint() }catch(e){} },1200);
+})();
+</script>
+<script>/* ---------- SOUND + ART: the layer that makes it feel like a game ---------- */
+(function(){
+  var RAW = window.__ART || {};
+  var ART = {};
+  Object.keys(RAW).forEach(function(k){ ART[k] = /^data:/.test(RAW[k]) ? RAW[k] : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(RAW[k]).replace(/[()']/g,function(c){return '%'+c.charCodeAt(0).toString(16)}) });
+  window.__ART = ART;
+  function G(){ try { return g } catch(e){ return null } }
+  function money(n){ return Math.round(n||0).toLocaleString('en-US')+' ج.م' }
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])}) }
+
+  /* ---- sound: synthesised, no files, no network ---- */
+  var ctx=null, on=true, lastMoney=0;
+  function ac(){ if(!ctx){ try{ ctx=new (window.AudioContext||window.webkitAudioContext)() }catch(e){ return null } } if(ctx&&ctx.state==='suspended'){ try{ ctx.resume() }catch(e){} } return ctx }
+  function tone(f1,f2,dur,type,vol,delay){
+    var c=ac(); if(!c||!on) return;
+    var t0=c.currentTime+(delay||0);
+    var o=c.createOscillator(), gn=c.createGain();
+    o.type=type||'sine'; o.frequency.setValueAtTime(f1,t0);
+    if(f2) o.frequency.exponentialRampToValueAtTime(Math.max(30,f2),t0+dur);
+    gn.gain.setValueAtTime(0.0001,t0);
+    gn.gain.exponentialRampToValueAtTime(vol||0.06,t0+0.012);
+    gn.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(gn); gn.connect(c.destination); o.start(t0); o.stop(t0+dur+0.03);
+  }
+  window.__sfx={
+    tap:function(){ tone(1500,1150,0.045,'triangle',0.045) },
+    in:function(){ tone(880,1320,0.13,'sine',0.06); tone(1320,1760,0.10,'sine',0.045,0.07) },
+    out:function(){ tone(520,300,0.14,'sine',0.055) },
+    month:function(){ tone(150,85,0.24,'sine',0.075); tone(880,880,0.20,'triangle',0.03,0.12) },
+    toggle:function(){ on=!on; if(on) window.__sfx.tap(); return on },
+    isOn:function(){ return on }
+  };
+  document.addEventListener('pointerdown',function(e){
+    try{ if(e.target && e.target.closest && e.target.closest('.btn,.tab,.mbtn,.item,.citem,.bottab')) window.__sfx.tap() }catch(err){}
+  },true);
+  try{
+    var _post=window.post;
+    if(typeof _post==='function'){
+      window.post=function(cls,o){
+        var r=_post.apply(this,arguments);
+        try{
+          if(!window.__monthBusy && on){
+            var now=Date.now();
+            if(now-lastMoney>320){
+              if(cls==='income'||cls==='capin'){ lastMoney=now; window.__sfx.in() }
+              else if(cls==='expense'||cls==='capout'){ lastMoney=now; window.__sfx.out() }
+            }
+          }
+        }catch(e){}
+        return r;
+      };
+    }
+  }catch(e){}
+  try{
+    var _mt=window.__monthTick;
+    if(typeof _mt==='function'){ window.__monthTick=function(){ try{ window.__sfx.month() }catch(e){}; return _mt.apply(this,arguments) } }
+  }catch(e){}
+
+  /* ---- dashboard art ---- */
+  function kindArt(title){
+    var t=String(title||'');
+    if(/فندق/.test(t)) return ART.hotel;
+    if(/شاليه|منتجع/.test(t)) return ART.chalet;
+    if(/فيلا|بيت|دوبلكس/.test(t)) return ART.villa;
+    if(/أرض|ارض/.test(t)) return ART.land;
+    if(/محل|مكتب|تجاري/.test(t)) return ART.shop;
+    return ART.tower;
+  }
+  function heroArt(){
+    ['dash','chains'].forEach(function(sid){
+    var dash=document.getElementById(sid); if(!dash) return;
+    var hero=dash.querySelector('.hero'); if(!hero||hero.dataset.art) return;
+    hero.dataset.art='1';
+    hero.classList.add('heroArt');
+    var sky=document.createElement('div'); sky.className='skyline'; sky.style.backgroundImage='url("'+ART.skyline+'")';
+    var fade=document.createElement('div'); fade.className='skyfade';
+    var inner=document.createElement('div'); inner.className='heroin';
+    while(hero.firstChild) inner.appendChild(hero.firstChild);
+    hero.appendChild(sky); hero.appendChild(fade); hero.appendChild(inner);
+    if(hero.parentNode===dash && dash.firstChild!==hero){ dash.insertBefore(hero, dash.firstChild) }
+    });
+  }
+  function assetStrip(){
+    var dash=document.getElementById('dash'); if(!dash) return;
+    var gg=G(); if(!gg) return;
+    var box=document.getElementById('assetStripBox');
+    if(!box){
+      box=document.createElement('div'); box.id='assetStripBox'; box.className='card';
+      var stats=dash.querySelector('.stats');
+      if(stats&&stats.parentNode) stats.parentNode.insertBefore(box,stats.nextSibling);
+      else dash.appendChild(box);
+    }
+    var own=(gg.owned||[]).slice(-6).reverse();
+    if(!own.length){ box.style.display='none'; return }
+    box.style.display='';
+    var h='<div class="row"><h2>محفظتك</h2><span class="pill">'+own.length+' أصل</span></div><div class="assetstrip">';
+    own.forEach(function(p){
+      var lease=p.lease?('إيجار '+money(p.rent*30)+'/شهر'):(p.deliverIn>0?'لسه ما اتسلّمتش':'فاضية');
+      h+='<div class="assetcard"><div class="thumb" style="background-image:url(&quot;'+kindArt(p.title)+'&quot;)"></div>'
+        +'<div class="meta"><b>'+esc(p.title)+'</b><span>'+lease+'</span></div></div>';
+    });
+    h+='</div>';
+    box.innerHTML=h;
+  }
+  window.__artPaint=function(){ try{ heroArt(); assetStrip() }catch(e){} };
+  setInterval(function(){ try{ window.__artPaint() }catch(e){} }, 1200);
+  var _render=window.render;
+  if(typeof _render==='function'){ window.render=function(){ var r=_render.apply(this,arguments); try{ window.__artPaint() }catch(e){} return r } }
+  document.addEventListener('DOMContentLoaded',function(){ setTimeout(function(){ try{ window.__artPaint() }catch(e){} },80) });
+  setTimeout(function(){ try{ window.__artPaint() }catch(e){} },600);
+  setTimeout(function(){ try{ window.__artPaint() }catch(e){} },1800);
+})();
+</script>
+</body></html>
