@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · aadabbf8386e</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · b039bce7dd2a</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -1521,7 +1521,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="aadabbf8386e";</script>
+<script>window.__DIR="A";window.__BUILD="b039bce7dd2a";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -10235,7 +10235,7 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
   };
   function secretaryTick(){
     var gg=G(); if(!gg||!gg.secretary) return;
-    var open=(gg.leads||[]).filter(function(l){return l&&!l.closed});
+    var open=(gg.leads||[]).filter(function(l){return l&&!l.closed&&(gg.listings||[]).some(function(x){return x.id===l.match&&!x.closed})});
     var s=gg.secretary;
     if(!open.length){ try{ if(typeof addClient==='function'){ var nl=addClient(); s.log.unshift({day:gg.day,text:nl?('فتحت عميل جديد: '+nl.name):'بتدوّر على عملاء',win:false}); } else { s.log.unshift({day:gg.day,text:'بتدوّر على عملاء',win:false}); } }catch(e){ s.log.unshift({day:gg.day,text:'بتدوّر على عملاء',win:false}); } }
     else{
