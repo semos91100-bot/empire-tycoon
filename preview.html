@@ -395,7 +395,7 @@ header .daypill,header #feedBadge{white-space:nowrap;flex:none}
 #rep{letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style></head>
 <body><div class="app">
-<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · fec9b27320a7</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
+<header><div class="brand"><div><div class="logo">EMPIRE TYCOON <span class="small">V1.0 · 33b613831ce5</span></div><div class="small" id="playerSub">إمبراطوريتك تبدأ من مكتب صغير</div></div><div class="daypill" id="day">اليوم 1</div></div></header>
 <main>
 <section id="dash" class="screen active">
  <div class="hero"><div class="eyebrow">رحلة رجل الأعمال • القاهرة، مصر</div><h1 id="hello">مرحباً بك</h1><div class="muted" id="rankline">وسيط عقاري مبتدئ • المستوى 1</div></div>
@@ -1521,7 +1521,7 @@ refill();render();
 })();
 
 </script>
-<script>window.__DIR="A";window.__BUILD="fec9b27320a7";</script>
+<script>window.__DIR="A";window.__BUILD="33b613831ce5";</script>
 <script>/* Shared flat-vector portrait system. Same geometry, three treatments (A/B/C). */
 (function () {
   var SK = { A: ['#efdcc0', '#e3c6a1', '#d2b189', '#bd9a72', '#a8815c', '#8d6845'], B: ['#fbd0a8', '#efb384', '#d9955f', '#bb7a4c', '#9d6038', '#7d4a2a'], C: ['#dcd3c0', '#cdc3ae', '#bdb29b', '#a99d85', '#948871', '#7d715c'] };
@@ -4695,7 +4695,7 @@ refill();render();
       if (!p || p.closed) { dropLead(gg, l); ev(l.name + ' ضاع منك: العقار اللي كان عايزه اتباع.'); return; }
       if (!t.held && !t.mandate && (l.trust || 0) < 40) {
         t.waited = (t.waited || 0) + 1;
-        if (t.waited > 3) { dropLead(gg, l); press(gg, 1); ev(l.name + ' زهق من الانتظار وراح لمنافس.'); return; }
+        if (t.waited > 5) { dropLead(gg, l); press(gg, 1); ev(l.name + ' زهق من الانتظار وراح لمنافس.'); return; }
         t.due = s.mcount + 1; keep.push(t); return;
       }
       var pr = closingProb(l, t.held, false);
@@ -4828,6 +4828,7 @@ refill();render();
     try { tx('عمولة بيع ' + p.title, c, 'in'); } catch (e) { }
     ev('قفلت ' + p.title + ' مع ' + l.name + ' — عمولة ' + nf(c) + '.');
   }
+  window.__payCommission = payCommission;
   function doAlt(gg, s, it) {
     if (it.kind === 'lead') {
       if (gg.cash < 300) { try { toast('محتاج 300 ج.م') } catch (e) { } return false; }
@@ -7701,7 +7702,7 @@ refill();render();
         free.trust = Math.min(100, (free.trust || 0) + 12);
         w.worked = (w.worked || 0) + 1;
         try {
-          if (!s.threads.some(function (x) { return x.leadId === free.id; })) s.threads.push({ leadId: free.id, listingId: free.listingId, due: (s.mcount || 0) + 1 });
+          w.files = w.files || []; if (!w.files.some(function (x) { return String(x.leadId) === String(free.id); })) w.files.push({ lead: free, leadId: free.id, listingId: free.listingId, due: (s.mcount || 0) + 1, stage: 0 });
         } catch (e) { }
         try { event((w.ar || w.role) + ' فتح ملف ' + (free.name || 'عميل') + ' وحدد له معاد — العميل مستني منك'); } catch (e) { }
       }
@@ -7709,6 +7710,27 @@ refill();render();
   }
   var hooks = window.__monthHooks || (window.__monthHooks = []);
   hooks.push(function () { try { work(); } catch (e) { } });
+  function staffWork() {
+    var gg = G(), s = (gg && gg.monthlife) || null; if (!gg || !s) return;
+    hired().forEach(function (w) {
+      if (!w.files || !w.files.length) return;
+      w.files.slice().forEach(function (f) {
+        if ((f.due || 0) > (s.mcount || 0)) return;
+        var l = f.lead || (s.clients || []).filter(function (x) { return String(x.id) === String(f.leadId); })[0];
+        var p = (gg.listings || []).filter(function (x) { return String(x.id) === String(f.listingId); })[0];
+        if (!l || l.closed) { f.done = 1; return; }
+        if (!p || p.closed) { var alt = (gg.listings || []).filter(function (x) { return !x.closed; })[0]; if (!alt) { f.done = 1; return; } f.listingId = alt.id; p = alt; }
+        f.stage = (f.stage || 0) + 1; f.due = (s.mcount || 0) + 1;
+        if (f.stage < 3) return;
+        var chance = 0.45 + (gg.rep || 0) / 400;
+        if (Math.random() < chance) { gg.__staffReady = gg.__staffReady || []; gg.__staffReady.push({ lead: l, listingId: p.id, who: (w.ar || w.role) }); }
+        else { try { event((w.ar || w.role) + ' ما عرفتش تقفل ' + (l.name || '') + ' — العميل مشي'); } catch (e3) { } }
+        f.done = 1;
+      });
+      w.files = (w.files || []).filter(function (x) { return !x.done; });
+    });
+  }
+  hooks.push(function () { try { staffWork(); } catch (e) { } });
 
   var _max = window.__movesMax;
   window.__movesMax = function () {
@@ -10315,6 +10337,17 @@ function spark(x){var h=(x.marketHistory||[]).slice(0,26).reverse();if(h.length<
     var paid=0;
     var t=Math.round(gg.__taxDue||0);
     if(t>0){ gg.__taxDue=0; try{ cash(-t,'ضريبة كاش راكد — فوق السقف'); paid+=t; }catch(e){} try{ event('دفعت '+money(t)+' ضريبة على كاش فوق سقفك ('+money(window.__cashCap())+').'); }catch(e2){} }
+    var __ready=gg.__staffReady||[];
+    __ready.forEach(function(x){
+      var l=x.lead; var p=(gg.listings||[]).filter(function(y){return String(y.id)===String(x.listingId)})[0];
+      if(!l||l.closed||!p||p.closed) return;
+      var __before=Math.round(gg.cash||0); var __comm0=Math.round(gg.commissions||0);
+      try{ if(window.__payCommission) window.__payCommission(gg,p,l,1); }catch(ePC){ gg.__staffErr='pc:'+String(ePC); }
+      var __got=Math.round((gg.cash||0)-__before);
+      if(gg.mcomm){ gg.mcomm.n=Math.max(0,(gg.mcomm.n||0)-1); gg.mcomm.sum=Math.max(0,(gg.mcomm.sum||0)-Math.round((gg.commissions||0)-__comm0)); }
+      try{ event(x.who+' أغلقت صفقة '+((p&&p.title)||'')+' — دخل '+money(__got)+' لخزنتك بعد نصيبها'); }catch(eS3){}
+    });
+    gg.__staffReady=[];
     var c=gg.mcomm||{n:0,sum:0};
     var mkt=Math.round((c.n||0)*35), split=Math.round((c.sum||0)*0.15);
     if(mkt>0){ try{ cash(-mkt,'تسويق الشهر ('+c.n+' صفقة)'); paid+=mkt; }catch(e3){} }
